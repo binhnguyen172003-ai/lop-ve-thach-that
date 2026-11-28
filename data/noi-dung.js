@@ -67,7 +67,7 @@ export const SAN_PHAM = [
 export const NAM_THI = 2027;
 
 // Ngày lớp cập nhật lịch thi gần nhất (hiện trên web để học sinh biết lịch mới hay cũ).
-export const LICH_THI_CAP_NHAT = "2026-10-10";
+export const LICH_THI_CAP_NHAT = "2026-11-28";
 
 export const LICH_THI = [
   { truong: "XD",   ten: "ĐH Xây dựng Hà Nội",                          dot: "Đợt 1 · thủ tục 28/3", ngay: "2027-03-29", hienThi: "29/3" },
@@ -76,11 +76,11 @@ export const LICH_THI = [
   { truong: "XD",   ten: "ĐH Xây dựng Hà Nội",                          dot: "Đợt 2",                ngay: "2027-05-09", hienThi: "9–10/5" },
   { truong: "SP",   ten: "ĐH Sư phạm Nghệ thuật TW",                    dot: "Đợt 1",                ngay: "2027-05-16", hienThi: "16–17/5" },
   { truong: "MTCN", ten: "ĐH Mỹ thuật Công nghiệp",                     dot: "Hình hoạ, bố cục màu", ngay: "2027-05-23", hienThi: "23–24/5" },
-  { truong: "HAU",  ten: "ĐH Kiến trúc Hà Nội",                         dot: "Khối V",               ngay: "2027-05-23", hienThi: "23–24/5" },
   { truong: "QG",   ten: "ĐHQG Hà Nội · Trường KH Liên ngành & Nghệ thuật", dot: "Đợt 3",            ngay: "2027-05-23", hienThi: "23–24/5" },
-  { truong: "HAU",  ten: "ĐH Kiến trúc Hà Nội",                         dot: "Khối H",               ngay: "2027-05-30", hienThi: "30–31/5" },
   { truong: "THPT", ten: "Thi tốt nghiệp THPT",                         dot: "Toàn quốc",            ngay: "2027-06-11", hienThi: "11–12/6" },
   { truong: "SP",   ten: "ĐH Sư phạm Nghệ thuật TW",                    dot: "Đợt 2",                ngay: "2027-06-15", hienThi: "15–16/6" },
+  { truong: "HAU", ten: "ĐH Kiến trúc Hà Nội", dot: "Khối H", ngay: "2027-06-17", hienThi: "17–18/6", nguon: "https://hau.edu.vn/home_c08/Thong-bao-ke-hoach-to-chuc-thi-nang-khieu-nam-2027-cua-Truong-Dai-hoc-Kien-truc-Ha-Noi_n4942.html" },
+  { truong: "HAU", ten: "ĐH Kiến trúc Hà Nội", dot: "Khối V", ngay: "2027-06-19", hienThi: "19–20/6", nguon: "https://hau.edu.vn/home_c08/Thong-bao-ke-hoach-to-chuc-thi-nang-khieu-nam-2027-cua-Truong-Dai-hoc-Kien-truc-Ha-Noi_n4942.html" },
 ];
 
 // Các nút lọc theo trường, theo thứ tự hiện trên web.
@@ -384,5 +384,9 @@ export const BAN_TIN = [
   { muc: "tuyensinh", ngay: "2026-10-09", tieuDe: "Dự kiến thay đổi tuyển sinh trình độ đại học năm 2027 (ĐH Kiến trúc Hà Nội)",
     nd: "Trường Đại học Kiến trúc Hà Nội công bố thông báo về dự kiến thay đổi trong tuyển sinh trình độ đại học năm 2027.\nBấm \"Mở link\" để đọc chi tiết trên trang chính thức của trường.",
     link: "https://hau.edu.vn/Thong-bao-ve-du-kien-thay-doi-trong-tuyen-sinh-trinh-do-dai-hoc-nam-2027-cua-Truong-Dai-hoc-Kien-truc-Ha-Noi_n4870.html",
+    anh: "assets/img/tin/tuyen-sinh-2027.jpg" },
+  { muc: "tuyensinh", ngay: "2026-11-27", tieuDe: "HAU công bố lịch thi năng khiếu dự kiến năm 2027",
+    nd: "Theo thông báo ngày 27/11/2026 của Trường Đại học Kiến trúc Hà Nội, khối H dự kiến thi ngày 17–18/6/2027, khối V ngày 19–20/6/2027.\nLịch chi tiết và các thay đổi (nếu có) sẽ được trường công bố sau. Học viên theo dõi nguồn chính thức để cập nhật.",
+    link: "https://hau.edu.vn/home_c08/Thong-bao-ke-hoach-to-chuc-thi-nang-khieu-nam-2027-cua-Truong-Dai-hoc-Kien-truc-Ha-Noi_n4942.html",
     anh: "assets/img/tin/tuyen-sinh-2027.jpg" },
 ];
