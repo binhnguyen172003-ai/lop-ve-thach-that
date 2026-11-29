@@ -4487,3 +4487,24 @@ body:has(#toast:not([hidden])) .tl-bong,body:has(#server-issue:not([hidden])) .t
 }
 
 .drive-bai-tap{padding:1.2rem;margin-bottom:1.5rem;border:1px solid var(--line,#8884);border-radius:16px}.drive-bai-tap .acts{display:flex;flex-wrap:wrap;gap:.6rem}.drive-bai-tap p{max-width:70ch}
+
+/* Thanh điều hướng: logo không co đè menu; dùng menu gọn khi thiếu chỗ. */
+nav .wrap > .brand{flex:0 0 auto;min-width:max-content;margin-right:auto}
+nav .wrap > .brand .lg-t{flex:none}
+nav .wrap > .dd,nav .wrap > .link.solo,nav .wrap > .theme-switch,nav .wrap > .acct{flex-shrink:0}
+@media(min-width:1051px){
+  nav .wrap{gap:12px}
+  nav .wrap > .nav-search{flex:0 0 40px;min-width:40px;width:40px;padding:0;justify-content:center}
+  nav .nav-search span,nav .nav-search kbd{display:none}
+}
+@media(max-width:1050px){
+  nav .wrap{gap:6px;overflow:visible}
+  nav .wrap > .dd,nav .wrap > a.link.solo,nav .wrap > .theme-switch-nav{display:none}
+  nav .wrap > .burger{display:grid}
+  nav .wrap > .nav-search{flex:none;margin-left:auto}
+}
+@media(max-width:360px){
+  nav .wrap{gap:4px}
+  nav .wrap > .brand{flex:1 1 auto;min-width:0}
+  nav .wrap > .brand .lg-t{flex:1 1 auto;min-width:0;font-size:.82rem;overflow:hidden;text-overflow:ellipsis}
+}
