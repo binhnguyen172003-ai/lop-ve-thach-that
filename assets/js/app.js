@@ -2516,7 +2516,9 @@ function suaBai(l) {
 /* ---------- Bài tập ---------- */
 function driveBaiLink(p, hid) {
   const url = driveURL(p?.driveBai?.[hid]);
-  return url ? `<a class="btn small" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Xem bài trên Drive ↗</a>` : "";
+  const seen = new Set([url]);
+  const history = Object.entries(p?.driveHistory?.[hid] || {}).sort(([a], [b]) => Number(b) - Number(a)).filter(([, v]) => { const link = driveURL(v); if (!link || seen.has(link)) return false; seen.add(link); return true; });
+  return (url ? `<a class="btn small" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Xem bài trên Drive ↗</a>` : "") + (history.length ? `<details><summary class="muted">Bản trước (${history.length})</summary>${history.map(([t, v]) => `<a class="btn small" href="${esc(driveURL(v))}" target="_blank" rel="noopener noreferrer">${Number(t) > 0 ? esc(new Date(Number(t)).toLocaleString("vi-VN", {timeZone:"Asia/Ho_Chi_Minh"})) : "Bản cũ"} ↗</a>`).join(" ")}</details>` : "");
 }
 function renderDriveBaiTap() {
   const box = $("#drive-bai-tap"); if (!box) return;
@@ -2545,15 +2547,18 @@ function ganThuMucDrive() {
 function nopBaiDrive(hid) {
   if (isTeacher || !la2K9(myHv) || !homework.some(h => h.id === hid && giaoCho(h, { ...myHv, id: mail }))) return;
   const folder = driveURL(myHv.driveBaiTap, true);
-  const h = moHop(`<h3>Nộp bài từ Drive</h3><p>Tải bài lên Drive trước, sau đó dán link ảnh hoặc thư mục riêng của bài này. Giáo viên cần có quyền xem link.</p>${folder ? `<a class="btn small" href="${esc(folder)}" target="_blank" rel="noopener noreferrer">Mở thư mục của em ↗</a>` : ""}<label>Link bài trên Drive<input type="url" id="drive-nop-url" value="${esc(driveURL(myProgress.driveBai?.[hid]))}" placeholder="https://drive.google.com/…"></label><p class="status" id="drive-nop-st" role="status"></p><button class="btn primary" id="drive-nop-save">Gửi bài</button>`, "Nộp bài từ Drive");
+  const h = moHop(`<h3>Nộp bài từ Drive</h3><p>Tải bài lên Drive trước, sau đó dán link ảnh hoặc thư mục riêng của bài này. Giáo viên cần có quyền xem link. Khi sửa bài, tải lên file mới để giữ bản trước; KPI vẫn tính một bài.</p>${folder ? `<a class="btn small" href="${esc(folder)}" target="_blank" rel="noopener noreferrer">Mở thư mục của em ↗</a>` : ""}<label>Link bài trên Drive<input type="url" id="drive-nop-url" value="${esc(driveURL(myProgress.driveBai?.[hid]))}" placeholder="https://drive.google.com/…"></label><p class="status" id="drive-nop-st" role="status"></p><button class="btn primary" id="drive-nop-save">Gửi bài</button>`, "Nộp bài từ Drive");
   $("#drive-nop-save").onclick = async e => {
     const url = driveURL($("#drive-nop-url").value), st = $("#drive-nop-st");
     if (!url) { st.textContent = "Dán link ảnh hoặc thư mục Google Drive hợp lệ."; return; }
     const owner = mail, uid = user?.uid, luc = Date.now(); e.target.disabled = true;
     try {
-      await timed("Nộp bài Drive", luuTienDo({ driveBai: { [hid]: url }, baitap: { [hid]: luc } }));
+      const previous = driveURL(myProgress.driveBai?.[hid]);
+      const versions = { [luc]: url };
+      if (previous && previous !== url) versions[nopLuc(myProgress.baitap?.[hid]) || 0] = previous;
+      await timed("Nộp bài Drive", luuTienDo({ driveBai: { [hid]: url }, driveHistory: { [hid]: versions }, baitap: { [hid]: luc } }));
       if (mail !== owner || user?.uid !== uid) return;
-      myProgress.driveBai = { ...myProgress.driveBai, [hid]: url }; myProgress.baitap[hid] = luc;
+      myProgress.driveBai = { ...myProgress.driveBai, [hid]: url }; myProgress.driveHistory = { ...myProgress.driveHistory, [hid]: { ...myProgress.driveHistory?.[hid], ...versions } }; myProgress.baitap[hid] = luc;
       saveData(); h.dong(); renderHomework(); toast("Đã gửi link bài ✓");
     } catch { st.textContent = "Chưa gửi được. Link chưa được ghi nhận; hãy thử lại."; e.target.disabled = false; }
   };
@@ -4891,7 +4896,7 @@ async function onUser(u) {
     if (attendanceCache) { myDiemdanh = attendanceCache; troLyDaTai.diemDanh = true; }
     // Tiến độ đồng bộ trực tiếp: học trên điện thoại thì máy tính cũng thấy ngay, không ghi đè lẫn nhau
     listen(doc(db, "tiendo", mail), d => { const x = d.exists() ? d.data() : {};
-      myProgress = { bai: x.bai || {}, baitap: x.baitap || {}, xem: x.xem || {}, driveBai: x.driveBai || {} }; saveData(); renderLessons(); renderResources(); renderHomework(); renderTiles(); });
+      myProgress = { bai: x.bai || {}, baitap: x.baitap || {}, xem: x.xem || {}, driveBai: x.driveBai || {}, driveHistory: x.driveHistory || {} }; saveData(); renderLessons(); renderResources(); renderHomework(); renderTiles(); });
     listen(doc(db, "nhanxet", mail), d => { troLyDaTai.diem = true; myFeedback = d.exists() ? d.data() : {}; renderHomework(); renderMyProg(); saveData(); });
     listen(doc(db, "anhbaitap", mail), d => { myAnhBT = d.exists() ? d.data() : {}; renderHomework(); });
     // Điểm danh của chính em (lỗi quyền thì im lặng, panel vẫn hiện hướng dẫn)
