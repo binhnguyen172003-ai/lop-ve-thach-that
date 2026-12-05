@@ -70,20 +70,17 @@ export const NAM_THI = 2027;
 export const LICH_THI_CAP_NHAT = "2026-12-06";
 
 export const LICH_THI = [
-  { truong: "XD", ten: "ĐH Xây dựng Hà Nội", dot: "Đợt 1 · thủ tục sáng 27/3", ngay: "2027-03-28", hienThi: "28/3", namCu: "29/3", chenhLech: "sớm 1 ngày", nguon: "https://tuyensinh.huce.edu.vn/huong-dan-thi-mon-nang-khieu-ky-tuyen-sinh-dai-hoc-nam-2027-6" },
-  { truong: "XD", ten: "ĐH Xây dựng Hà Nội", dot: "Đợt 2 · thủ tục sáng 8/5", ngay: "2027-05-09", hienThi: "9/5", namCu: "10/5", chenhLech: "sớm 1 ngày", nguon: "https://tuyensinh.huce.edu.vn/huong-dan-thi-mon-nang-khieu-ky-tuyen-sinh-dai-hoc-nam-2027-6" },
-  { truong: "MTCN", ten: "ĐH Mỹ thuật Công nghiệp", dot: "Hình hoạ, bố cục màu", ngay: "2027-05-29", hienThi: "29–30/5", namCu: "23–24/5", chenhLech: "muộn 6 ngày", nguon: "https://mtud.edu.vn/thong-bao-ve-du-kien-thay-doi-trong-tuyen-sinh-dai-hoc-2027/" },
+  { truong: "XD",   ten: "ĐH Xây dựng Hà Nội",                          dot: "Đợt 1 · thủ tục 27/3", ngay: "2027-03-28", hienThi: "28/3", nguon: "https://tuyensinh.huce.edu.vn/huong-dan-thi-mon-nang-khieu-ky-tuyen-sinh-dai-hoc-nam-2027-6" },
+  { truong: "QG",   ten: "ĐHQG Hà Nội · Trường KH Liên ngành & Nghệ thuật", dot: "Đợt 1",            ngay: "2027-04-04", hienThi: "4–5/4" },
+  { truong: "QG",   ten: "ĐHQG Hà Nội · Trường KH Liên ngành & Nghệ thuật", dot: "Đợt 2",            ngay: "2027-05-09", hienThi: "9–10/5" },
+  { truong: "XD",   ten: "ĐH Xây dựng Hà Nội",                          dot: "Đợt 2 · thủ tục 8/5", ngay: "2027-05-09", hienThi: "9/5", nguon: "https://tuyensinh.huce.edu.vn/huong-dan-thi-mon-nang-khieu-ky-tuyen-sinh-dai-hoc-nam-2027-6" },
+  { truong: "SP",   ten: "ĐH Sư phạm Nghệ thuật TW",                    dot: "Đợt 1",                ngay: "2027-05-16", hienThi: "16–17/5" },
+  { truong: "QG",   ten: "ĐHQG Hà Nội · Trường KH Liên ngành & Nghệ thuật", dot: "Đợt 3",            ngay: "2027-05-23", hienThi: "23–24/5" },
+  { truong: "MTCN", ten: "ĐH Mỹ thuật Công nghiệp",                     dot: "Hình hoạ, bố cục màu", ngay: "2027-05-29", hienThi: "29–30/5", nguon: "https://mtud.edu.vn/thong-bao-ve-du-kien-thay-doi-trong-tuyen-sinh-dai-hoc-2027/" },
   { truong: "THPT", ten: "Thi tốt nghiệp THPT",                         dot: "Toàn quốc",            ngay: "2027-06-11", hienThi: "11–12/6" },
-  { truong: "HAU", ten: "ĐH Kiến trúc Hà Nội", dot: "Khối H", ngay: "2027-06-17", hienThi: "17–18/6", namCu: "30–31/5", chenhLech: "muộn 18 ngày", nguon: "https://hau.edu.vn/Thong-bao-ke-hoach-to-chuc-thi-nang-khieu-nam-2027-cua-Truong-Dai-hoc-Kien-truc-Ha-Noi_n4942.html" },
-  { truong: "HAU", ten: "ĐH Kiến trúc Hà Nội", dot: "Khối V", ngay: "2027-06-19", hienThi: "19–20/6", namCu: "23–24/5", chenhLech: "muộn 27 ngày", nguon: "https://hau.edu.vn/Thong-bao-ke-hoach-to-chuc-thi-nang-khieu-nam-2027-cua-Truong-Dai-hoc-Kien-truc-Ha-Noi_n4942.html" },
-];
-
-// Chỉ là lịch mùa 2026 để tham khảo: không được đưa vào đếm ngược, thông báo hay lịch thi 2027.
-export const LICH_THI_THAM_KHAO_2026 = [
-  { truong: "QG", ten: "ĐHQG Hà Nội · Trường KH Liên ngành & Nghệ thuật", moc: "Năng khiếu mỹ thuật: 4–5/4, 16–17/5, 25–26/5. Năng khiếu nghệ thuật: 11–12/4, 18–19/5. Nghệ thuật thị giác: 10/5.", nguon: "https://sis.vnu.edu.vn/chi-tiet-tin/Lich-trinh-thi-nang-khieu-chinh-thuc-nam-2026_1178.html" },
-  { truong: "SP", ten: "ĐH Sư phạm Nghệ thuật TW", moc: "Đợt 1: 16–17/5; đợt 2: 15–16/6 (theo kế hoạch công bố).", nguon: "https://qltuyensinh.spnttw.edu.vn/" },
-  { truong: "HOU", ten: "ĐH Mở Hà Nội", moc: "5/4 (thủ tục 4/4).", nguon: "https://tuyensinh.hou.edu.vn/tintucchitiet/BT539/" },
-  { truong: "VUFA", ten: "ĐH Mỹ thuật Việt Nam", moc: "15–19/6 (không gồm ngành Sư phạm Mỹ thuật).", nguon: "https://www.mythuatvietnam.edu.vn/tin-tuc-su-kien/tiep-suc-mua-thi-2026-su-dong-hanh-cua-tuoi-tre-truong-dai-hoc-my-thuat-viet-nam.html" },
+  { truong: "SP",   ten: "ĐH Sư phạm Nghệ thuật TW",                    dot: "Đợt 2",                ngay: "2027-06-15", hienThi: "15–16/6" },
+  { truong: "HAU", ten: "ĐH Kiến trúc Hà Nội", dot: "Khối H", ngay: "2027-06-17", hienThi: "17–18/6", nguon: "https://hau.edu.vn/home_c08/Thong-bao-ke-hoach-to-chuc-thi-nang-khieu-nam-2027-cua-Truong-Dai-hoc-Kien-truc-Ha-Noi_n4942.html" },
+  { truong: "HAU", ten: "ĐH Kiến trúc Hà Nội", dot: "Khối V", ngay: "2027-06-19", hienThi: "19–20/6", nguon: "https://hau.edu.vn/home_c08/Thong-bao-ke-hoach-to-chuc-thi-nang-khieu-nam-2027-cua-Truong-Dai-hoc-Kien-truc-Ha-Noi_n4942.html" },
 ];
 
 // Các nút lọc theo trường, theo thứ tự hiện trên web.
@@ -93,8 +90,6 @@ export const BO_LOC_TRUONG = [
   { truong: "XD",   ten: "ĐH Xây dựng" },
   { truong: "QG",   ten: "ĐHQG HN" },
   { truong: "SP",   ten: "SP Nghệ thuật TW" },
-  { truong: "HOU",  ten: "ĐH Mở HN" },
-  { truong: "VUFA", ten: "ĐH Mỹ thuật VN" },
 ];
 
 
