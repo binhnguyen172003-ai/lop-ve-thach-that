@@ -13,7 +13,7 @@ import { createResourceCache } from "./resource-cache.js?v=20261013resourceFast"
 import { soSanhTenHocVien } from "./ten-hoc-vien.js?v=20261010bs";
 import { GO_KHOI_CA, thuocDanhSachCa } from "./danh-sach-ca.js?v=20261010bs";
 import * as vanTay from "./van-tay.js?v=20261013removed";
-import { LIEN_HE, NAM_THI, LICH_THI, BO_LOC_TRUONG, CA_HOC, THOI_GIAN_BIEU, BAI_VE, BANG_VANG, TRUONG, MUC_TIEU, GIAO_VIEN, VIDEO_BIA, BAI_NOI_BAT, THANH_TUU_TRAO, XP_THUONG, AVATAR, SO_DU_THI, HOA_CU, TON_DAU_KY, BAN_TIN, SAN_PHAM, LICH_THI_CAP_NHAT, DO_MANG, MANG_XA_HOI } from "../../data/noi-dung.js?v=20261205mtcn";
+import { LIEN_HE, NAM_THI, LICH_THI, LICH_THI_THAM_KHAO_2026, BO_LOC_TRUONG, CA_HOC, THOI_GIAN_BIEU, BAI_VE, BANG_VANG, TRUONG, MUC_TIEU, GIAO_VIEN, VIDEO_BIA, BAI_NOI_BAT, THANH_TUU_TRAO, XP_THUONG, AVATAR, SO_DU_THI, HOA_CU, TON_DAU_KY, BAN_TIN, SAN_PHAM, LICH_THI_CAP_NHAT, DO_MANG, MANG_XA_HOI } from "../../data/noi-dung.js?v=20261206exam";
 
 // Firebase được tải riêng, để phần giới thiệu vẫn chạy kể cả khi mạng chậm hoặc chưa cấu hình.
 const FB = "https://www.gstatic.com/firebasejs/10.12.2/";
@@ -93,7 +93,7 @@ const sauKhungDau = fn => requestAnimationFrame(() => requestAnimationFrame(() =
   if ("requestIdleCallback" in window) window.requestIdleCallback(fn, { timeout: 2000 });
   else setTimeout(fn, 150);
 }));
-const troLyPromise = new Promise(resolve => sauKhungDau(() => resolve(import("./tro-ly.js?v=20261205mtcn"))))
+const troLyPromise = new Promise(resolve => sauKhungDau(() => resolve(import("./tro-ly.js?v=20261206exam"))))
   .catch(e => console.warn("Chưa tải được trợ lý", e));
 // Thi thử + vận hành lớp: chỉ tải khi đã đăng nhập vào học
 let vanHanhP = null, vanHanhM = null;
@@ -170,7 +170,7 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || ["localho
       banner.append(message, button); document.body.prepend(banner);
     }
   });
-  const register = () => navigator.serviceWorker.register("sw.js?v=20261205mtcn", { updateViaCache: "none" })
+  const register = () => navigator.serviceWorker.register("sw.js?v=20261206exam", { updateViaCache: "none" })
     .then(reg => { swRegistration = reg; checkUpdate(); }).catch(() => {});
   sauKhungDau(register); // Kiểm tra bản mới sau khung hình đầu, không chờ ảnh/video.
   addEventListener("online", checkUpdate);
@@ -414,8 +414,12 @@ setInterval(() => { if (!document.hidden) updateExamClock(); }, 1000);
 let examFilter = "all";
 let lichGon = true;
 function renderExams() {
-  const list = LICH_THI.map(e => ({ t: e.truong, truong: e.ten, dot: e.dot, ngay: e.ngay, hien: e.hienThi, n: daysUntil(e.ngay), ct: !!e.chinhThuc, nguon: e.nguon || "" }));
-  const shown = list.filter(e => examFilter === "all" || e.t === examFilter || e.t === "THPT");
+  const list = LICH_THI.map(e => ({ t: e.truong, truong: e.ten, dot: e.dot, ngay: e.ngay, hien: e.hienThi, n: daysUntil(e.ngay), ct: !!e.chinhThuc, nguon: e.nguon || "", namCu: e.namCu, chenhLech: e.chenhLech }));
+  const refs = LICH_THI_THAM_KHAO_2026.filter(e => examFilter === "all" || e.truong === examFilter);
+  const refBox = $("#exam-reference");
+  refBox.hidden = refs.length === 0;
+  refBox.innerHTML = refs.length ? `<h3>Tham khảo lịch năm 2026</h3><p class="muted">Chưa tìm thấy thông báo lịch thi 2027 của các trường dưới đây. Không dùng các mốc cũ để đếm ngược.</p><ul>${refs.map(e => `<li><b>${esc(e.ten)}</b>: ${esc(e.moc)} <a href="${esc(e.nguon)}" target="_blank" rel="noopener">Nguồn 2026</a></li>`).join("")}</ul>` : "";
+  const shown = list.filter(e => examFilter === "all" || e.t === examFilter || (e.t === "THPT" && list.some(s => s.t === examFilter)));
   const next = shown.filter(e => e.n >= 0 && e.t !== "THPT").sort((a, b) => a.n - b.n)[0];
   if (next) {
     const w = Math.floor(next.n / 7);
@@ -430,7 +434,7 @@ function renderExams() {
        <div class="exam-clock" data-exam-target="${Date.parse(next.ngay + "T07:00:00+07:00")}" role="timer" aria-label="Thời gian còn lại đến kỳ thi"><div><b data-exam-h>00</b><span>Giờ</span></div><div><b data-exam-m>00</b><span>Phút</span></div><div><b data-exam-s>00</b><span>Giây</span></div></div>
        <p class="exam-practice">≈ <b>${w * 4} buổi luyện</b> trong ${w} tuần, nếu học 4 buổi mỗi tuần.</p></div>`;
   } else {
-    $("#cd-lead").innerHTML = `<p>Mùa thi này đã kết thúc. Lớp sẽ cập nhật lịch năm sau.</p>`;
+    $("#cd-lead").innerHTML = refs.length && examFilter !== "all" ? `<p>Chưa tìm thấy lịch thi năm 2027 của trường này. Xem lịch năm 2026 bên dưới để tham khảo.</p>` : `<p>Mùa thi này đã kết thúc. Lớp sẽ cập nhật lịch năm sau.</p>`;
   }
 
   updateExamClock();
@@ -440,11 +444,11 @@ function renderExams() {
   const box = $("#months");
   box.className = "months lth";
   const ngays = [...new Set(shown.map(e => e.ngay))].sort();
-  if (!ngays.length) { box.innerHTML = `<p class="muted">Chưa có lịch thi cho lựa chọn này.</p>`; return; }
+  if (!ngays.length) { box.innerHTML = ""; return; }
   // Điện thoại: chỉ hiện 3 kỳ gần nhất, bấm nút mới xem cả lịch
   const gan = new Set(shown.filter(e => e.n >= 0).sort((a, b) => a.n - b.n).slice(0, 3));
   const dong = (e0, g, qua) => `<div class="lth-d"><b class="num">${esc(e0.hien)}</b><span class="num">${qua ? "Đã thi" : "Còn " + e0.n + " ngày"}</span></div>
-      <ul>${g.map(e => `<li style="--c:${mau(e.t)}"><i>${esc(e.t === "THPT" ? "THPT" : MA[e.t] || e.t)}</i><span>${esc(tenGon(e.truong))}<em>${esc(e.dot)} · ${e.ct ? "✓ Chính thức" : "Dự kiến"}${e.nguon && /^https?:\/\//.test(e.nguon) ? ` · <a href="${esc(e.nguon)}" target="_blank" rel="noopener">Nguồn</a>` : ""}</em></span></li>`).join("")}</ul>`;
+      <ul>${g.map(e => `<li style="--c:${mau(e.t)}"><i>${esc(e.t === "THPT" ? "THPT" : MA[e.t] || e.t)}</i><span>${esc(tenGon(e.truong))}<em>${esc(e.dot)} · ${e.ct ? "✓ Chính thức" : e.t === "MTCN" ? "Dự kiến, chưa chốt" : "Dự kiến"}${e.nguon && /^https?:\/\//.test(e.nguon) ? ` · <a href="${esc(e.nguon)}" target="_blank" rel="noopener">Nguồn</a>` : ""}</em>${e.namCu ? `<em>2026: ${esc(e.namCu)} · 2027 ${esc(e.chenhLech)}</em>` : ""}</span></li>`).join("")}</ul>`;
 
   // ---- Điện thoại: sơ đồ cây DỌC, thân ở giữa (hoặc bên trái khi màn hẹp) ----
   let side = 0;
@@ -1628,7 +1632,7 @@ $("#dk-zalo").href = ZALO_LINK;
    Chọn "Trường muốn thi" là đồng hồ đổi sang kỳ thi của trường đó (tính tới 7h sáng ngày thi). */
 (function demNguoc() {
   const sel = $("#dk-truong"), lop = $("#dk-lop"); if (!sel || !lop) return;
-  const TEN = {}; LICH_THI.forEach(e => { if (e.truong !== "THPT") TEN[e.truong] = TEN[e.truong] || e.ten; });
+  const TEN = {}; [...LICH_THI, ...LICH_THI_THAM_KHAO_2026].forEach(e => { if (e.truong !== "THPT") TEN[e.truong] = TEN[e.truong] || e.ten; });
   sel.insertAdjacentHTML("beforeend", BO_LOC_TRUONG.filter(b => TEN[b.truong]).map(b => `<option value="${esc(TEN[b.truong])}" data-t="${esc(b.truong)}">${esc(TEN[b.truong])}</option>`).join("")
     + `<option value="Trường khác">Trường khác</option>`);
   // Mỗi lớp thi một năm khác nhau: lớp 12 (2k9) thi năm NAM_THI, lớp 11 thi năm sau, lớp 10 sau 2 năm…
@@ -1652,7 +1656,7 @@ $("#dk-zalo").href = ZALO_LINK;
     [["#cd-d", String(d)], ["#cd-h", hai(h)], ["#cd-m", hai(m)], ["#cd-s", hai(giay)]].forEach(([id, value]) => { const el = $(id); if (el.textContent !== value) el.textContent = value; });
     const ai = lop.value && lop.value in SAU ? `${lop.value} · thi ${lop.value === "Lớp 6–8" ? "từ năm" : "năm"} ${ky.nam}` : `Học sinh lớp 12 · thi năm ${ky.nam}`;
     const truong = sel.value && sel.value !== "Trường khác" ? ky.ten : "kỳ thi năng khiếu đầu tiên · " + ky.ten;
-    const title = `${ai} · ${truong} · ${ky.them ? "dự kiến " : ""}${ky.hienThi}/${ky.nam}`;
+    const title = `${ai} · ${truong} · ${ky.them || !ky.chinhThuc ? "dự kiến " : ""}${ky.hienThi}/${ky.nam}`;
     if ($("#dk-cd-t").textContent !== title) $("#dk-cd-t").textContent = title;
     const buoi = Math.floor(d / 7) * 4;
     const noiDung = ky.them

@@ -4,7 +4,7 @@
 //  trợ lý vẫn trả lời bằng bộ câu hỏi có sẵn bên dưới (không cần mạng AI).
 // =====================================================================
 import { firebaseConfig, EMAIL_NHAN_THONG_BAO } from "../../config/firebase-config.js?v=20261009b";
-import { LIEN_HE, LICH_THI, CA_HOC, THOI_GIAN_BIEU, TRUONG, GIAO_VIEN, HOA_CU, NAM_THI } from "../../data/noi-dung.js?v=20261205mtcn";
+import { LIEN_HE, LICH_THI, LICH_THI_THAM_KHAO_2026, CA_HOC, THOI_GIAN_BIEU, TRUONG, GIAO_VIEN, HOA_CU, NAM_THI } from "../../data/noi-dung.js?v=20261206exam";
 
 const AI_SDK = "https://www.gstatic.com/firebasejs/12.0.0/";
 const AI_MODEL = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
@@ -35,12 +35,14 @@ function lichHocText() {
   }).filter(Boolean).join("; ")).join("\n");
 }
 const lichThiText = () => LICH_THI.map(l => `${l.ten} · ${l.dot}: ${l.hienThi}/${NAM_THI}`).join("\n");
+const lichThamKhaoText = () => LICH_THI_THAM_KHAO_2026.map(l => `${l.ten}: ${l.moc}`).join("\n");
 const hoaCuText = () => HOA_CU.map(h => `${h.ten} (${h.loai}): ${vnd(h.gia)}`).join("; ");
 function kienThuc() {
   return `TÊN LỚP: Lớp Vẽ Thạch Thất (tên cũ Dreamers), luyện thi năng khiếu Khối H và Khối V, quản lý: anh Bình (6 năm đứng lớp).
 LIÊN HỆ: gọi ${LIEN_HE.sdt}; Zalo tư vấn ${ZALO_HT}. ${LIEN_HE.coSo.map(c => `${c.ten}: ${c.diaChi}`).join(". ")}.
 LỊCH HỌC:\n${lichHocText()}
 LỊCH THI DỰ KIẾN ${NAM_THI}:\n${lichThiText()}
+CHƯA TÌM THẤY LỊCH 2027, CHỈ THAM KHẢO NĂM 2026 (không coi là lịch 2027):\n${lichThamKhaoText()}
 TRƯỜNG: ${Object.entries(TRUONG).map(([k, v]) => `${k} = ${v.ten}`).join("; ")}.
 KHỐI H: thi hình hoạ người + bố cục trang trí màu (ngành đồ hoạ, thời trang, nội thất, mỹ thuật ứng dụng – MTCN, Sư phạm Nghệ thuật, HAU khối H).
 KHỐI V: thi Toán + hình hoạ tượng (+ Mỹ thuật 2/bố cục tuỳ trường) (ngành kiến trúc, quy hoạch, xây dựng – HAU, Xây dựng, ĐHQG).
@@ -82,7 +84,7 @@ const P = (...x) => x.map(t => `<p>${t}</p>`).join("");
 const UL = ds => `<ul>${ds.map(t => `<li>${t}</li>`).join("")}</ul>`;
 const CAU = [
   { k: ["dia chi", "o dau", "co so", "cho nao", "duong"], t: () => P(`Lớp có <b>2 cơ sở</b> nè:`) + UL(LIEN_HE.coSo.map(c => `<b>${esc(c.ten)}</b>: ${esc(c.diaChi)}`)) + P(`Đi lạc thì gọi <b>${esc(LIEN_HE.sdt)}</b>, đừng đứng giữa đường vẽ bản đồ nha 😆`) },
-  { k: ["lich thi", "ngay thi", "thi khi nao", "bao gio thi", "con bao lau"], t: () => P(`Lịch thi dự kiến <b>${NAM_THI}</b>:`) + UL(LICH_THI.map(l => `<b>${esc(l.ten)}</b> · ${esc(l.dot)}: ${esc(l.hienThi)}`)) + P(`Nghe thì xa chứ chớp mắt cái là tới. Vẽ đi, đừng chớp 👀`) },
+  { k: ["lich thi", "ngay thi", "thi khi nao", "bao gio thi", "con bao lau"], t: () => P(`Lịch thi dự kiến <b>${NAM_THI}</b>:`) + UL(LICH_THI.map(l => `<b>${esc(l.ten)}</b> · ${esc(l.dot)}: ${esc(l.hienThi)}`)) + P(`Chưa tìm thấy lịch 2027 của ${LICH_THI_THAM_KHAO_2026.map(l => esc(l.ten)).join(", ")}. Xem <a href="#lich-thi">lịch tham khảo 2026</a> của các trường này.`) },
   { k: ["khoi h", "khoi v", "khac nhau", "chon khoi", "nen thi khoi"], t: () => P(`Gọn nè:`) + UL([`<b>Khối H</b>: thi hình hoạ người + bố cục màu → thiết kế đồ hoạ, thời trang, nội thất, mỹ thuật ứng dụng.`, `<b>Khối V</b>: thi Toán + hình hoạ tượng → kiến trúc, xây dựng, quy hoạch.`]) + P(`Thích màu sắc bay bổng thì H, thích tính toán nhà cửa thì V. Còn phân vân thì hỏi anh Bình, anh chị soi một phát ra liền.`) },
   { k: ["hoc phi", "bao nhieu tien", "gia hoc", "dong tien"], t: () => P(`Chuyện tiền nong Chì không dám nói bừa đâu 😅`) + UL([`Học phí tuỳ khoá và số buổi/tuần, anh chị báo đúng mức + ưu đãi hiện có qua Zalo <b>${esc(ZALO_HT)}</b>`, `Học thử: <b>miễn phí</b>`, `Miễn phí giấy A3–A1, học bổng <b>25–200%</b> cho bạn xuất sắc`]) },
   { k: ["hoa cu", "can mua", "mua gi", "dung cu", "but chi", "mau bot", "giay", "tay"], t: () => goiYHoaCu() },

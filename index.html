@@ -51,10 +51,10 @@
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Be+Vietnam+Pro:wght@400;500;600&family=Playfair+Display:ital,wght@1,500;1,600&display=swap"></noscript>
 <link rel="stylesheet" href="assets/css/style.css?v=20261130navfix">
 <link rel="stylesheet" href="assets/css/art-corner.css?v=20261013artLabels">
-<link rel="modulepreload" href="assets/js/app.js?v=20261205mtcn">
+<link rel="modulepreload" href="assets/js/app.js?v=20261206exam">
 
 <link rel="modulepreload" href="config/firebase-config.js?v=20261009b">
-<link rel="modulepreload" href="data/noi-dung.js?v=20261205mtcn">
+<link rel="modulepreload" href="data/noi-dung.js?v=20261206exam">
 <script nomodule>document.addEventListener("DOMContentLoaded",function(){var d=document.createElement("div");d.className="slow-bar";d.innerHTML="Trình duyệt này đã quá cũ nên web chạy không đủ. Hãy cập nhật Chrome hoặc Safari rồi mở lại.";document.body.insertBefore(d,document.body.firstChild)})</script>
 <script>setTimeout(function(){if(window.__appOk)return;var d=document.createElement("div");d.className="slow-bar";d.innerHTML='Mạng đang chậm, trang chưa tải xong. <button type="button" onclick="location.reload()">Tải lại</button>';document.body.insertBefore(d,document.body.firstChild)},12000)</script>
 </head>
@@ -419,11 +419,13 @@
   <section id="lich-thi" aria-labelledby="h-thi">
     <div class="sec-head">
       <div><p class="eyebrow">Mùa thi 2027</p><h2 id="h-thi">Lịch thi năng khiếu dự kiến</h2></div>
-      <p class="muted">Lịch do lớp tổng hợp; mỗi kỳ ghi rõ Dự kiến hay Chính thức.<span id="thi-cap-nhat"></span></p>
+      <p class="muted">Lịch 2027 theo thông báo dự kiến của từng trường; lịch năm 2026 tách riêng để tham khảo.<span id="thi-cap-nhat"></span></p>
     </div>
     <div class="cd-lead" id="cd-lead"></div>
     <div class="filters" id="exam-filters" role="group" aria-label="Lọc theo trường"></div>
     <div class="months" id="months"></div>
+    <div class="card" id="exam-reference" style="margin-top:16px" hidden></div>
+    <p class="muted" style="margin-top:10px;font-size:.8rem">So sánh với ngày đầu mốc lịch công bố năm 2026; mốc HAU năm 2026 gồm cả ngày làm thủ tục.</p>
   </section>
 
   <section id="lich-hoc" aria-labelledby="h-lich">
@@ -1037,7 +1039,7 @@
   }catch(e){}
 })();
 </script>
-<script type="module" src="assets/js/app.js?v=20261205mtcn"></script>
+<script type="module" src="assets/js/app.js?v=20261206exam"></script>
 <script type="module" src="assets/js/morph-icons.js?v=20261011a"></script>
 </body>
 </html>
