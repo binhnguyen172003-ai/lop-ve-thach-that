@@ -67,7 +67,7 @@ export const SAN_PHAM = [
 export const NAM_THI = 2027;
 
 // Ngày lớp cập nhật lịch thi gần nhất (hiện trên web để học sinh biết lịch mới hay cũ).
-export const LICH_THI_CAP_NHAT = "2026-11-28";
+export const LICH_THI_CAP_NHAT = "2026-12-05";
 
 export const LICH_THI = [
   { truong: "XD",   ten: "ĐH Xây dựng Hà Nội",                          dot: "Đợt 1 · thủ tục 28/3", ngay: "2027-03-29", hienThi: "29/3" },
@@ -75,8 +75,8 @@ export const LICH_THI = [
   { truong: "QG",   ten: "ĐHQG Hà Nội · Trường KH Liên ngành & Nghệ thuật", dot: "Đợt 2",            ngay: "2027-05-09", hienThi: "9–10/5" },
   { truong: "XD",   ten: "ĐH Xây dựng Hà Nội",                          dot: "Đợt 2",                ngay: "2027-05-09", hienThi: "9–10/5" },
   { truong: "SP",   ten: "ĐH Sư phạm Nghệ thuật TW",                    dot: "Đợt 1",                ngay: "2027-05-16", hienThi: "16–17/5" },
-  { truong: "MTCN", ten: "ĐH Mỹ thuật Công nghiệp",                     dot: "Hình hoạ, bố cục màu", ngay: "2027-05-23", hienThi: "23–24/5" },
   { truong: "QG",   ten: "ĐHQG Hà Nội · Trường KH Liên ngành & Nghệ thuật", dot: "Đợt 3",            ngay: "2027-05-23", hienThi: "23–24/5" },
+  { truong: "MTCN", ten: "ĐH Mỹ thuật Công nghiệp",                     dot: "Hình hoạ, bố cục màu", ngay: "2027-05-29", hienThi: "29–30/5", nguon: "https://mtud.edu.vn/thong-bao-ve-du-kien-thay-doi-trong-tuyen-sinh-dai-hoc-2027/" },
   { truong: "THPT", ten: "Thi tốt nghiệp THPT",                         dot: "Toàn quốc",            ngay: "2027-06-11", hienThi: "11–12/6" },
   { truong: "SP",   ten: "ĐH Sư phạm Nghệ thuật TW",                    dot: "Đợt 2",                ngay: "2027-06-15", hienThi: "15–16/6" },
   { truong: "HAU", ten: "ĐH Kiến trúc Hà Nội", dot: "Khối H", ngay: "2027-06-17", hienThi: "17–18/6", nguon: "https://hau.edu.vn/home_c08/Thong-bao-ke-hoach-to-chuc-thi-nang-khieu-nam-2027-cua-Truong-Dai-hoc-Kien-truc-Ha-Noi_n4942.html" },
