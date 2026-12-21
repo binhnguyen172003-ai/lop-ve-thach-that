@@ -1,0 +1,76 @@
+// NHẬN ẢNH BÀI TẬP TỪ WEB LỚP → LƯU VÀO DRIVE CỦA ANH BÌNH
+// Chỉ có quyền với file do chính mã này tạo (drive.file), không đọc được file khác trong Drive.
+// Người gửi phải là học viên đã được duyệt và đang được giao đúng bài đó.
+const DU_AN = "lop-ve-thach-that", KHOA_WEB = "AIzaSyDUsAVac76QHOZ1gqLmcS_C4LLaWCaCZiU";
+const TOI_DA_MOI_LAN = 3, TOI_DA_MOI_BAI = 12, TOI_DA_KY_TU = 700000;
+
+function doGet() { return tra({ ok: true, ten: "nop-bai-drive" }); }
+
+function doPost(e) {
+  try {
+    const d = JSON.parse(e.postData.contents), hid = String(d.hid || ""), anh = Array.isArray(d.anh) ? d.anh : [];
+    if (!/^[\w-]{1,128}$/.test(hid)) return loi("Không rõ bài tập.");
+    if (!anh.length || anh.length > TOI_DA_MOI_LAN) return loi("Mỗi lần gửi từ 1 đến " + TOI_DA_MOI_LAN + " ảnh.");
+    const mail = nguoiGui(String(d.token || ""));
+    if (!mail) return loi("Phiên đăng nhập hết hạn. Tải lại web rồi gửi lại.");
+    const hv = docWeb("hocvien/" + encodeURIComponent(mail), d.token), bai = hv && docWeb("baitap/" + hid, d.token);
+    if (!hv || !bai) return loi("Không tìm thấy bài tập này trong tài khoản của em.");
+    const cho = bai.choHv || [], coSo = bai.coSo || "";
+    if ((cho.length && cho.indexOf(mail) < 0) || (coSo && String(hv.coso || "").indexOf(coSo) < 0)) return loi("Bài này không giao cho em.");
+    const tep = anh.map(giaiAnh);
+    if (tep.some(x => !x)) return loi("Có ảnh không đọc được. Chọn ảnh khác nhé.");
+
+    const khoa = LockService.getScriptLock(); khoa.waitLock(25000);
+    let thuMuc, daCo;
+    try {
+      const o = thuMucCon(thuMucGoc(), "bai", hid, bai.ten || "Bài tập");
+      thuMuc = thuMucCon(o, "hv", mail, hv.ten || mail);
+      daCo = (Drive.Files.list({ q: "'" + thuMuc + "' in parents and trashed=false", pageSize: 50, fields: "files(id)" }).files || []).length;
+    } finally { khoa.releaseLock(); }
+    if (daCo + tep.length > TOI_DA_MOI_BAI) return loi("Bài này đã đủ " + TOI_DA_MOI_BAI + " ảnh. Nhắn anh chị nếu cần gửi thêm.");
+    const luc = Utilities.formatDate(new Date(), "Asia/Ho_Chi_Minh", "yyyy-MM-dd HH'h'mm");
+    tep.forEach((b, i) => Drive.Files.create({ name: luc + " - " + (i + 1) + ".jpg", parents: [thuMuc] }, Utilities.newBlob(b, "image/jpeg"), { fields: "id" }));
+    return tra({ ok: true, thuMuc: "https://drive.google.com/drive/folders/" + thuMuc, soAnh: tep.length });
+  } catch (err) { console.error(err); return loi("Drive đang bận, em thử lại sau ít phút."); }
+}
+
+// Google xác nhận người đăng nhập; không tin email do trình duyệt tự khai.
+function nguoiGui(token) {
+  if (!token) return "";
+  const r = UrlFetchApp.fetch("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=" + KHOA_WEB, { method: "post", contentType: "application/json", payload: JSON.stringify({ idToken: token }), muteHttpExceptions: true });
+  if (r.getResponseCode() !== 200) return "";
+  const u = (JSON.parse(r.getContentText()).users || [])[0];
+  return u && !u.disabled && u.email ? String(u.email).toLowerCase() : "";
+}
+// Đọc dữ liệu web bằng chính quyền của học viên, nên luật bảo mật của web vẫn áp dụng.
+function docWeb(duong, token) {
+  const r = UrlFetchApp.fetch("https://firestore.googleapis.com/v1/projects/" + DU_AN + "/databases/(default)/documents/" + duong, { headers: { Authorization: "Bearer " + token }, muteHttpExceptions: true });
+  if (r.getResponseCode() !== 200) return null;
+  const f = JSON.parse(r.getContentText()).fields || {}, o = {};
+  Object.keys(f).forEach(k => { o[k] = f[k].stringValue !== undefined ? f[k].stringValue : f[k].arrayValue ? (f[k].arrayValue.values || []).map(v => v.stringValue || "") : undefined; });
+  return o;
+}
+function giaiAnh(x) {
+  const s = String(x || "").replace(/^data:image\/jpeg;base64,/, "");
+  if (!s || s.length > TOI_DA_KY_TU || !/^[A-Za-z0-9+/=]+$/.test(s)) return null;
+  const b = Utilities.base64Decode(s);
+  return b.length > 100 && (b[0] & 255) === 0xff && (b[1] & 255) === 0xd8 ? b : null;   // đúng là ảnh JPEG
+}
+function thuMucGoc() {
+  const p = PropertiesService.getScriptProperties(), id = p.getProperty("GOC");
+  if (id) try { if (!Drive.Files.get(id, { fields: "id,trashed" }).trashed) return id; } catch (e) {}
+  const moi = Drive.Files.create({ name: "Bài nộp học viên (web)", mimeType: "application/vnd.google-apps.folder" }, null, { fields: "id" }).id;
+  p.setProperty("GOC", moi); return moi;
+}
+function thuMucCon(cha, loai, ma, ten) {
+  const dau = Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, ma)).slice(0, 40);
+  const co = Drive.Files.list({ q: "'" + cha + "' in parents and trashed=false and appProperties has { key='" + loai + "' and value='" + dau + "' }", pageSize: 1, fields: "files(id)" }).files || [];
+  if (co.length) return co[0].id;
+  const o = { name: String(ten).slice(0, 120), mimeType: "application/vnd.google-apps.folder", parents: [cha], appProperties: {} }; o.appProperties[loai] = dau;
+  return Drive.Files.create(o, null, { fields: "id" }).id;
+}
+function tra(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+function loi(t) { return tra({ ok: false, loi: t }); }
+
+// Chạy một lần sau khi dán mã: tạo thư mục gốc và in đường dẫn.
+function caiDat() { const u = "https://drive.google.com/drive/folders/" + thuMucGoc(); console.log(u); return u; }

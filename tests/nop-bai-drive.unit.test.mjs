@@ -1,0 +1,40 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import vm from "node:vm";
+
+const ma = await readFile(new URL("../docs/nop-bai-drive/Code.gs", import.meta.url), "utf8");
+const jpg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(300, 1)]).toString("base64");
+function may({ mail = "An@Example.com", hv = { ten: { stringValue: "Nguyễn An" }, coso: { stringValue: "Bình Phú" } }, bai = { ten: { stringValue: "Tĩnh vật" } } } = {}) {
+  const tep = [], cuoc = [], pr = {};
+  const tl = (c, o) => ({ getResponseCode: () => c, getContentText: () => JSON.stringify(o || {}) });
+  const c = vm.createContext({ console: { error() {}, log() {} },
+    ContentService: { MimeType: { JSON: 1 }, createTextOutput: t => ({ setMimeType: () => JSON.parse(t) }) },
+    LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: k => pr[k], setProperty: (k, v) => { pr[k] = v; } }) },
+    Utilities: { DigestAlgorithm: {}, formatDate: () => "2026-12-21 20h00", base64Decode: s => [...new Int8Array(Buffer.from(s, "base64"))], newBlob: b => b,
+      computeDigest: (_, s) => createHash("sha256").update(s).digest(), base64EncodeWebSafe: b => Buffer.from(b).toString("base64url") },
+    UrlFetchApp: { fetch: (u, o) => { cuoc.push(u);
+      if (u.includes("accounts:lookup")) return JSON.parse(o.payload).idToken === "that" ? tl(200, { users: [{ email: mail }] }) : tl(400);
+      const d = u.includes("/hocvien/") ? hv : bai; return d ? tl(200, { fields: d }) : tl(403); } },
+    Drive: { Files: { get: id => tep.find(t => t.id === id), create: (r, b) => { const t = { ...r, blob: b, id: "id" + tep.length, trashed: false }; tep.push(t); return t; },
+      list: ({ q }) => { const cha = q.match(/^'(\w+)'/)[1], m = q.match(/key='(\w+)' and value='([^']+)'/); return { files: tep.filter(t => t.parents?.[0] === cha && (!m || t.appProperties?.[m[1]] === m[2])) }; } } } });
+  vm.runInContext(ma, c);
+  return { gui: o => c.doPost({ postData: { contents: JSON.stringify({ token: "that", hid: "bt1", anh: [jpg], ...o }) } }), tep, cuoc };
+}
+test("ảnh vào đúng thư mục bài và học viên, gửi lại không tạo thư mục trùng", () => {
+  const m = may(); const a = m.gui(), b = m.gui({ anh: [jpg, "data:image/jpeg;base64," + jpg] });
+  assert.equal(a.ok, true); assert.equal(a.thuMuc, b.thuMuc); assert.equal(b.soAnh, 2);
+  assert.deepEqual(m.tep.filter(t => !t.blob).map(t => t.name), ["Bài nộp học viên (web)", "Tĩnh vật", "Nguyễn An"]);
+  assert.equal(m.tep.filter(t => t.blob).length, 3);
+  assert.ok(m.cuoc.some(u => u.endsWith("/hocvien/an%40example.com")));
+});
+test("từ chối: sai phiên, chưa duyệt, bài không giao, tệp không phải ảnh, quá số lượng", () => {
+  const no = (m, o) => { const r = m.gui(o); assert.equal(r.ok, false); assert.equal(m.tep.filter(t => t.blob).length, 0); };
+  no(may(), { token: "gia" }); no(may({ hv: null }), {}); no(may({ bai: null }), {});
+  no(may({ bai: { choHv: { arrayValue: { values: [{ stringValue: "khac@example.com" }] } } } }), {});
+  no(may({ bai: { coSo: { stringValue: "Kim Quan" } } }), {});
+  no(may(), { anh: [Buffer.alloc(400, 5).toString("base64")] }); no(may(), { anh: [] }); no(may(), { anh: Array(4).fill(jpg) }); no(may(), { hid: "../x" });
+  const m = may(); for (let i = 0; i < 4; i++) assert.equal(m.gui({ anh: [jpg, jpg, jpg] }).ok, true); assert.equal(m.gui().ok, false);
+});

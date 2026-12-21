@@ -1,5 +1,8 @@
 // Chỉ triển khai cho 2K9. Các khóa sau được mở theo cấu hình riêng.
 export const DRIVE_BAI_TAP = 'https://drive.google.com/drive/folders/1kyshNlOvUO_viVTJY2GBV9T3l3ZDwVL9';
+// Nộp ảnh thẳng vào Drive của lớp cho mọi khoá (mã nhận ảnh: docs/nop-bai-drive). Để trống "" = tắt, dùng cách nộp cũ.
+export const NOP_DRIVE_URL = '';
+export const NOP_DRIVE_THU_MUC = '';
 export function la2K9(hv) {
   const ten = String(hv?.ten || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/\s+/g, ' ');
   if (ten === 'bao chau' || ['giaovien', 'trogiang'].includes(hv?.vaiTro)) return false;

@@ -1,5 +1,5 @@
 import { createSessionData } from "./session-data.js?v=20261014audit1";
-import { DRIVE_BAI_TAP, la2K9, driveURL } from "./drive-bai-tap.js?v=20261021drive";
+import { DRIVE_BAI_TAP, NOP_DRIVE_URL, NOP_DRIVE_THU_MUC, la2K9, driveURL } from "./drive-bai-tap.js?v=20261021drive";
 import { ngayVietNam, ngaySinhHopLe, hienNgaySinh, denSinhNhat } from "./sinh-nhat.js?v=20261011birthday";
 // =====================================================================
 //  LOGIC CỦA WEB — thường không cần sửa file này.
@@ -2522,6 +2522,11 @@ function driveBaiLink(p, hid) {
 }
 function renderDriveBaiTap() {
   const box = $("#drive-bai-tap"); if (!box) return;
+  if (nopDrive()) {   // nộp thẳng vào Drive: học viên không cần khung này, giáo viên chỉ cần nút mở thư mục
+    box.hidden = !isTeacher; const u = driveURL(NOP_DRIVE_THU_MUC, true);
+    box.innerHTML = isTeacher ? `<b>Ảnh bài nộp trên Drive</b><p>Học viên gửi ảnh ngay trên web, ảnh tự vào thư mục theo tên bài và tên học viên. Bấm Chấm bài để mở bài của từng em.</p>${u ? `<div class="acts"><a class="btn small" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Mở thư mục bài nộp ↗</a></div>` : ""}` : "";
+    return;
+  }
   box.hidden = !isTeacher && !la2K9(myHv);
   if (box.hidden) { box.innerHTML = ""; return; }
   const folder = driveURL(myHv?.driveBaiTap, true);
@@ -2563,6 +2568,39 @@ function nopBaiDrive(hid) {
     } catch { st.textContent = "Chưa gửi được. Link chưa được ghi nhận; hãy thử lại."; e.target.disabled = false; }
   };
 }
+/* ---------- Nộp ảnh thẳng vào Drive của lớp ---------- */
+let nopDriveUrl = NOP_DRIVE_URL;                    // biến riêng để kiểm thử được
+const nopDrive = () => /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(nopDriveUrl);
+const dangNopDrive = new Set(), choGhiDrive = {};   // choGhiDrive: ảnh đã lên Drive nhưng chưa ghi nhận được trên web
+function nutNopDrive(h) {
+  const dang = dangNopDrive.has(h.id), da = myProgress.baitap[h.id], sua = canLamLai(myFeedback[h.id], da);
+  if (choGhiDrive[h.id]) return `<button class="btn small primary" type="button" data-nd-ghi="${esc(h.id)}" ${dang ? "disabled" : ""}>${dang ? "Đang ghi nhận…" : "Ảnh đã gửi · bấm để ghi nhận"}</button>`;
+  return `<label class="btn small ${da && !sua ? "" : "primary"} bt-anh-chon${dang ? " dang-nop" : ""}">${dang ? "Đang gửi ảnh…" : sua ? "📷 Nộp lại bằng ảnh mới" : da ? "📷 Gửi thêm ảnh" : "📷 Nộp ảnh bài"}<input type="file" accept="image/*" multiple data-nd="${esc(h.id)}" ${dang ? "disabled" : ""} hidden></label>${da ? `<span class="chip ok">Đã nộp ✓</span>` : `<span class="muted">Tối đa 3 ảnh mỗi lần</span>`}`;
+}
+async function ghiNopDrive(hid, url) {
+  const luc = Date.now(), chu = mail;
+  await timed("Ghi nhận bài nộp", luuTienDo({ driveBai: { [hid]: url }, baitap: { [hid]: luc } }));
+  if (mail !== chu) return;
+  delete choGhiDrive[hid]; myProgress.driveBai = { ...myProgress.driveBai, [hid]: url }; myProgress.baitap[hid] = luc; saveData();
+  toast("Đã nộp bài ✓");
+}
+async function nopAnhDrive(hid, files) {
+  if (dangNopDrive.has(hid) || !files || !files.length || !user) return;
+  const ds = [...files].slice(0, 3), chu = mail;
+  if (files.length > 3) toast("Mỗi lần gửi tối đa 3 ảnh, web lấy 3 ảnh đầu.");
+  dangNopDrive.add(hid); renderHomework();
+  try {
+    const anh = []; for (const f of ds) anh.push(await nenAnh(f, 1600, 650000, true));
+    const token = await user.getIdToken(), cat = new AbortController(), hen = setTimeout(() => cat.abort(), 90000);
+    let r; try { r = await (await fetch(nopDriveUrl, { method: "POST", body: JSON.stringify({ token, hid, anh }), signal: cat.signal })).json(); } finally { clearTimeout(hen); }
+    if (mail !== chu) return;
+    const url = r.ok && driveURL(r.thuMuc, true);
+    if (!url) { toast(r.loi || "Chưa gửi được ảnh. Thử lại nhé.", "err"); return; }
+    choGhiDrive[hid] = url;
+    await ghiNopDrive(hid, url);
+  } catch (e) { if (mail === chu) toast(choGhiDrive[hid] ? "Ảnh đã lên Drive nhưng chưa ghi nhận được. Bấm nút ghi nhận ở bài đó." : "Chưa gửi được ảnh. Kiểm tra mạng rồi thử lại.", "err"); }
+  finally { dangNopDrive.delete(hid); if (mail === chu) renderHomework(); }
+}
 /* ---------- Chấm theo 3 tiêu chí: chưa đạt thì học viên phải nộp lại ---------- */
 const TIEU_CHI = [["hinh", "Hình cơ bản"], ["sacdo", "Sắc độ"], ["tongthe", "Tổng thể"]];
 const nopLuc = v => typeof v === "number" ? v : (v ? 1 : 0);          // thời điểm học viên bấm nộp (bản cũ lưu true)
@@ -2584,7 +2622,7 @@ function renderHomework() {
   if (ae && ae.closest && ae.closest(".grade") && ae.matches("input")) { needRedraw = true; return; }
   needRedraw = false;
   $("#hw-workspace").classList.toggle("staff", isTeacher);
-  $("#hw-intro").textContent = isTeacher ? "Giao đề, chia sẻ tài liệu và theo dõi bài nộp của học viên trong một không gian." : "Đọc đề, tải tài liệu và theo dõi hạn nộp tại đây. Bài vẽ nộp trên lớp hoặc qua nhóm lớp.";
+  $("#hw-intro").textContent = isTeacher ? "Giao đề, chia sẻ tài liệu và theo dõi bài nộp của học viên trong một không gian." : nopDrive() ? "Đọc đề, tải tài liệu rồi chụp bài gửi ngay tại đây. Gửi ảnh xong là bài được tính đã nộp." : "Đọc đề, tải tài liệu và theo dõi hạn nộp tại đây. Bài vẽ nộp trên lớp hoặc qua nhóm lớp.";
   const open = homework.filter(h => !h.han || daysUntil(h.han) >= 0);
   const soon = open.filter(h => h.han && daysUntil(h.han) <= 3);
   const done = isTeacher ? homework.filter(h => roster.some(r => giaoCho(h, r) && (progressAll[r.id]?.baitap?.[h.id] && !feedbackAll[r.id]?.[h.id]) || daNopLai(feedbackAll[r.id]?.[h.id], progressAll[r.id]?.baitap?.[h.id]))).length : homework.filter(h => myProgress.baitap[h.id]).length;
@@ -2622,7 +2660,7 @@ function renderHomework() {
         <button class="btn small" data-sua="${esc(h.id)}">Sửa</button>
         <button class="btn small" data-nhan-ban="${esc(h.id)}">Nhân bản</button>
         <button class="btn small" data-del="${esc(h.id)}">Xoá</button>`;
-    const studentBar = `${la2K9(myHv) ? `<button class="btn small primary" data-drive-nop="${esc(h.id)}">${driveURL(myProgress.driveBai?.[h.id]) ? "Cập nhật bài Drive" : "Nộp bài từ Drive"}</button>${driveBaiLink(myProgress, h.id)}` : ""}<button class="btn small ${myProgress.baitap[h.id] ? "" : "primary"}" data-hw="${esc(h.id)}">${myProgress.baitap[h.id] ? "Đã nộp ✓" : "Đánh dấu đã nộp"}</button>`;
+    const studentBar = nopDrive() ? nutNopDrive(h) : `${la2K9(myHv) ? `<button class="btn small primary" data-drive-nop="${esc(h.id)}">${driveURL(myProgress.driveBai?.[h.id]) ? "Cập nhật bài Drive" : "Nộp bài từ Drive"}</button>${driveBaiLink(myProgress, h.id)}` : ""}<button class="btn small ${myProgress.baitap[h.id] ? "" : "primary"}" data-hw="${esc(h.id)}">${myProgress.baitap[h.id] ? "Đã nộp ✓" : "Đánh dấu đã nộp"}</button>`;
     const tt = isTeacher ? null : canLamLai(fb, myProgress.baitap[h.id]) ? ["lamlai", "Cần làm lại"] : fb ? ["cham", "Đã chấm"] : myProgress.baitap[h.id] ? ["nop", "Đã nộp"] : n < 0 ? ["tre", "Quá hạn"] : ["chua", "Chưa nộp"];
     // Yêu cầu nhiều dòng → gạch đầu dòng cho dễ đọc
     const dong = String(h.mota || "").split("\n").map(x => x.replace(/^\s*[-•*+]\s*/, "").trim()).filter(Boolean);
@@ -2631,7 +2669,7 @@ function renderHomework() {
       <p class="due ${n <= 1 ? "late" : ""}">${due}</p>${moTa}
       ${homeworkFilesHTML(h)}
       ${!isTeacher && fb ? `<p class="fb ${fb.trangThai === "lamlai" ? "lamlai" : fb.trangThai === "dat" ? "dat" : ""}"><b>Anh chị nhận xét${fb.diem ? ` · Điểm ${esc(fb.diem)}` : ""}:</b> ${esc(fb.nhanXet || "")}${fb.tieuChi ? `<span class="tc-ket">${TIEU_CHI.map(([k, t]) => `<i class="${fb.tieuChi[k] === false ? "chua" : "ok"}">${fb.tieuChi[k] === false ? "✗" : "✓"} ${t}</i>`).join("")}</span>` : ""}<br><span class="muted">${esc(fb.nguoiCham || "")} · ${fmtDate(fb.luc)}</span></p>` : ""}
-      ${!isTeacher && canLamLai(fb, myProgress.baitap[h.id]) ? `<div class="lamlai-box"><b>⚠ Bài này cần làm lại</b><span>Chưa đạt: ${esc(chuaDat(fb).join(", ") || "theo nhận xét của anh chị")}.${fb.hanLamLai ? ` Hạn nộp lại: <b>${ngayVN(fb.hanLamLai)}</b>` : ""} Làm lại sớm để không bị chậm tiến độ cả lớp nhé.</span><button class="btn small primary" data-nl="${esc(h.id)}">Em đã làm lại · Nộp lại</button></div>` : ""}
+      ${!isTeacher && canLamLai(fb, myProgress.baitap[h.id]) ? `<div class="lamlai-box"><b>⚠ Bài này cần làm lại</b><span>Chưa đạt: ${esc(chuaDat(fb).join(", ") || "theo nhận xét của anh chị")}.${fb.hanLamLai ? ` Hạn nộp lại: <b>${ngayVN(fb.hanLamLai)}</b>` : ""} Làm lại sớm để không bị chậm tiến độ cả lớp nhé.</span>${nopDrive() ? "" : `<button class="btn small primary" data-nl="${esc(h.id)}">Em đã làm lại · Nộp lại</button>`}</div>` : ""}
       ${!isTeacher && daNopLai(fb, myProgress.baitap[h.id]) ? `<p class="nl-cho">✓ Đã nộp lại, chờ anh chị chấm lại.</p>` : ""}
       ${isTeacher ? "" : anhHocVien(h)}
       <div class="acts${isTeacher ? " hw-staff-actions" : ""}">${isTeacher ? staffBar : studentBar}</div>
@@ -2646,6 +2684,8 @@ function renderHomework() {
       if (!b.dataset.chac) { b.dataset.chac = 1; b.textContent = "Bấm lần nữa để huỷ nộp"; setTimeout(() => { if (b.isConnected) { delete b.dataset.chac; b.textContent = "Đã nộp ✓"; } }, 4000); return; }
       toggleProgress("baitap", id).then(renderHomework);
     }; });
+  $$("#hw-list [data-nd]").forEach(i => i.onchange = () => nopAnhDrive(i.dataset.nd, i.files));
+  $$("#hw-list [data-nd-ghi]").forEach(b => b.onclick = async () => { const id = b.dataset.ndGhi; dangNopDrive.add(id); b.disabled = true; try { await ghiNopDrive(id, choGhiDrive[id]); } catch (e) { toast("Chưa ghi nhận được. Kiểm tra mạng rồi thử lại.", "err"); } finally { dangNopDrive.delete(id); renderHomework(); } });
   $$("#hw-list [data-nl]").forEach(b => b.onclick = () => nopLai(b.dataset.nl));
   $$("#hw-list [data-drive-nop]").forEach(b => b.onclick = () => nopBaiDrive(b.dataset.driveNop));
   $$("#hw-list .tc-t").forEach(b => b.onclick = () => { const v = b.getAttribute("aria-pressed") !== "true"; b.setAttribute("aria-pressed", v); gradeDraft[b.dataset.key] = v; });
@@ -2665,6 +2705,7 @@ function renderHomework() {
 /* ---------- Ảnh bài học viên tải lên (tối đa 3 ảnh mỗi bài) ---------- */
 function anhHocVien(h) {
   const ds = myAnhBT[h.id] || [];
+  if (nopDrive()) return ds.length ? `<div class="bt-anh"><div class="bt-anh-ds">${ds.map(p => `<img data-anh="${esc(p)}" alt="Ảnh bài đã nộp">`).join("")}</div></div>` : "";
   return `<div class="bt-anh"><div class="bt-anh-ds">${ds.map(p => `<img data-anh="${esc(p)}" alt="Ảnh bài đã nộp">`).join("")}</div>
     ${ds.length < 3 ? `<label class="btn small bt-anh-chon">📷 Tải ảnh bài (${ds.length}/3)<input type="file" accept="image/*" multiple data-up="${esc(h.id)}" hidden></label>` : `<span class="muted">Đã đủ 3 ảnh cho bài này.</span>`}</div>`;
 }
@@ -2730,7 +2771,7 @@ function tongHopBaiTap() {
     const nop = ds.filter(r => (progressAll[r.id] || {}).baitap && progressAll[r.id].baitap[h.id]).length;
     const diems = fbs.map(f => soDiem(f.diem)).filter(x => x !== null);
     const dat = fbs.filter(f => f.trangThai === "dat").length, lamLai = fbs.filter(f => f.trangThai === "lamlai").length;
-    const anh = ds.filter(r => ((anhBaiTapAll[r.id] || {})[h.id] || []).length).length;
+    const anh = ds.filter(r => ((anhBaiTapAll[r.id] || {})[h.id] || []).length || driveURL(progressAll[r.id]?.driveBai?.[h.id])).length;
     const tb = diems.length ? (diems.reduce((a, b) => a + b, 0) / diems.length).toFixed(1).replace(".", ",") : "–";
     return `<tr><td><b>${esc(h.ten)}</b><small>${esc(h.khoa || "")}</small></td><td class="num" data-label="Đã nộp">${nop}/${ds.length}</td><td class="num" data-label="Đã chấm">${fbs.length}</td><td class="num" data-label="Có ảnh">${anh}</td><td class="num" data-label="Điểm TB">${tb}</td><td class="num" data-label="Đạt 3 tiêu chí">${fbs.length ? Math.round(dat / fbs.length * 100) + "%" : "–"}</td><td class="num" data-label="Làm lại">${lamLai}</td></tr>`;
   }).join("");
