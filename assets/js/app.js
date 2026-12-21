@@ -1325,7 +1325,7 @@ const GHI_CHU = {
   "h-ve-lop": "Cách lớp dạy: học có mục tiêu theo trường em muốn thi, đi từ nền tảng đến luyện đề.",
   "h-lt": "Lộ trình chi tiết từng môn: tuần nào học gì, bao nhiêu bài. Bấm tên môn ở trên để đổi. Bấm “Quy trình…” ở cuối để xem các bước làm một bài.",
   "h-khoa": "Các khoá học của lớp. Vuốt sang hai bên để xem từng khoá, bấm vào khoá để xem chi tiết.",
-  "h-bv": "Học viên của lớp đã đỗ đại học và điểm năng khiếu. Chọn năm hoặc trường để lọc, bấm “Xem điểm từng trường” để xem kỹ hơn. Huy hiệu cạnh tên đổi màu theo điểm: 8 · 8,5 · 9 · 9,5.",
+  "h-bv": "Điểm thi năng khiếu của học viên lớp ở các trường đại học. Chọn năm hoặc trường để lọc, bấm “Xem điểm từng trường” để xem kỹ hơn. Huy hiệu cạnh tên đổi màu theo điểm: 8 · 8,5 · 9 · 9,5.",
   "h-gv": "Anh chị và trợ giảng đang dạy ở lớp. Vuốt để xem từng người, trường đang học và môn phụ trách.",
   "h-baive": "Bài vẽ của học viên trong quá trình học. Bấm vào ảnh để xem to.",
   "h-qloi": "Những gì em nhận được khi học ở lớp.",

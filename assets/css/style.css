@@ -4734,3 +4734,22 @@ nav .wrap > .dd,nav .wrap > .link.solo,nav .wrap > .theme-switch,nav .wrap > .ac
 .lop-online h2{font-weight:600;color:var(--ink)}
 .mg-tr i,.mg-badge i{white-space:nowrap;word-break:normal;overflow-wrap:normal}
 @media (max-width:640px){.mg-tr i,.mg-badge i{font-size:9.5px}}
+/* Ghi chú của mỗi mục: nằm giữa, ngang hàng với tiêu đề */
+.sec-head{align-items:center}
+.sec-head > p.muted{font-size:1rem;line-height:1.55;max-width:none}
+#noi-bat .nb-tabs{flex:1 1 100%;justify-content:center}
+@media (min-width:900px){
+  .sec-head > div:not(.tabs){flex:1.45 1 0}
+  .sec-head > p{flex:1 1 0;box-sizing:border-box;padding-top:1.5em}
+}
+@media (max-width:640px){.sec-head > p.muted.keep{font-size:.95rem;flex-basis:100%;padding-inline:6px}}
+@media (max-width:640px){
+  #v-home > section{padding-block:36px}
+  #v-home .sec-head{gap:4px;margin-bottom:14px}
+  #v-home .sec-head .eyebrow{margin-bottom:0}
+  #v-home .sec-head > div:not(.tabs){flex-basis:100%}
+  #v-home .sec-head h2{font-size:clamp(1.35rem,6.5vw,1.75rem);line-height:1.25}
+  #v-home .sec-head > p.muted.keep{font-size:.875rem;line-height:1.45;padding-top:0}
+  #noi-bat .nb-tabs{margin-top:8px}
+}
+@media (max-width:640px){#v-home>section.gap-duoc.dang-gap{padding-block:12px}#v-home .gap-duoc.dang-gap>.sec-head{margin:0}#v-home .gap-duoc.dang-gap>.sec-head>*:not(div:first-child):not(.gap-nut){display:none!important}#v-home .gap-duoc>.sec-head{padding-right:52px}.gap-duoc:not(.dang-gap)>.sec-head>.gap-nut{top:0;bottom:auto}}
