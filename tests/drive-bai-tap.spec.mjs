@@ -7,7 +7,7 @@ test('2K9 nộp link Drive, lưu lỗi không đổi tiến độ; 2K10 và tr�
   await page.route('**/assets/js/app.js?*', async route => {
     const source = await readFile(new URL('../assets/js/app.js', import.meta.url), 'utf8');
     await route.fulfill({contentType:'text/javascript',body: source + `
-      window.driveFixture = (namSinh = 2009, ten = 'Học viên thử') => {
+      window.driveFixture = (namSinh = 2009, ten = 'Học viên thử') => { nopDriveUrl = '';
         myHv = {ten, namSinh, driveBaiTap:'https://drive.google.com/drive/folders/fixture'};
         homework = [{id:'fixture',ten:'Đề thử',choHv:[mail]}]; myProgress = {bai:{},baitap:{}};
         user.uid = 'fixture-uid'; luuTienDo = async () => {throw Error('offline')}; renderHomework();
@@ -25,7 +25,7 @@ test('2K9 nộp link Drive, lưu lỗi không đổi tiến độ; 2K10 và tr�
   await page.locator('#drive-nop-save').click();
   await expect(page.locator('#drive-nop-st')).toContainText('Chưa gửi được');
   await expect(page.locator('[data-hw="fixture"]')).toHaveText('Đánh dấu đã nộp');
-  await page.getByRole('button',{name:'Đóng',exact:true}).click();
+  await page.getByRole('dialog',{name:'Nộp bài từ Drive'}).getByLabel('Đóng').click();
   for (const [nam, ten] of [[2010,'Học viên thử'],[2011,'Học viên thử'],[2009,'Bảo Châu']]) {
     await page.evaluate(([nam,ten]) => window.driveFixture(nam,ten), [nam,ten]);
     await expect(page.locator('#drive-bai-tap')).toBeHidden();
