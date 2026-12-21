@@ -19,7 +19,7 @@ export const LIEN_HE = {
   // map: link Google Maps của cơ sở (dán link rút gọn maps.app.goo.gl/… nếu có). Trên web chỉ hiện chữ "Chỉ đường".
   coSo: [
     { ten: "Cơ sở 1 · Bình Phú", diaChi: "Nủa, Bình Phú, Thạch Thất, Hà Nội", map: "https://maps.app.goo.gl/LVNWnV9cfMog7m438" },
-    { ten: "Cơ sở 2 · Kim Quan", diaChi: "162 Kim Quan, Thạch Thất, Hà Nội", map: "https://maps.app.goo.gl/2ZH4yuAM7piMcgRS7" },
+    { ten: "Cơ sở 2 · Kim Quan", diaChi: "162 đường 84, Kim Quan, Thạch Thất, Hà Nội", map: "https://maps.app.goo.gl/2ZH4yuAM7piMcgRS7" },
   ],
   instagram: { ten: "@lop_ve_thach_that", link: "https://www.instagram.com/lop_ve_thach_that/" },
   pinterest: { link: "https://pin.it/YkmIUW1tr" },
