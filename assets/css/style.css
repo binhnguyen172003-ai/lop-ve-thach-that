@@ -4611,3 +4611,12 @@ nav .wrap > .dd,nav .wrap > .link.solo,nav .wrap > .theme-switch,nav .wrap > .ac
   .sec-head > p{flex:1 1 0;box-sizing:border-box;padding-top:1.5em}
 }
 @media (max-width:640px){.sec-head > p.muted.keep{font-size:.95rem;flex-basis:100%;padding-inline:6px}}
+@media (max-width:640px){
+  #v-home > section{padding-block:36px}
+  #v-home .sec-head{gap:4px;margin-bottom:14px}
+  #v-home .sec-head .eyebrow{margin-bottom:0}
+  #v-home .sec-head > div:not(.tabs){flex-basis:100%}
+  #v-home .sec-head h2{font-size:clamp(1.35rem,6.5vw,1.75rem);line-height:1.25}
+  #v-home .sec-head > p.muted.keep{font-size:.875rem;line-height:1.45;padding-top:0}
+  #noi-bat .nb-tabs{margin-top:8px}
+}
