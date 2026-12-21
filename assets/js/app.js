@@ -367,7 +367,7 @@ function cuonToi(el, block = "start") {
 }
 window.__cuonToi = cuonToi;
 /* Trang chủ chia 3 phần cho đỡ dài; mục Đăng ký luôn ở cuối. Bấm link tới mục nào thì phần chứa mục đó tự mở. */
-const PHAN = [["lop", "Về lớp"], ["thi", "Lịch học, khối thi"], ["bai", "Bài vẽ, thành tích"]];
+const PHAN = [["noi", "Bài vẽ, điểm thi"], ["lop", "Về lớp"], ["thi", "Lịch học, khối thi"]];
 function datPhan(p) {
   $$("#v-home > section[data-phan]").forEach(x => x.classList.toggle("phan-an", x.dataset.phan !== p));
   $$("#tc-phan [data-p]").forEach(b => b.setAttribute("aria-pressed", b.dataset.p === p));
@@ -383,10 +383,10 @@ function gapMuc(s, moSan) {
   s.moGap = () => dat(true); dat(moSan);
   dau.addEventListener("click", e => { if (laDT.matches && !e.target.closest("a,input,select,button:not(.gap-nut)")) dat(s.classList.contains("dang-gap")); });
 }
-$$("#v-home > section[data-phan]").forEach(s => gapMuc(s, ["noi-bat", "lich-hoc", "bai-ve"].includes(s.id)));
+$$("#v-home > section[data-phan]").forEach(s => gapMuc(s, ["noi-bat", "bang-vang", "giao-vien", "lich-hoc"].includes(s.id)));
 gapMuc($("#xep-hang"), false); gapMuc($("#kho"), false);
 function hienPhan(el) { el.closest?.(".gap-duoc")?.moGap(); const s = el.closest?.("#v-home > section[data-phan]"); if (s && s.classList.contains("phan-an")) datPhan(s.dataset.phan); }
-$("#tc-phan").innerHTML = PHAN.map(([k, t]) => `<button type="button" class="tab" data-p="${k}" aria-pressed="${k === "lop"}">${t}</button>`).join("");
+$("#tc-phan").innerHTML = PHAN.map(([k, t]) => `<button type="button" class="tab" data-p="${k}" aria-pressed="${k === "noi"}">${t}</button>`).join("");
 $$("#tc-phan [data-p]").forEach(b => b.onclick = () => { datPhan(b.dataset.p); const y = $("#tc-phan").offsetTop - 70; if (scrollY > y) scrollTo(0, y); });
 function route() {
   const kCu = khoaCuon, k = khoaLichSu(), yCu = kCu !== k ? viTriCuon[k] : undefined; khoaCuon = k;
@@ -534,7 +534,7 @@ setInterval(renderExams, 3600000);
 if (LICH_THI_CAP_NHAT) { const [y, m, d] = LICH_THI_CAP_NHAT.split("-"); $("#thi-cap-nhat").textContent = ` Cập nhật ngày ${+d}/${+m}/${y}.`; }
 
 /* ================= Thời gian biểu ================= */
-const SLOT = { "Hình hoạ": "hh", "Màu": "mau", "Mỹ thuật 2": "mt2" };
+const SLOT = { "Mỹ thuật 2 – Hình hoạ": "mt2", "Hình hoạ": "hh", "Màu": "mau", "Mỹ thuật 2": "mt2" };
 const DAYS = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
 const CO_SO = Object.keys(THOI_GIAN_BIEU);
 $("#ca-hoc-text").textContent = CA_HOC.map(c => `Ca ${c.ten.toLowerCase()} ${c.gio}`).join(" · ") + ".";
@@ -1332,7 +1332,7 @@ const GHI_CHU = {
   "h-thi": "Lịch thi năng khiếu dự kiến của các trường. Ngày chính xác sẽ cập nhật khi trường công bố.",
   "h-lich": "Giờ học ở hai cơ sở. Chọn ca phù hợp rồi đăng ký học thử ở cuối trang.",
   "h-khoi": "Giải thích Khối H và Khối V thi môn gì, vào ngành nào, để em chọn đúng khối.",
-  "h-dk": "Điền họ tên, lớp và số điện thoại để đăng ký học thử miễn phí. Anh chị sẽ gọi lại tư vấn. Trang cũng đếm ngược còn bao nhiêu ngày đến kỳ thi của em.",
+  "h-dk": "Điền họ tên, lớp và số điện thoại để đăng ký học thử 1 tuần. Anh chị sẽ gọi lại tư vấn. Trang cũng đếm ngược còn bao nhiêu ngày đến kỳ thi của em.",
   "h-xh": "Bảng hạng F → SSS+, cách kiếm XP và các thành tựu. Hạng của em tự cập nhật khi đi học, nộp bài và có bài nổi bật.",
 };
 (function ghiChu() {
@@ -1636,7 +1636,7 @@ function renderHonor() {
   $("#bv-body").innerHTML = `
     <div class="bv-stats">
       <div><b class="num">${all.length}</b><span>học viên được vinh danh</span></div>
-      <div><b class="num">${luot}</b><span>lượt đỗ / có điểm</span></div>
+      <div><b class="num">${luot}</b><span>lượt điểm thi các trường</span></div>
       <div><b class="num">${all[0] && all[0].top ? fmtDiem(all[0].top.d) : "–"}</b><span>điểm vẽ cao nhất</span></div>
       <div><b class="num">${all.filter(x => x.top && x.top.d >= 8.5).length}</b><span>bạn đạt từ 8,5 điểm</span></div>
     </div>
@@ -1665,16 +1665,16 @@ function renderHonor() {
     const tb = diem.length ? diem.reduce((a, b) => a + b, 0) / diem.length : 0;
     const max = Math.max(1, ...theoTr.map(x => x.n));
     const bar = (nhan, n, tong, mau) => `<div class="pt-r"><span>${nhan}</span><i style="--w:${Math.round(n / tong * 100)}%;--c:${mau}"></i><b class="num">${n}${tong ? ` · ${Math.round(n / (diem.length || 1) * 100)}%` : ""}</b></div>`;
-    $("#bv-body").insertAdjacentHTML("beforeend", `<details class="bv-pt"><summary>📊 Phân tích tỷ lệ đỗ ${tatCa ? "· tất cả các khoá" : "· mùa thi " + bvYear}</summary>
+    $("#bv-body").insertAdjacentHTML("beforeend", `<details class="bv-pt"><summary>📊 Phân tích điểm Bảng vàng ${tatCa ? "· tất cả các khoá" : "· mùa thi " + bvYear}</summary>
       <div class="pt-grid">
-        <div class="pt-o pt-lon">${duThi ? `<b class="num">${Math.round(hvDo / duThi * 100)}%</b><span>tỷ lệ đỗ (${hvDo}/${duThi} học viên dự thi)</span>` : `<b class="num">${hvDo}</b><span>học viên đỗ / có điểm · <em>thêm số học viên dự thi để tính %</em></span>`}</div>
+        <div class="pt-o pt-lon">${duThi ? `<b class="num">${Math.round(hvDo / duThi * 100)}%</b><span>tỷ lệ đỗ (${hvDo}/${duThi} học viên dự thi)</span>` : `<b class="num">${hvDo}</b><span>học viên trên Bảng vàng</span>`}</div>
         <div class="pt-o"><b class="num">${fmtDiem(Math.round(tb * 100) / 100)}</b><span>điểm vẽ trung bình (môn cao nhất)</span></div>
-        <div class="pt-o"><b class="num">${diem.length ? Math.round(diem.filter(d => d >= 8).length / diem.length * 100) : 0}%</b><span>bài đạt từ 8 điểm</span></div>
-        <div class="pt-o"><b class="num">${diem.length ? Math.round(diem.filter(d => d >= 9).length / diem.length * 100) : 0}%</b><span>bài đạt từ 9 điểm</span></div>
+        <div class="pt-o"><b class="num">${diem.length ? Math.round(diem.filter(d => d >= 8).length / diem.length * 100) : 0}%</b><span>bạn trên bảng đạt từ 8 điểm</span></div>
+        <div class="pt-o"><b class="num">${diem.length ? Math.round(diem.filter(d => d >= 9).length / diem.length * 100) : 0}%</b><span>bạn trên bảng đạt từ 9 điểm</span></div>
       </div>
-      <div class="pt-2"><div><h4>Lượt đỗ theo trường</h4>${theoTr.map(x => `<div class="pt-r"><span>${esc(x.k)}</span><i style="--w:${Math.round(x.n / max * 100)}%;--c:${esc(tr(x.k).mau)}"></i><b class="num">${x.n} · ${Math.round(x.n / ds.length * 100)}%</b></div>`).join("")}</div>
+      <div class="pt-2"><div><h4>Lượt điểm theo trường</h4>${theoTr.map(x => `<div class="pt-r"><span>${esc(x.k)}</span><i style="--w:${Math.round(x.n / max * 100)}%;--c:${esc(tr(x.k).mau)}"></i><b class="num">${x.n} · ${Math.round(x.n / ds.length * 100)}%</b></div>`).join("")}</div>
         <div><h4>Phân bố điểm vẽ cao nhất</h4>${MUC.map(([nhan, f, mau]) => bar(nhan, diem.filter(f).length, Math.max(1, ...MUC.map(m => diem.filter(m[1]).length)), mau)).join("")}</div></div>
-      <p class="muted pt-note">Tính từ ${ds.length} lượt đỗ/có điểm trên Bảng vàng. Phần trăm theo trường = số lượt đỗ trường đó / tổng lượt.</p></details>`);
+      <p class="muted pt-note">Tính từ ${ds.length} lượt điểm của các bạn được vinh danh, không phải toàn bộ học viên dự thi.</p></details>`);
   }
   if ($("#bv-clear")) $("#bv-clear").onclick = () => { bvSchool = ""; renderHonor(); };
   if ($("#bv-more")) $("#bv-more").onclick = () => { bvMore = !bvMore; renderHonor(); if (!bvMore) $("#bang-vang").scrollIntoView({ block: "start" }); };
@@ -1684,6 +1684,7 @@ renderGiaoVien();
 
 /* ================= Đăng ký học thử ================= */
 // Gửi thẳng cho anh chị qua email (không bắt phụ huynh tự sao chép), kèm nút Gọi / Zalo dự phòng.
+if ($("#lo-dk")) $("#lo-dk").addEventListener("click", () => { $("#dk-hinh").value = "Học online"; });
 const SDT_LOP = String(LIEN_HE.sdt || "").replace(/\D/g, "");
 $("#dk-call").href = "tel:" + SDT_LOP;
 $("#dk-zalo").href = ZALO_LINK;
@@ -2376,26 +2377,8 @@ function mdHTML(md) {
   }
   return out.join("");
 }
-/* Quản lý mở trang: tự đưa bài học mới (data/bai-hoc.js) lên giáo trình, không phải bấm nút.
-   Chỉ chạy khi có bản mới (BAN đổi); bài quản lý đã xoá thì không thêm lại. */
-let daDongBo = false;
+/* Bài học chi tiết chỉ nằm trong Firestore (giaotrinh), không đặt trong kho mã công khai. */
 const MAU_ID = id => /^bai-/.test(id) || GT_LO_TRINH.some(x => x[0] === id);
-async function dongBoBaiHoc() {
-  if (daDongBo || !isAdmin || !db) return; daDongBo = true;
-  try {
-    const { BAN, BAI_HOC } = await import("../../data/bai-hoc.js?v=20261010bf");
-    const meta = (await getDoc(doc(db, "giaotrinh", "_meta"))).data() || {};
-    if (meta.ban === BAN) return;
-    const xoa = new Set(meta.daxoa || []), co = new Set(lessons.map(l => l.id));
-    const batch = writeBatch(db); let n = 0;
-    BAI_HOC.forEach(({ id, ...d }) => { if (!xoa.has(id)) { batch.set(doc(db, "giaotrinh", id), { ...d, buoc: [], ghichu: "" }); n++; } });
-    GT_LO_TRINH.forEach(([id, khoa, ten, loai, thutu, buoc, ghichu]) => { if (!co.has(id) && !xoa.has(id)) batch.set(doc(db, "giaotrinh", id), { khoa, ten, loai, thutu, buoc, ghichu }); });
-    lessons.filter(l => /^pm-/.test(l.id)).forEach(l => batch.delete(doc(db, "giaotrinh", l.id))); // bản tóm tắt cũ, nay đã có bài đầy đủ
-    batch.set(doc(db, "giaotrinh", "_meta"), { ban: BAN, daxoa: [...xoa] }, { merge: true });
-    await timed("Cập nhật bài học", batch.commit());
-    toast(`Đã cập nhật giáo trình: ${n} bài học đầy đủ cho học viên.`);
-  } catch (e) { daDongBo = false; }
-}
 async function ghiDaXoa(id) {
   if (!MAU_ID(id)) return;
   try {
@@ -4319,7 +4302,7 @@ function renderKho() {
     $("#kho-tao").onclick = async () => {
       $("#kho-tao-st").textContent = "Đang tạo…";
       const b = writeBatch(db);
-      HOA_CU.forEach(h => b.set(doc(db, "kho", h.ma), { ten: h.ten, loai: h.loai, gia: h.gia, von: h.von, ton: Number(TON_DAU_KY[h.ma]) || 0, daBan: 0 }));
+      HOA_CU.forEach(h => b.set(doc(db, "kho", h.ma), { ten: h.ten, loai: h.loai, gia: h.gia, von: Number(h.von) || 0, ton: Number(TON_DAU_KY[h.ma]) || 0, daBan: 0 }));
       try { await timed("Tạo kho", b.commit()); toast("Đã tạo kho."); } catch (e) { $("#kho-tao-st").textContent = "Chưa tạo được: " + (e.code || "lỗi mạng"); }
     };
     return;
@@ -5177,7 +5160,7 @@ async function onUser(u) {
     resourceCacheRevision++;
     resourceDocs = all.filter(row => ["nang-cao", "ebook"].includes(row.phan));
     resourceCache.write(mail, resourceDocs);
-    renderLessons(); renderResources(); if (isAdmin) { renderRoster(); dongBoBaiHoc(); } saveData(); renderTiles();
+    renderLessons(); renderResources(); if (isAdmin) { renderRoster(); } saveData(); renderTiles();
   });
   listen(query(collection(db, "baitap"), orderBy("han")), snap => {
     troLyDaTai.bai = true; homework = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(h => isTeacher || giaoCho(h, { id: mail, coso: (myHv && myHv.coso) || "" })); renderHomework(); saveData(); renderTiles(); if (isAdmin) renderQL();
@@ -5678,12 +5661,10 @@ $("#btn-seed").onclick = async () => {
   const st = $("#seed-status"); st.textContent = "Đang nạp…";
   // Chỉ tải giáo trình mẫu khi anh chị bấm nạp (đỡ nặng trang cho mọi người khác)
   const { GIAO_TRINH_MAU } = await import("../../data/giao-trinh-mau.js?v=20261010bf");
-  const { BAN, BAI_HOC } = await import("../../data/bai-hoc.js?v=20261010bf");
   const batch = writeBatch(db);
   GIAO_TRINH_MAU.forEach(([id, khoa, ten, loai, thutu, buoc, ghichu]) => batch.set(doc(db, "giaotrinh", id), { khoa, ten, loai, thutu, buoc, ghichu }));
-  BAI_HOC.forEach(({ id, ...d }) => batch.set(doc(db, "giaotrinh", id), { ...d, buoc: [], ghichu: "" }));
-  batch.set(doc(db, "giaotrinh", "_meta"), { ban: BAN, daxoa: [] });
-  try { await timed("Nạp giáo trình", batch.commit()); st.textContent = `Đã nạp ${GIAO_TRINH_MAU.length + BAI_HOC.length} bài vào giáo trình.`; }
+  batch.set(doc(db, "giaotrinh", "_meta"), { daxoa: [] }, { merge: true });
+  try { await timed("Nạp giáo trình", batch.commit()); st.textContent = `Đã nạp ${GIAO_TRINH_MAU.length} bài vào giáo trình.`; }
   catch (e) { st.textContent = "Chưa nạp được. Kiểm tra đã dán luật bảo mật (firestore.rules) chưa."; }
 };
 

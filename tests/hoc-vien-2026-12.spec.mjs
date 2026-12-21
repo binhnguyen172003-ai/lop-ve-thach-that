@@ -46,9 +46,9 @@ test("giáo viên dán link ghim là có ảnh, báo bài vừa nộp, xem báo 
 });
 test("trang chủ chia phần: chỉ hiện phần đang chọn, link tới mục nào thì mở đúng phần đó", async ({ page }) => {
   await mo(page, "", null);
-  await expect(page.locator("#ban-tin")).toBeVisible();
+  await expect(page.locator("#bang-vang")).toBeVisible(); await expect(page.locator("#ban-tin")).toBeHidden(); await page.locator('#tc-phan [data-p="lop"]').click();
   if (page.viewportSize().width <= 640) { await expect(page.locator("#tn-grid")).toBeHidden(); await page.locator("#ban-tin .gap-nut").click(); } await expect(page.locator("#tn-grid")).toBeVisible();
   await expect(page.locator("#khoi")).toBeHidden(); await expect(page.locator("#dang-ky")).toBeVisible();
   await page.evaluate(() => { location.hash = "#khoi"; }); await expect(page.locator(".tinh-diem article").first()).toBeVisible(); await expect(page.locator("#ban-tin")).toBeHidden();
-  await page.locator('#tc-phan [data-p="bai"]').click(); await expect(page.locator("#bang-vang")).toBeVisible();
+  await page.locator('#tc-phan [data-p="noi"]').click(); await expect(page.locator("#bang-vang")).toBeVisible();
 });

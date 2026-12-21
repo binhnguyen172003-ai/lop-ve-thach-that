@@ -4708,3 +4708,29 @@ nav .wrap > .dd,nav .wrap > .link.solo,nav .wrap > .theme-switch,nav .wrap > .ac
   .dash-tt{display:flex;flex-wrap:wrap;gap:4px 14px}
 }
 @media (prefers-reduced-motion:reduce){.gap-nut::before{transition:none}}
+/* ===== 21/12/2026 · Dễ đọc, dễ dùng cho người xem mới ===== */
+.hero.cine .cine-btn{background:#f5c400;color:#15171b;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;padding-inline:28px;font-weight:700}
+.hero.cine .cine-btn::before{display:none}
+.hero.cine .cine-btn:hover{background:#ffd83d}
+.lop-online .card{display:grid;grid-template-columns:auto 1fr auto;gap:20px 28px;align-items:center;padding:26px 28px}
+.lop-online h2{margin:4px 0 8px;font-size:clamp(1.6rem,4.4vw,2.2rem)}
+.lop-online .lo-hinh{width:120px;height:90px;color:var(--ink)}
+#f-dk + .dk-cd{margin:20px 0 0}
+#dk-cd .dk-cd-lead,#dk-cd .dk-cd-n{display:none}
+@media (max-width:700px){
+  .lop-online .card{grid-template-columns:1fr;padding:22px 20px}
+  .lop-online .lo-hinh{display:none}
+  .lop-online .btn{width:100%;justify-content:center;box-sizing:border-box}
+}
+@media (max-width:640px){
+  .cine-badge .pill-new,.cine-stat span,.cine-partners .pill,#v-home .eyebrow,
+  .tb-chip span,.tr-ten small,.mg-title span,.mg-name .mg-sub2,.mg-name .mg-yr,.mg-kq summary,.mg-rows .mg-sub,
+  .bv-pt .pt-o span,.bv-pt h4,.bv-pt .pt-note,.gv-txt .gv-vt,.gv-bai-trong small,.gallery .cap small,.gallery .cap .bd,
+  .exam-days small,.tl-m span,.lth-d span.num,.months em,.months em a,.sd .chip,.dk-cd-t,#lien-he dt,
+  .dock .dock-ico b,.nb-nv-tag,.nb-bd{font-size:12px}
+  .rk-chip small,.rk-chip em,.mg-badge i,.mg-tr i,.nb-medal i{font-size:10.5px}
+  .mg-name>span:first-child,.mg-kq li span{font-size:11px}
+}
+.lop-online h2{font-weight:600;color:var(--ink)}
+.mg-tr i,.mg-badge i{white-space:nowrap;word-break:normal;overflow-wrap:normal}
+@media (max-width:640px){.mg-tr i,.mg-badge i{font-size:9.5px}}

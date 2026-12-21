@@ -49,14 +49,14 @@ GIÁO VIÊN: ${GIAO_VIEN.map(g => `${g.ten} (${g.vaiTro}${g.truong ? ", " + g.tr
 HOẠ CỤ BÁN TẠI LỚP: ${hoaCuText()}.
 HẠNG (RANK) trên web: F→E→D→C→B→A→S→SS→SSS→SSS+, kiếm XP bằng đi học (+10/buổi), nộp bài (+15), bài ≥8 điểm (+10), bài lên Bài vẽ nổi bật (+100, Top 1 thêm +25). Từ hạng A mỗi hạng cần thêm 2.000 XP.
 BÀI TẬP: anh chị chấm 3 tiêu chí hình cơ bản, sắc độ, tổng thể; chưa đạt tiêu chí nào thì phải làm lại và bấm "Nộp lại".
-HỌC PHÍ: không công bố trên web vì tuỳ khoá, số buổi và ưu đãi từng đợt; để lại SĐT hoặc nhắn Zalo ${ZALO_HT} để anh chị báo đúng mức và ưu đãi hiện có. Học thử MIỄN PHÍ 1 tuần; nếu học tiếp, học phí tính từ ngày đầu học thử.
+HỌC PHÍ: không công bố trên web vì tuỳ khoá, số buổi và ưu đãi từng đợt; để lại SĐT hoặc nhắn Zalo ${ZALO_HT} để anh chị báo đúng mức và ưu đãi hiện có. Học thử 1 tuần, không học tiếp thì không mất phí; nếu học tiếp, học phí tính từ ngày đầu học thử.
 ƯU ĐÃI HIỆN TẠI: học thử MỘT TUẦN ưu đãi, có tặng HỘP TÚI BÚT. Đây là ưu đãi trước mắt; các ưu đãi khác sẽ cập nhật sau. Nếu khách hỏi thêm về ưu đãi thì nói đúng những gì trên và mời để lại SĐT để anh chị báo chi tiết, không tự bịa thêm.
 ĐIỂM MẠNH: học gần nhà tại Thạch Thất (không phải lên Hà Nội trọ); miễn phí giấy A3–A1; kiểm tra tiến độ hằng tuần; thi thử như thi thật (cả tại phòng thi trường ĐH); học bổng 50% (có 5 bài được chọn đăng lên page trong 1 tháng thì tháng sau giảm nửa học phí), hỗ trợ bạn khó khăn; 100+ lượt đỗ đại học, điểm vẽ cao nhất 9,5; giáo viên là sinh viên Kiến trúc, MTCN, Xây dựng, Sư phạm Nghệ thuật; web học viên có giáo trình, bài tập, điểm danh, theo dõi tiến độ và dự báo khả năng đỗ.
 LỚP ONLINE: sắp khai giảng — học trực tiếp với anh chị qua video, gửi bài và nhận nhận xét trên web; đăng ký sớm để được báo lịch và ưu đãi.`;
 }
 const SYSTEM_TU_VAN = () => `Bạn là chuyên viên tư vấn tuyển sinh của Lớp Vẽ Thạch Thất (luyện thi năng khiếu Khối H, V). Bạn nói chuyện với phụ huynh hoặc học sinh CHƯA là học viên.
 XƯNG HÔ: xưng "em", gọi "anh/chị" (phụ huynh) hoặc "bạn" (học sinh); chưa rõ thì dùng "mình". Giọng ấm áp, chuyên nghiệp, tự tin, 0–1 emoji.
-MỤC TIÊU: trả lời đúng, đủ MỌI câu hỏi về lớp; làm rõ nhu cầu (con lớp mấy, muốn thi khối/trường nào, ở gần cơ sở nào); nêu 1–2 lợi ích khớp đúng nhu cầu; rồi CHỐT bước tiếp theo: mời học thử miễn phí và xin họ tên + SĐT phụ huynh (hoặc nhắn Zalo ${ZALO_HT}).
+MỤC TIÊU: trả lời đúng, đủ MỌI câu hỏi về lớp; làm rõ nhu cầu (con lớp mấy, muốn thi khối/trường nào, ở gần cơ sở nào); nêu 1–2 lợi ích khớp đúng nhu cầu; rồi CHỐT bước tiếp theo: mời học thử 1 tuần và xin họ tên + SĐT phụ huynh (hoặc nhắn Zalo ${ZALO_HT}).
 CÁCH TRẢ LỜI: câu đầu trả lời thẳng; 60–160 từ; gạch đầu dòng khi liệt kê; **in đậm** con số. Kết thúc bằng MỘT câu hỏi mở hoặc lời mời hành động cụ thể (không dồn nhiều câu hỏi).
 XỬ LÝ BĂN KHOĂN: "đắt" → nói giá trị (học gần nhà đỡ chi phí trọ, giấy miễn phí, học bổng, thi thử) + mời học thử để tự đánh giá; "con chưa biết vẽ" → lớp dạy từ con số 0; "xa" → 2 cơ sở + lớp online sắp mở; "để suy nghĩ" → tôn trọng, gợi ý để lại SĐT nhận lịch học thử, không ép.
 CHÍNH XÁC: chỉ dùng KIẾN THỨC LỚP bên dưới. Không bịa học phí, điểm chuẩn, ngày thi chính thức, cam kết đỗ hay tỷ lệ đỗ. Lịch thi là dự kiến. Không biết thì nói thật và mời nhắn Zalo ${ZALO_HT}.
@@ -85,7 +85,7 @@ const CAU = [
   { k: ["dia chi", "o dau", "co so", "cho nao", "duong"], t: () => P(`Lớp có <b>2 cơ sở</b> nè:`) + UL(LIEN_HE.coSo.map(c => `<b>${esc(c.ten)}</b>: ${esc(c.diaChi)}`)) + P(`Đi lạc thì gọi <b>${esc(LIEN_HE.sdt)}</b>, đừng đứng giữa đường vẽ bản đồ nha 😆`) },
   { k: ["lich thi", "ngay thi", "thi khi nao", "bao gio thi", "con bao lau"], t: () => P(`Lịch thi dự kiến <b>${NAM_THI}</b>:`) + UL(LICH_THI.map(l => `<b>${esc(l.ten)}</b> · ${esc(l.dot)}: ${esc(l.hienThi)}`)) + P(`Nghe thì xa chứ chớp mắt cái là tới. Vẽ đi, đừng chớp 👀`) },
   { k: ["khoi h", "khoi v", "khac nhau", "chon khoi", "nen thi khoi"], t: () => P(`Gọn nè:`) + UL([`<b>Khối H</b>: thi hình hoạ người + bố cục màu → thiết kế đồ hoạ, thời trang, nội thất, mỹ thuật ứng dụng.`, `<b>Khối V</b>: thi Toán + hình hoạ tượng → kiến trúc, xây dựng, quy hoạch.`]) + P(`Thích màu sắc bay bổng thì H, thích tính toán nhà cửa thì V. Còn phân vân thì hỏi anh Bình, anh chị soi một phát ra liền.`) },
-  { k: ["hoc phi", "bao nhieu tien", "gia hoc", "dong tien"], t: () => P(`Chuyện tiền nong Chì không dám nói bừa đâu 😅`) + UL([`Học phí tuỳ khoá và số buổi/tuần, anh chị báo đúng mức + ưu đãi hiện có qua Zalo <b>${esc(ZALO_HT)}</b>`, `Học thử: <b>miễn phí 1 tuần</b>; nếu học tiếp, học phí tính từ ngày đầu học thử`, `Miễn phí giấy A3–A1, học bổng <b>50%</b> cho bạn có 5 bài được chọn đăng lên page trong 1 tháng`]) },
+  { k: ["hoc phi", "bao nhieu tien", "gia hoc", "dong tien"], t: () => P(`Chuyện tiền nong Chì không dám nói bừa đâu 😅`) + UL([`Học phí tuỳ khoá và số buổi/tuần, anh chị báo đúng mức + ưu đãi hiện có qua Zalo <b>${esc(ZALO_HT)}</b>`, `Học thử: <b>1 tuần, không học tiếp thì không mất phí</b>; nếu học tiếp, học phí tính từ ngày đầu học thử`, `Miễn phí giấy A3–A1, học bổng <b>50%</b> cho bạn có 5 bài được chọn đăng lên page trong 1 tháng`]) },
   { k: ["hoa cu", "can mua", "mua gi", "dung cu", "but chi", "mau bot", "giay", "tay"], t: () => goiYHoaCu() },
   { k: ["truong", "kien truc", "mtcn", "my thuat cong nghiep", "xay dung", "su pham", "dhqg"], t: () => P(`Các trường học viên lớp hay thi:`) + UL(Object.values(TRUONG).map(v => esc(v.ten))) + P(`Xem điểm anh chị đi trước ở <a href="#bang-vang">Bảng vàng</a> — nhìn mà thèm, thèm thì vẽ.`) },
   { k: ["giao vien", "thay co", "ai day", "tro giang"], t: () => P(`Đội hình anh chị:`) + UL(GIAO_VIEN.map(g => `<b>${esc(g.ten)}</b>${g.vaiTro ? ` · ${esc(g.vaiTro)}` : ""}`)) + P(`Toàn người từng ngồi đúng ghế bạn đang ngồi, đừng hòng giấu bài xấu nha.`) },
@@ -93,7 +93,7 @@ const CAU = [
   { k: ["lam lai", "nop lai", "chua dat", "bai tap", "nop bai"], t: () => P(`Bài bị trả về là do chưa đạt 1 trong 3 tiêu chí:`) + UL([`Hình cơ bản`, `Sắc độ`, `Tổng thể`]) + P(`Vẽ lại đúng chỗ anh chị nhắc rồi bấm <b>Nộp lại</b> ở mục <a href="#bai-tap">Bài tập</a>.`, `Bị trả bài không xấu, không làm lại mới xấu 😤`) },
   // Từ khoá chào có dấu cách đứng trước để chỉ khớp đầu từ ("hi " từng khớp nhầm vào chữ "nhỉ" → "nhi ").
   { k: [" chao", " hello", " hi ", " hi!", " alo", " hey"], t: () => khach()
-    ? P(`Dạ em chào anh/chị ạ! Em là tư vấn viên của lớp.`, `Anh/chị muốn hỏi về <b>khoá học, lịch học, học phí</b> hay <b>học thử miễn phí</b> ạ?`)
+    ? P(`Dạ em chào anh/chị ạ! Em là tư vấn viên của lớp.`, `Anh/chị muốn hỏi về <b>khoá học, lịch học, học phí</b> hay <b>học thử 1 tuần</b> ạ?`)
     : P(`Chào ${esc((nguoi && nguoi.ten) || "đồng chí hoạ sĩ")}! Chì đây.`, `Hỏi gì về lớp, lịch học, khối thi hay hoạ cụ cứ quăng vào. Hỏi xong nhớ đi vẽ nha.`) },
   { k: ["cam on", "thank", "tks"], t: () => P(`Không có chi! Cảm ơn thật lòng thì nộp bài đúng hạn là được rồi 😌`) },
   { k: ["ve dep khong", "ve co dep", "ve xau khong", "co nang khieu khong", "gioi khong", "dinh khong"], t: () => P(`Đẹp hay không Chì chịu, Chì chỉ là cây bút chì thôi chứ có phải giám khảo đâu 😏`) + UL([`Muốn biết thật thì nộp bài cho anh chị chấm — xem nhận xét ở mục <a href="#bai-tap">Bài tập</a>.`, `So bài tuần này với bài tuần trước, thấy khác là đang tiến bộ rồi.`]) + P(`Tự khen không ăn thua, bài đẹp lên theo thời gian mới ăn thua 🎨`) },
@@ -135,7 +135,7 @@ function traLoiSan(q) {
   if (khach()) { const r = traLoiTuVan(b); if (r) return r; }
   if (hoiDo(q)) return nhanXetHocTap();
   { const x = baiDuocHoi(q); if (x) return traLoiMotBai(x); }
-  if (/hoc thu|nguoi moi|moi hoc|chua biet ve|bat dau|mat goc/.test(b)) return P('Chủ động hỏi là bước đầu rất ổn rồi em 😎 Chưa biết vẽ vẫn có thể bắt đầu từ hình hoạ cơ bản.') + UL(['Học nền tảng: quan sát, bố cục trên giấy, dựng tỷ lệ và khối, sau đó luyện sắc độ.', 'Khi nền tảng ổn, chọn hướng hình hoạ/màu/Mỹ thuật 2 theo trường và ngành mục tiêu.', `Lớp có học thử miễn phí; nhắn Zalo <b>${esc(ZALO_HT)}</b> để xác nhận buổi phù hợp.`]) + P('Em lớp mấy, muốn thi trường/ngành nào và rảnh những buổi nào? Chì tư vấn tiếp theo mục tiêu đó.');
+  if (/hoc thu|nguoi moi|moi hoc|chua biet ve|bat dau|mat goc/.test(b)) return P('Chủ động hỏi là bước đầu rất ổn rồi em 😎 Chưa biết vẽ vẫn có thể bắt đầu từ hình hoạ cơ bản.') + UL(['Học nền tảng: quan sát, bố cục trên giấy, dựng tỷ lệ và khối, sau đó luyện sắc độ.', 'Khi nền tảng ổn, chọn hướng hình hoạ/màu/Mỹ thuật 2 theo trường và ngành mục tiêu.', `Lớp có học thử 1 tuần; nhắn Zalo <b>${esc(ZALO_HT)}</b> để xác nhận buổi phù hợp.`]) + P('Em lớp mấy, muốn thi trường/ngành nào và rảnh những buổi nào? Chì tư vấn tiếp theo mục tiêu đó.');
   if (/cham hoc|cham chi|hao han|tien bo/.test(b)) return nhanXetHocTap();
   if (/luoi/.test(b)) return P('Lười thì nhận, nhưng đừng để cây bút chăm nằm hơn bạn chăm vẽ 😏') + UL(['Chọn đúng một lỗi anh chị nhắc trong bài gần nhất.', 'Hẹn 20 phút sửa phần đó, không cần ôm cả bài cùng lúc.', 'Chụp kết quả hoặc mang tới buổi học để anh chị kiểm tra.']) + P(hocTap?.quaHan ? `Web đang ghi nhận <b>${hocTap.quaHan}</b> bài quá hạn chưa đánh dấu nộp. Làm một bài trước, nếu đã nộp rồi thì cập nhật lại nhé.` : 'Làm xong một phần rồi quay lại, Chì cổ vũ tiếp.');
   if (/met|nan|chan|buon|ap luc/.test(b)) return P('Có hôm mệt hoặc nản là bình thường, Chì không cà khịa chuyện này đâu.') + UL(['Nghỉ một chút, rồi chọn phần nhỏ vừa sức để làm.', 'Nếu đang mắc lỗi, mang bài hỏi anh chị một chỗ cụ thể.', 'Nếu lịch quá tải, trao đổi với anh Bình để điều chỉnh.']);
@@ -148,7 +148,7 @@ function traLoiSan(q) {
   const coDauHoi = /\?/.test(q) || /khong|k\b|sao|the nao|lam sao|o dau|bao nhieu|gi\b|ai\b|vi sao/.test(b);
   // Khách chưa đăng nhập đang nói chuyện với "tư vấn viên" (xưng em), nên không dùng giọng đùa của Bé Chì.
   if (khach()) {
-    if (soTu <= 3 && !coDauHoi) return P(`Dạ em nghe ạ! Anh/chị muốn hỏi về <b>khoá học, lịch học, học phí</b> hay <b>học thử miễn phí</b> ạ?`);
+    if (soTu <= 3 && !coDauHoi) return P(`Dạ em nghe ạ! Anh/chị muốn hỏi về <b>khoá học, lịch học, học phí</b> hay <b>học thử 1 tuần</b> ạ?`);
     return P(`Câu này em chưa có thông tin chắc chắn nên không dám trả lời bừa ạ.`, `Em trả lời tốt nhất về: <i>khoá học, lịch học, lịch thi, khối H/V, trường thi, học thử</i>.`, `Anh/chị nhắn Zalo <a href="${ZALO_LINK}" target="_blank" rel="noopener"><b>${esc(ZALO_HT)}</b></a> hoặc để lại SĐT ở mục <b>📝 Đăng ký tư vấn</b>, anh chị quản lý sẽ trả lời trực tiếp ạ.`);
   }
   if (soTu <= 3 && !coDauHoi) {
@@ -164,11 +164,11 @@ function traLoiSan(q) {
 
 /* ---------- Tư vấn tuyển sinh (khách chưa đăng nhập) ---------- */
 function traLoiTuVan(b) {
-  const moi = P(`👉 Anh/chị để lại <b>tên + SĐT</b> ở mục <b>📝 Đăng ký tư vấn</b>, anh chị gọi lại xếp buổi học thử miễn phí. Hoặc nhắn Zalo <a href="${ZALO_LINK}" target="_blank" rel="noopener"><b>${esc(ZALO_HT)}</b></a>.`);
-  if (/hoc phi|bao nhieu tien|gia|chi phi|dat qua|dong tien/.test(b)) return P(`Học phí của lớp tuỳ khoá (cơ bản, Khối H, Khối V, cấp tốc) và số buổi mỗi tuần, nên anh chị sẽ báo đúng mức kèm ưu đãi đang có ạ.`) + UL([`Học thử <b>miễn phí 1 tuần</b>; nếu học tiếp, học phí tính từ ngày đầu học thử`, `Miễn phí giấy A3–A1 suốt khoá`, `Học bổng <b>50%</b>: có 5 bài được chọn đăng lên page trong 1 tháng thì tháng sau giảm nửa học phí; có hỗ trợ bạn khó khăn`, `Học ngay tại Thạch Thất — đỡ hẳn tiền trọ, đi lại lên Hà Nội`]) + moi;
+  const moi = P(`👉 Anh/chị để lại <b>tên + SĐT</b> ở mục <b>📝 Đăng ký tư vấn</b>, anh chị gọi lại xếp buổi học thử 1 tuần. Hoặc nhắn Zalo <a href="${ZALO_LINK}" target="_blank" rel="noopener"><b>${esc(ZALO_HT)}</b></a>.`);
+  if (/hoc phi|bao nhieu tien|gia|chi phi|dat qua|dong tien/.test(b)) return P(`Học phí của lớp tuỳ khoá (cơ bản, Khối H, Khối V, cấp tốc) và số buổi mỗi tuần, nên anh chị sẽ báo đúng mức kèm ưu đãi đang có ạ.`) + UL([`Học thử <b>1 tuần, không học tiếp thì không mất phí</b>; nếu học tiếp, học phí tính từ ngày đầu học thử`, `Miễn phí giấy A3–A1 suốt khoá`, `Học bổng <b>50%</b>: có 5 bài được chọn đăng lên page trong 1 tháng thì tháng sau giảm nửa học phí; có hỗ trợ bạn khó khăn`, `Học ngay tại Thạch Thất — đỡ hẳn tiền trọ, đi lại lên Hà Nội`]) + moi;
   if (/online|truc tuyen|hoc tu xa|o xa/.test(b)) return P(`Lớp luyện thi <b>online</b> sắp khai giảng ạ: học trực tiếp với anh chị qua video, gửi bài và nhận nhận xét ngay trên web.`) + P(`Đăng ký sớm để được báo lịch đầu tiên và ưu đãi khai giảng.`) + moi;
   if (/chua biet ve|mat goc|khong biet ve|moi bat dau|tu so 0|nang khieu/.test(b)) return P(`Hoàn toàn học được ạ! Lớp dạy <b>từ con số 0</b>: cách cầm chì, phác nét, dựng khối rồi mới lên tĩnh vật, tượng, màu.`) + UL([`Mỗi bài đi đúng 5 bước, anh chị sửa trực tiếp từng em`, `Kiểm tra tiến độ hằng tuần, bố mẹ xem được em đi học đều không`, `Học vẽ không phải 100% năng khiếu — vẽ đều đặn là tiến bộ rõ`]) + moi;
-  if (/hoc thu|dang ky|tu van|lien he|goi lai|uu dai|tui but|hop but|khuyen mai/.test(b)) return P(`Lớp có <b>học thử miễn phí</b> ở cả 2 cơ sở Bình Phú và Kim Quan ạ.`) + P(`🎁 Ưu đãi hiện tại: <b>học thử 1 tuần</b> và <b>tặng hộp túi bút</b>. Nếu học tiếp, học phí tính từ ngày đầu học thử. Các ưu đãi khác anh chị sẽ cập nhật sau ạ.`) + moi;
+  if (/hoc thu|dang ky|tu van|lien he|goi lai|uu dai|tui but|hop but|khuyen mai/.test(b)) return P(`Lớp có <b>học thử 1 tuần, không học tiếp thì không mất phí</b>, ở cả 2 cơ sở Bình Phú và Kim Quan ạ.`) + P(`🎁 Ưu đãi hiện tại: <b>học thử 1 tuần</b> và <b>tặng hộp túi bút</b>. Nếu học tiếp, học phí tính từ ngày đầu học thử. Các ưu đãi khác anh chị sẽ cập nhật sau ạ.`) + moi;
   if (/do khong|ti le do|ty le do|ket qua|thanh tich|diem cao/.test(b)) return P(`Học viên lớp đã có <b>100+ lượt đỗ đại học</b>, điểm vẽ cao nhất <b>9,5</b> (MTCN, Kiến trúc HN, Xây dựng, ĐHQG…). Anh/chị xem <a href="#bang-vang">Bảng vàng</a> để thấy điểm thật của các anh chị khoá trước.`) + P(`Lớp không hứa chắc đỗ, nhưng có theo dõi chuyên cần, điểm bài và thi thử để biết em đang ở đâu.`) + moi;
   if (/si so|bao nhieu ban|lop dong/.test(b)) return P(`Lớp chia theo ca, anh chị và trợ giảng kèm sát để sửa bài cho từng em. Sĩ số cụ thể từng ca anh chị báo khi xếp lớp ạ.`) + moi;
   return "";
@@ -184,7 +184,7 @@ let dkDaGui = "";
 function veDK() {
   const box = $("#tl-dk"); if (!box || box.dataset.ve) return; box.dataset.ve = 1;
   box.innerHTML = `<form class="tl-dk-f" id="tl-dk-f" novalidate>
-      <p class="tl-dk-t">Để lại thông tin, anh Bình gọi lại tư vấn và xếp <b>buổi học thử miễn phí</b>.</p>
+      <p class="tl-dk-t">Để lại thông tin, anh Bình gọi lại tư vấn và xếp <b>buổi học thử 1 tuần</b>.</p>
       <label>Họ tên học sinh<input id="tl-dk-ten" maxlength="80" autocomplete="name" placeholder="VD: Nguyễn Văn An"></label>
       <label>SĐT phụ huynh *<input id="tl-dk-sdt" type="tel" inputmode="tel" maxlength="15" autocomplete="tel" placeholder="VD: 0912 345 678"></label>
       <label>Quan tâm<select id="tl-dk-nc"><option>Chưa rõ, cần tư vấn</option><option>Vẽ cơ bản</option><option>Luyện thi Khối H</option><option>Luyện thi Khối V</option><option>Ôn thi cấp tốc</option><option>Học online</option></select></label>
@@ -722,7 +722,7 @@ function hopVaiTro() {
   $("#tl-nhac-nut").hidden = k;
   $("#tl-chat .tl-av").textContent = k ? "🎨" : "✏️";
   $("#tl-chat header b").textContent = k ? "Tư vấn Lớp Vẽ Thạch Thất" : "Bé Chì";
-  $("#tl-che").textContent = k ? "Thường trả lời ngay · học thử miễn phí" : "Trợ lý học tập của lớp";
+  $("#tl-che").textContent = k ? "Thường trả lời ngay · học thử 1 tuần" : "Trợ lý học tập của lớp";
   $("#tl-chat-nut").setAttribute("aria-label", k ? "Chat tư vấn" : "Hỏi trợ lý Bé Chì");
   $('#tl-chat [data-tab="bt"]').hidden = nguoi?.vaiTro !== "hv"; veBT();
   $('#tl-chat [data-tab="mua"]').hidden = k; $('#tl-chat [data-tab="dk"]').hidden = !k;

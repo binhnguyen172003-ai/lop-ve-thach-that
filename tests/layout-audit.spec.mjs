@@ -35,8 +35,9 @@ test('đổi trường và lớp cập nhật đồng hồ, trở lại sau khi 
   await page.locator('#dk-lop').selectOption('Lớp 11');
   await expect(page.locator('#dk-cd')).toBeVisible();
   await expect(page.locator('#dk-cd-t')).toContainText('2028');
-  const first=await page.locator('#cd-s').textContent();
-  await expect(page.locator('#cd-s')).not.toHaveText(first,{timeout:4000});
+  // Form chỉ hiện một dòng nhắc số buổi còn lại; đồng hồ đầy đủ nằm ở mục Lịch thi.
+  await expect(page.locator('#dk-cd-f')).toContainText('buổi học');
+  await expect(page.locator('#cd-s')).toBeHidden();
 });
 
 test('menu điện thoại mở, cuộn được và đóng sau khi chọn trang',async({page})=>{
