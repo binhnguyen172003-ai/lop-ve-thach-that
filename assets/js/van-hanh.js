@@ -453,10 +453,10 @@ function dsCa() {
 }
 // Lịch tuần phân công dạy: mỗi ô = một ca trong ngày ở cơ sở đang xem, hiện môn của ca (theo thời gian biểu) và ai dạy
 const monGV = id => { const g = (C.giaoVien() || []).find(x => x.id === id); return (g && g.mon) || ""; };
-const hopMon = (monGv, monCa) => !monGv || monGv === "Tất cả" || monGv.includes(monCa) || (monCa === "Hình hoạ" && /hình hoạ/i.test(monGv));
+const hopMon = (monGv, monCa) => !monGv || monGv === "Tất cả" || monCa.split(" – ").some(m => monGv.includes(m)) || (monCa === "Hình hoạ" && /hình hoạ/i.test(monGv));
 // Sửa thẳng trên bảng: ô chọn môn ở mỗi ô = lịch học cố định (thời gian biểu) của thứ đó, ca đó, áp dụng mọi tuần.
 // "Trống" = xoá buổi cố định. Lưu cả bảng lên cauhinh/thoigianbieu, web tự đổi lịch học cho cả lớp.
-const MON_MAC_DINH = ["Hình hoạ", "Màu", "Mỹ thuật 2", "Bố cục"];
+const MON_MAC_DINH = ["Hình hoạ", "Màu", "Mỹ thuật 2", "Mỹ thuật 2 – Hình hoạ", "Bố cục"];
 const dsMon = () => [...new Set([...MON_MAC_DINH, ...Object.values(THOI_GIAN_BIEU).flatMap(x => CA_HOC.flatMap(c => Object.values(x[c.ma] || {})))])].filter(Boolean);
 const chonMon = (d, ca, mon) => `<select class="lpc-mon-sua${mon ? "" : " trong"}" data-tkb="${d}|${ca}" aria-label="Lịch học cố định ${esc(TEN_THU[d] || d)} ca ${esc(tenCa(ca).toLowerCase())}" title="Đổi môn / xoá buổi học cố định (áp dụng mọi tuần)">
   <option value="">${mon ? "Trống (bỏ buổi này)" : "+ Môn"}</option>${dsMon().map(m => `<option${m === mon ? " selected" : ""}>${esc(m)}</option>`).join("")}<option value="__moi">+ Môn khác…</option></select>`;

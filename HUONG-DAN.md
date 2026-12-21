@@ -184,7 +184,7 @@ Khi xóa bài, hệ thống xóa tài liệu kèm theo. Nếu mạng hoặc quy�
 
 ## Bài học đầy đủ trong Giáo trình
 - Mỗi khoá có từng bài riêng (Bài 0, Bài 1, … / Chuyên đề 0–11 / Sổ tay), nội dung lấy từ Sách học viên Pro Max: bảng, mẹo, thử thách, tự kiểm tra.
-- Quản lý chỉ cần **mở web bằng tài khoản quản lý một lần**: web tự đưa bài học mới lên (không cần bấm nút). Có bản mới (file `data/bai-hoc.js` đổi mã BAN) thì lần mở sau tự cập nhật.
+- Bài học chi tiết chỉ lưu trong Firestore (khu Giáo trình), **không** đặt trong kho mã vì kho công khai. Sửa, thêm bài ngay trên web.
 - Bài nào quản lý xoá trên web sẽ không bị thêm lại.
 
 
