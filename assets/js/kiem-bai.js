@@ -1,0 +1,151 @@
+// KIỂM TRA BÀI & TRỢ LÝ BÁO CÁO: gom bài mới gửi, duyệt nhanh, bạn chậm bài, tiến độ từng em.
+// Phần tính toán không đụng tới trang web nên kiểm thử riêng được.
+export const LOAI_BAI = { lop: "Bài trên lớp", nha: "Bài về nhà" };
+export const loaiBai = h => (h && h.loai === "lop" ? "lop" : "nha");       // bài cũ chưa phân loại tính là bài về nhà
+export const TT_BAI = { dat: "Đạt", cho: "Chờ duyệt", lamlai: "Cần làm lại", tre: "Quá hạn", chua: "Chưa nộp" };
+const TIEU_CHI = [["hinh", "Hình cơ bản"], ["sacdo", "Sắc độ"], ["tongthe", "Tổng thể"]];
+const lucNop = v => typeof v === "number" ? v : (v ? 1 : 0);
+export const ngayVNCua = t => t > 1 ? new Date(t + 7 * 36e5).toISOString().slice(0, 10) : "";
+
+// Chỉ "Đạt" khi anh chị đã duyệt; nộp rồi vẫn là "Chờ duyệt".
+export function trangThaiBai(h, nop, fb, homNay) {
+  const n = lucNop(nop);
+  if (fb && fb.trangThai === "lamlai") return n > (fb.luc || 0) ? "cho" : "lamlai";
+  if (fb) return "dat";
+  if (n) return "cho";
+  return h.han && h.han < homNay ? "tre" : "chua";
+}
+// Bài hết hạn trước ngày em được duyệt vào lớp thì không tính là em nợ bài.
+export const tinhChoEm = (h, r, nop, fb) => !!(nop || fb) || !(h.han && r.duyetLuc && h.han < ngayVNCua(r.duyetLuc));
+
+export function gomBai({ homework, roster, progress, feedback, homNay, giaoCho }) {
+  const dong = [];
+  homework.forEach(h => roster.forEach(r => {
+    if (!giaoCho(h, r)) return;
+    const nop = progress[r.id]?.baitap?.[h.id], fb = feedback[r.id]?.[h.id];
+    if (tinhChoEm(h, r, nop, fb)) dong.push({ h, r, nop: lucNop(nop), fb, tt: trangThaiBai(h, nop, fb, homNay), loai: loaiBai(h) });
+  }));
+  return dong;
+}
+export function tienDoEm(dong) {
+  const t = { lop: { dat: 0, tong: 0 }, nha: { dat: 0, tong: 0 }, thieu: [], no: [], cho: 0 };
+  dong.forEach(d => {
+    const o = t[d.loai]; o.tong++;
+    if (d.tt === "dat") { o.dat++; return; }
+    t.thieu.push(d); if (d.tt === "cho") t.cho++;
+    if (d.tt === "tre" || d.tt === "lamlai") t.no.push(d);                  // nợ bài = quá hạn hoặc phải làm lại
+  });
+  t.du = t.thieu.length === 0 && dong.length > 0;
+  return t;
+}
+export const ngayNgan = iso => { const [, m, d] = String(iso || "").split("-"); return d ? `${Number(d)}/${Number(m)}` : ""; };
+// Tin gửi riêng cho một bạn chậm bài: đúng bài, đúng lý do, dưới 1000 ký tự.
+export function tinNhac(ten, no) {
+  const goi = String(ten || "").trim().split(/\s+/).pop() || "em";
+  const ds = no.slice(0, 6).map(d => `- ${String(d.h.ten).slice(0, 90)}: ${d.tt === "lamlai" ? "cần sửa rồi nộp lại" : `chưa nộp${d.h.han ? `, hạn ${ngayNgan(d.h.han)}` : ""}`}`);
+  if (no.length > 6) ds.push(`- và ${no.length - 6} bài khác`);
+  return `${goi} ơi, anh xem trên web thấy em còn ${no.length} bài:\n${ds.join("\n")}\nEm đang vướng chỗ nào thì nhắn anh nhé. Làm xong em chụp ảnh nộp trên web giúp anh.`;
+}
+export function baoCaoChu(dong, homNay) {
+  const hn = dong.filter(d => ngayVNCua(d.nop) === homNay), em = theoEm(dong), cham = em.filter(e => e.t.no.length);
+  return [`BÁO CÁO BÀI TẬP ${ngayNgan(homNay)}`,
+    `Hôm nay: ${new Set(hn.map(d => d.r.id)).size} bạn gửi ${hn.length} bài`,
+    `Chờ duyệt: ${dong.filter(d => d.tt === "cho").length} bài`,
+    `Đủ bài: ${em.filter(e => e.t.du).length}/${em.length} bạn`,
+    `Chậm bài: ${cham.length} bạn`, ...cham.map(e => `- ${e.r.ten}: ${e.t.no.length} bài (${e.t.no.map(d => d.h.ten).join("; ")})`)].join("\n");
+}
+export function theoEm(dong) {
+  const m = new Map(); dong.forEach(d => { if (!m.has(d.r.id)) m.set(d.r.id, { r: d.r, dong: [] }); m.get(d.r.id).dong.push(d); });
+  return [...m.values()].map(e => ({ ...e, t: tienDoEm(e.dong) })).sort((a, b) => b.t.no.length - a.t.no.length || b.t.thieu.length - a.t.thieu.length || String(a.r.ten).localeCompare(String(b.r.ten), "vi"));
+}
+const thanh = (ten, o) => `<div class="kb-thanh"><span>${ten}</span><b class="num">${o.dat}/${o.tong}</b><i><u style="width:${o.tong ? Math.round(o.dat / o.tong * 100) : 0}%"></u></i></div>`;
+
+export function theTienDoEm(dong, esc) {
+  if (!dong.length) return "";
+  const t = tienDoEm(dong), chua = t.thieu.filter(d => d.tt !== "cho");
+  return `<section class="kb kb-em" aria-label="Tiến độ bài tập"><div class="kb-dau"><h2>Tiến độ bài của em</h2><span class="chip ${t.du ? "ok" : t.no.length ? "bad" : "warn"}">${t.du ? "Đủ bài" : "Chưa đủ bài"}</span></div>
+    <div class="kb-2">${thanh("Trên lớp", t.lop)}${thanh("Về nhà", t.nha)}</div>
+    ${t.cho ? `<p class="muted">${t.cho} bài đang chờ anh chị duyệt.</p>` : ""}${chua.length ? `<p><b>Còn phải làm:</b> ${chua.map(d => `${esc(d.h.ten)} (${TT_BAI[d.tt].toLowerCase()})`).join(", ")}</p>` : ""}
+    <p class="muted">Bài chỉ được tính khi anh chị duyệt Đạt.</p></section>`;
+}
+
+/* ---------- Bảng dành cho giáo viên ---------- */
+export function taoKiemBai(c) {   // c: { esc, lay, linkAnh, luuDuyet, guiTin, toast }
+  const { esc } = c; let tab = "cho", coSo = "", loai = "", hop = null, choVe = false;
+  const mo = new Set(), chuaDat = {}, ghi = {}, tin = {}, dang = new Set(), daGui = new Set();
+  const khoa = d => d.h.id + "|" + d.r.id;
+  const gio = t => t > 1 ? new Date(t).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" }) : "";
+  const chip = tt => `<span class="chip ${{ dat: "ok", cho: "warn", lamlai: "bad", tre: "bad", chua: "line" }[tt]}">${TT_BAI[tt]}</span>`;
+  const trong = t => `<p class="muted kb-trong">${t}</p>`;
+  function dongBai(d) {
+    const k = khoa(d), ban = dang.has(k) ? "disabled" : "", cd = chuaDat[k] || (chuaDat[k] = new Set());
+    return `<article class="kb-bai"><div class="kb-ai"><b>${esc(d.r.ten || d.r.id)}</b>${tab === "homnay" ? chip(d.tt) : ""}<span class="muted">${esc(d.h.ten)} · ${LOAI_BAI[d.loai]}${d.nop > 1 ? ` · gửi ${gio(d.nop)}` : ""}</span></div>
+      <div class="kb-nut">${c.linkAnh(d.r.id, d.h.id) || '<span class="muted">Không có ảnh</span>'}
+        <button type="button" class="btn small primary" data-kb-dat="${esc(k)}" ${ban}>✓ Đạt</button><button type="button" class="btn small" data-kb-sua="${esc(k)}" aria-expanded="${mo.has(k)}" ${ban}>Cần sửa</button></div>
+      ${mo.has(k) ? `<div class="kb-form"><span class="muted">Chưa đạt ở đâu?</span><div>${TIEU_CHI.map(([m, t]) => `<button type="button" class="kb-tc" data-kb-tc="${esc(k)}|${m}" aria-pressed="${cd.has(m)}">${t}</button>`).join("")}</div>
+        <label>Dặn em cần sửa gì<input data-kb-ghi="${esc(k)}" maxlength="300" value="${esc(ghi[k] || "")}" placeholder="VD: Kiểm tra lại tỉ lệ cao rộng của lọ"></label>
+        <button type="button" class="btn small primary" data-kb-gui="${esc(k)}" ${ban}>Yêu cầu làm lại</button></div>` : ""}</article>`;
+  }
+  function dongCham(e) {
+    const id = e.r.id, dem = [e.t.no.filter(d => d.tt === "tre").length, e.t.no.filter(d => d.tt === "lamlai").length];
+    const sdt = String(e.r.sdt || "").replace(/\D/g, "").replace(/^84/, "0"), k = "tin|" + id;
+    return `<article class="kb-bai"><div class="kb-ai"><b>${esc(e.r.ten || id)}</b><span class="chip bad">${e.t.no.length} bài</span><span class="muted">${[dem[0] && `${dem[0]} quá hạn`, dem[1] && `${dem[1]} phải làm lại`, esc(e.r.coso || "")].filter(Boolean).join(" · ")}</span></div>
+      <div class="kb-nut"><button type="button" class="btn small ${daGui.has(id) ? "" : "primary"}" data-kb-mo="${esc(k)}" aria-expanded="${mo.has(k)}">${daGui.has(id) ? "Đã nhắn ✓" : "Soạn tin"}</button></div>
+      ${mo.has(k) ? `<div class="kb-form"><label>Tin gửi riêng cho ${esc(e.r.ten || "")} (sửa được)<textarea rows="6" maxlength="1000" data-kb-tin="${esc(id)}">${esc(tin[id] ?? (tin[id] = tinNhac(e.r.ten, e.t.no)))}</textarea></label>
+        <div class="kb-nut"><button type="button" class="btn small primary" data-kb-guitin="${esc(id)}" ${dang.has(k) ? "disabled" : ""}>Gửi qua web</button><button type="button" class="btn small" data-kb-chep="${esc(id)}">Chép tin</button>${/^0\d{9}$/.test(sdt) ? `<a class="btn small" target="_blank" rel="noopener" href="https://zalo.me/${sdt}">Mở Zalo ↗</a>` : ""}</div></div>` : ""}</article>`;
+  }
+  function chuaNop(ds) {
+    const m = new Map(); ds.filter(d => d.tt === "chua" || d.tt === "tre").forEach(d => { if (!m.has(d.h.id)) m.set(d.h.id, []); m.get(d.h.id).push(d); });
+    return [...m.values()].sort((a, b) => String(a[0].h.han || "9999").localeCompare(String(b[0].h.han || "9999"))).map(g => `<article class="kb-nhom"><div class="kb-ai"><b>${esc(g[0].h.ten)}</b>${chip(g[0].tt)}<span class="muted">${LOAI_BAI[g[0].loai]}${g[0].h.han ? ` · hạn ${ngayNgan(g[0].h.han)}` : ""} · ${g.length} bạn chưa nộp</span></div>
+      <div class="kb-ten">${g.map(d => d.loai === "lop" ? `<button type="button" class="btn small" data-kb-dat="${esc(khoa(d))}" title="Đã xem bài tại lớp, duyệt Đạt" ${dang.has(khoa(d)) ? "disabled" : ""}>${esc(d.r.ten)} · ✓ Đạt</button>` : `<span class="chip line">${esc(d.r.ten)}</span>`).join("")}</div></article>`).join("") || trong("Các bạn đã nộp đủ bài được giao.");
+  }
+  const bangEm = em => em.length ? `<div class="bt-tong-bang"><table class="kb-bang"><thead><tr><th>Học viên</th><th>Trên lớp</th><th>Về nhà</th><th>Chờ duyệt</th><th>Chậm</th><th>Kết quả</th></tr></thead><tbody>${em.map(e => `<tr><td><b>${esc(e.r.ten || e.r.id)}</b><small>${esc(e.r.coso || "")}</small></td><td class="num">${e.t.lop.dat}/${e.t.lop.tong}</td><td class="num">${e.t.nha.dat}/${e.t.nha.tong}</td><td class="num">${e.t.cho}</td><td class="num">${e.t.no.length}</td><td>${e.t.du ? '<span class="chip ok">Đủ bài</span>' : '<span class="chip warn">Chưa đủ</span>'}</td></tr>`).join("")}</tbody></table></div>` : trong("Chưa có bài nào được giao.");
+  function du() {
+    const l = c.lay(), all = gomBai(l);
+    return { ...l, dong: all.filter(d => (!coSo || String(d.r.coso || "").includes(coSo)) && (!loai || d.loai === loai)) };
+  }
+  function ve(el) {
+    if (el) hop = el; if (!hop) return;
+    const ae = document.activeElement; if (ae && hop.contains(ae) && ae.matches("input,textarea")) { choVe = true; return; }
+    choVe = false;
+    const { dong, homNay, homework, roster } = du();
+    if (!homework.length || !roster.length) { hop.innerHTML = ""; return; }
+    const hn = dong.filter(d => ngayVNCua(d.nop) === homNay).sort((a, b) => b.nop - a.nop), cho = dong.filter(d => d.tt === "cho").sort((a, b) => a.nop - b.nop);
+    const em = theoEm(dong), cham = em.filter(e => e.t.no.length), thieu = dong.filter(d => d.tt === "chua" || d.tt === "tre");
+    const tabs = [["cho", "Chờ duyệt", cho.length], ["homnay", "Gửi hôm nay", hn.length], ["cham", "Cần nhắc", cham.length], ["chua", "Chưa nộp", thieu.length], ["tiendo", "Tiến độ", em.length]];
+    hop.innerHTML = `<section class="kb"><div class="kb-dau"><h2>Kiểm tra bài</h2><button type="button" class="btn small" data-kb-bc>Chép báo cáo</button></div>
+      <p class="kb-tom">Hôm nay <b>${new Set(hn.map(d => d.r.id)).size} bạn</b> gửi <b>${hn.length} bài</b>. Có <b>${cho.length} bài</b> chờ duyệt, <b>${cham.length} bạn</b> chậm bài, <b>${em.filter(e => e.t.du).length}/${em.length} bạn</b> đủ bài.</p>
+      <div class="kb-loc"><div class="tabs" role="group" aria-label="Xem theo">${tabs.map(([k, t, n]) => `<button type="button" class="tab" data-kb-tab="${k}" aria-selected="${tab === k}" aria-pressed="${tab === k}">${t} <span>${n}</span></button>`).join("")}</div>
+        <select data-kb-cs aria-label="Cơ sở">${[["", "Cả 2 cơ sở"], ["Bình Phú", "Bình Phú"], ["Kim Quan", "Kim Quan"]].map(([v, t]) => `<option value="${v}"${v === coSo ? " selected" : ""}>${t}</option>`).join("")}</select>
+        <select data-kb-loai aria-label="Loại bài">${[["", "Mọi loại bài"], ...Object.entries(LOAI_BAI)].map(([v, t]) => `<option value="${v}"${v === loai ? " selected" : ""}>${t}</option>`).join("")}</select></div>
+      <div class="kb-ds">${tab === "cho" ? cho.map(dongBai).join("") || trong("Không còn bài nào chờ duyệt.") : tab === "homnay" ? hn.map(dongBai).join("") || trong("Hôm nay chưa có bạn nào gửi bài.") : tab === "cham" ? cham.map(dongCham).join("") || trong("Không có bạn nào chậm bài.") : tab === "chua" ? chuaNop(dong) : bangEm(em)}</div></section>`;
+    gan();
+  }
+  async function duyet(k, dat) {
+    const i = k.indexOf("|"), hid = k.slice(0, i), uid = k.slice(i + 1), cd = chuaDat[k] || new Set();
+    if (!dat && !cd.size) return c.toast("Chọn ít nhất một chỗ chưa đạt.", "err");
+    if (dang.has(k)) return; dang.add(k); document.activeElement?.blur?.(); ve();
+    try { await c.luuDuyet(hid, uid, { tieuChi: Object.fromEntries(TIEU_CHI.map(([m]) => [m, dat || !cd.has(m)])), trangThai: dat ? "dat" : "lamlai", ...(dat ? {} : { nhanXet: (ghi[k] || "").trim() }) }); mo.delete(k); delete chuaDat[k]; delete ghi[k]; c.toast(dat ? "Đã duyệt Đạt ✓" : "Đã báo em làm lại ✓"); }
+    catch (e) { c.toast("Chưa lưu được. Kiểm tra mạng rồi bấm lại.", "err"); }
+    finally { dang.delete(k); ve(); }
+  }
+  function gan() {
+    const moi = (s, f) => hop.querySelectorAll(`[${s}]`).forEach(b => f(b, b.getAttribute(s)));
+    const chep = async (t, ok) => { try { await navigator.clipboard.writeText(t); c.toast(ok); } catch (e) { c.toast("Máy không cho chép tự động.", "err"); } };
+    moi("data-kb-tab", (b, v) => b.onclick = () => { tab = v; ve(); });
+    moi("data-kb-cs", b => b.onchange = () => { coSo = b.value; b.blur(); ve(); }); moi("data-kb-loai", b => b.onchange = () => { loai = b.value; b.blur(); ve(); });
+    moi("data-kb-dat", (b, k) => b.onclick = () => duyet(k, true)); moi("data-kb-gui", (b, k) => b.onclick = () => duyet(k, false));
+    const bat = (b, k) => b.onclick = () => { mo.has(k) ? mo.delete(k) : mo.add(k); ve(); };
+    moi("data-kb-sua", bat); moi("data-kb-mo", bat);
+    moi("data-kb-tc", (b, v) => b.onclick = () => { const i = v.lastIndexOf("|"), s = chuaDat[v.slice(0, i)], m = v.slice(i + 1); s.has(m) ? s.delete(m) : s.add(m); b.setAttribute("aria-pressed", s.has(m)); });
+    moi("data-kb-ghi", (b, k) => b.oninput = () => { ghi[k] = b.value; }); moi("data-kb-tin", (b, id) => b.oninput = () => { tin[id] = b.value; });
+    moi("data-kb-bc", b => b.onclick = () => { const d = du(); chep(baoCaoChu(d.dong, d.homNay), "Đã chép báo cáo ✓"); });
+    moi("data-kb-chep", (b, id) => b.onclick = () => chep(tin[id], "Đã chép tin ✓"));
+    moi("data-kb-guitin", (b, id) => b.onclick = async () => {
+      const nd = (tin[id] || "").trim(), k = "tin|" + id; if (!nd || dang.has(k)) return; dang.add(k); b.disabled = true;
+      try { await c.guiTin(id, nd); daGui.add(id); mo.delete(k); delete tin[id]; c.toast("Đã gửi tin ✓"); } catch (e) { c.toast("Chưa gửi được tin. Kiểm tra mạng rồi thử lại.", "err"); }
+      finally { dang.delete(k); ve(); } });
+    hop.onfocusout = () => setTimeout(() => { if (choVe) ve(); }, 0);
+  }
+  return { ve };
+}

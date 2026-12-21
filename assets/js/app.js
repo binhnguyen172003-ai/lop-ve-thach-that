@@ -1,5 +1,6 @@
 import { createSessionData } from "./session-data.js?v=20261014audit1";
 import { DRIVE_BAI_TAP, NOP_DRIVE_URL, NOP_DRIVE_THU_MUC, la2K9, driveURL } from "./drive-bai-tap.js?v=20261021drive";
+import { taoKiemBai, theTienDoEm, gomBai, loaiBai, LOAI_BAI as TEN_LOAI_BT } from "./kiem-bai.js?v=20261221kiembai";
 import { ngayVietNam, ngaySinhHopLe, hienNgaySinh, denSinhNhat } from "./sinh-nhat.js?v=20261011birthday";
 // =====================================================================
 //  LOGIC CỦA WEB — thường không cần sửa file này.
@@ -2524,7 +2525,7 @@ function renderDriveBaiTap() {
   const box = $("#drive-bai-tap"); if (!box) return;
   if (nopDrive()) {   // nộp thẳng vào Drive: học viên không cần khung này, giáo viên chỉ cần nút mở thư mục
     box.hidden = !isTeacher; const u = driveURL(NOP_DRIVE_THU_MUC, true);
-    box.innerHTML = isTeacher ? `<b>Ảnh bài nộp trên Drive</b><p>Học viên gửi ảnh ngay trên web, ảnh tự vào thư mục theo tên bài và tên học viên. Bấm Chấm bài để mở bài của từng em.</p>${u ? `<div class="acts"><a class="btn small" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Mở thư mục bài nộp ↗</a></div>` : ""}` : "";
+    box.innerHTML = isTeacher ? `<b>Ảnh bài nộp trên Drive</b><p>Học viên gửi ảnh ngay trên web, ảnh tự vào thư mục theo tên bài và tên học viên. Mở bài và duyệt ở mục Kiểm tra bài bên dưới.</p>${u ? `<div class="acts"><a class="btn small" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Mở thư mục bài nộp ↗</a></div>` : ""}` : "";
     return;
   }
   box.hidden = !isTeacher && !la2K9(myHv);
@@ -2634,6 +2635,7 @@ function renderHomework() {
   const dem = v => { const cu = hwView; hwView = v; const n = homework.filter(hop).length; hwView = cu; return n; };
   ["tat", "open", "nop", "cham", "past"].forEach(v => $("#hw-count-" + v).textContent = dem(v));
   $("#hw-overview").innerHTML = `<article><span>Đang làm</span><b class="num">${open.length}</b><small>Bài còn thời gian</small></article><article><span>Sắp đến hạn</span><b class="num">${soon.length}</b><small>Trong 3 ngày tới</small></article><article><span>${isTeacher ? "Cần chấm" : "Đã nộp"}</span><b class="num">${done}</b><small>${isTeacher ? "Bài có học viên chờ chấm" : "Bài đã đánh dấu nộp"}</small></article>`;
+  veKiemBai();
   const courseSelect = $("#hw-course"), selected = courseSelect.value;
   const courses = [...new Set(homework.map(h => h.khoa).filter(Boolean))].sort((a,b) => a.localeCompare(b, "vi"));
   courseSelect.innerHTML = '<option value="">Tất cả khóa học</option>' + courses.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
@@ -2661,11 +2663,11 @@ function renderHomework() {
         <button class="btn small" data-nhan-ban="${esc(h.id)}">Nhân bản</button>
         <button class="btn small" data-del="${esc(h.id)}">Xoá</button>`;
     const studentBar = nopDrive() ? nutNopDrive(h) : `${la2K9(myHv) ? `<button class="btn small primary" data-drive-nop="${esc(h.id)}">${driveURL(myProgress.driveBai?.[h.id]) ? "Cập nhật bài Drive" : "Nộp bài từ Drive"}</button>${driveBaiLink(myProgress, h.id)}` : ""}<button class="btn small ${myProgress.baitap[h.id] ? "" : "primary"}" data-hw="${esc(h.id)}">${myProgress.baitap[h.id] ? "Đã nộp ✓" : "Đánh dấu đã nộp"}</button>`;
-    const tt = isTeacher ? null : canLamLai(fb, myProgress.baitap[h.id]) ? ["lamlai", "Cần làm lại"] : fb ? ["cham", "Đã chấm"] : myProgress.baitap[h.id] ? ["nop", "Đã nộp"] : n < 0 ? ["tre", "Quá hạn"] : ["chua", "Chưa nộp"];
+    const tt = isTeacher ? null : canLamLai(fb, myProgress.baitap[h.id]) ? ["lamlai", "Cần làm lại"] : fb ? ["cham", "Đạt"] : myProgress.baitap[h.id] ? ["nop", "Chờ duyệt"] : n < 0 ? ["tre", "Quá hạn"] : ["chua", "Chưa nộp"];
     // Yêu cầu nhiều dòng → gạch đầu dòng cho dễ đọc
     const dong = String(h.mota || "").split("\n").map(x => x.replace(/^\s*[-•*+]\s*/, "").trim()).filter(Boolean);
     const moTa = dong.length > 1 ? `<ul class="desc">${dong.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : h.mota ? `<p class="desc">${esc(h.mota)}</p>` : "";
-    return `<div class="hw" data-nhac-id="${esc("bt-" + h.id)}"><div>${tt ? `<span class="hw-tt tt-${tt[0]}">${tt[1]}</span>` : ""}<p class="eyebrow">${esc(h.khoa)}${h.lop ? " · " + esc(h.lop) : ""}</p><h3>${esc(h.ten)}</h3></div>
+    return `<div class="hw" data-nhac-id="${esc("bt-" + h.id)}"><div>${tt ? `<span class="hw-tt tt-${tt[0]}">${tt[1]}</span>` : ""}<p class="eyebrow">${TEN_LOAI_BT[loaiBai(h)]} · ${esc(h.khoa)}${h.lop ? " · " + esc(h.lop) : ""}</p><h3>${esc(h.ten)}</h3></div>
       <p class="due ${n <= 1 ? "late" : ""}">${due}</p>${moTa}
       ${homeworkFilesHTML(h)}
       ${!isTeacher && fb ? `<p class="fb ${fb.trangThai === "lamlai" ? "lamlai" : fb.trangThai === "dat" ? "dat" : ""}"><b>Anh chị nhận xét${fb.diem ? ` · Điểm ${esc(fb.diem)}` : ""}:</b> ${esc(fb.nhanXet || "")}${fb.tieuChi ? `<span class="tc-ket">${TIEU_CHI.map(([k, t]) => `<i class="${fb.tieuChi[k] === false ? "chua" : "ok"}">${fb.tieuChi[k] === false ? "✗" : "✓"} ${t}</i>`).join("")}</span>` : ""}<br><span class="muted">${esc(fb.nguoiCham || "")} · ${fmtDate(fb.luc)}</span></p>` : ""}
@@ -2734,7 +2736,7 @@ async function taiAnhBaiTap(hid, files) {
   } catch (e) { toast("Chưa tải được ảnh. Kiểm tra mạng rồi thử lại.", "err"); }
 }
 async function hienAnhTuKho() {
-  const nodes = [...document.querySelectorAll("#hw-list img[data-anh]:not([data-dang])")];
+  const nodes = [...document.querySelectorAll("#hw-list img[data-anh]:not([data-dang]), #kiem-bai img[data-anh]:not([data-dang])")];
   if (!nodes.length) return;
   let sdk; try { sdk = await attachmentStorage(app); } catch (e) { return; }
   nodes.forEach(async img => {
@@ -2760,10 +2762,28 @@ async function danhDauXuatSac(c) {
   } catch (e) { c.checked = !c.checked; toast("Chưa lưu được. Kiểm tra mạng rồi thử lại.", "err"); }
 }
 /* Đánh giá bài: bảng tổng hợp theo từng bài, cho giáo viên và quản lý */
+let kiemBaiM = null;
+function veKiemBai() {
+  let box = $("#kiem-bai");
+  if (!box) { box = document.createElement("div"); box.id = "kiem-bai"; $("#hw-overview").after(box); }
+  const homNay = ngayVietNam();
+  if (!isTeacher) { box.innerHTML = myHv ? theTienDoEm(gomBai({ homework, roster: [{ ...myHv, id: mail }], progress: { [mail]: myProgress }, feedback: { [mail]: myFeedback }, homNay, giaoCho }), esc) : ""; return; }
+  kiemBaiM ||= taoKiemBai({ esc, toast,
+    lay: () => ({ homework, roster: roster.filter(r => r.vaiTro !== "giaovien" && !teachers.some(t => t.id === r.id)), progress: progressAll, feedback: feedbackAll, homNay: ngayVietNam(), giaoCho }),
+    linkAnh: (uid, hid) => driveBaiLink(progressAll[uid], hid) || anhTrongBai(uid, hid),
+    luuDuyet: (hid, uid, d) => timed("Duyệt bài", setDoc(doc(db, "nhanxet", uid), { [hid]: { ...d, hanLamLai: d.trangThai === "dat" ? "" : new Date(Date.now() + 3 * 864e5 + 7 * 36e5).toISOString().slice(0, 10), nguoiCham: tenToi(), luc: Date.now() } }, { merge: true })),
+    guiTin: async (uid, nd) => {
+      const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7), luc = Date.now(), b = writeBatch(db);
+      b.set(doc(db, "traodoi", uid), { vaiTro: "hocvien", cuoi: nd.slice(0, 80), cuoiTu: mail, capNhat: luc, xemLop: luc, ...(metaKenh(uid) ? {} : { ten: tenKenh(uid) }) }, { merge: true });
+      b.set(doc(db, `traodoi/${uid}/tin`, id), { tu: mail, ten: tenToi(), vt: vtCua(), nd: nd.slice(0, 1000), luc });
+      await timed("Gửi tin nhắc bài", b.commit());
+    } });
+  kiemBaiM.ve(box);
+}
 function tongHopBaiTap() {
   if (!isTeacher) return;
   let box = $("#bt-tong");
-  if (!box) { box = document.createElement("div"); box.id = "bt-tong"; $("#hw-overview").after(box); }
+  if (!box) { box = document.createElement("div"); box.id = "bt-tong"; ($("#kiem-bai") || $("#hw-overview")).after(box); }
   if (!homework.length || !roster.length) { box.innerHTML = ""; return; }
   const dong = homework.map(h => {
     const ds = roster.filter(r => giaoCho(h, r));
@@ -2849,7 +2869,7 @@ function moSuaBaiTap(h, nhanBan) {
   $("#bt-ten").value = nhanBan ? `${h.ten} (bản sao)`.slice(0, 180) : (h.ten || "");
   if ([...$("#bt-khoa").options].some(o => o.value === h.khoa)) $("#bt-khoa").value = h.khoa;
   $("#bt-han").value = nhanBan ? "" : (h.han || "");
-  $("#bt-lop").value = h.lop || ""; $("#bt-mota").value = h.mota || ""; datGiaoChoForm(h);
+  if ($("#bt-loai")) $("#bt-loai").value = loaiBai(h); $("#bt-lop").value = h.lop || ""; $("#bt-mota").value = h.mota || ""; datGiaoChoForm(h);
   // Tệp đính kèm gắn với mã bài gốc nên bản sao không mang theo tệp; anh chị đính kèm lại nếu cần.
   editingHomeworkId = nhanBan ? null : h.id;
   editingHomeworkKept = nhanBan ? [] : (Array.isArray(h.tepDinhKem) ? h.tepDinhKem.filter(f => validAttachmentPath(f.path,h.id)) : []);
@@ -2866,6 +2886,10 @@ function veChonHv() {
   const o = $("#bt-chon"), mo = $("#bt-cho").value === "chon"; o.hidden = !mo; if (!mo) return;
   const q = timTen($("#bt-chon-tim").value), ds = roster.filter(r => r.vaiTro !== "giaovien" && (!q || timTen(r.ten).includes(q) || String(r.gmail || r.id).includes(q)));
   $("#bt-chon-ds").innerHTML = ds.slice(0, 200).map(r => `<label class="tv-chk"><input type="checkbox" value="${esc(r.id)}"${btChon.has(r.id) ? " checked" : ""}> <span>${esc(r.ten || r.id)}${r.coso ? ` <small class="muted">${esc(r.coso)}</small>` : ""}</span></label>`).join("") || '<p class="muted">Không tìm thấy học viên.</p>';
+  const nam = [...new Set(roster.filter(r => r.vaiTro !== "giaovien" && r.namSinh).map(r => Number(r.namSinh)))].sort();
+  let nhanh = $("#bt-chon-nhanh"); if (!nhanh) { nhanh = document.createElement("div"); nhanh.id = "bt-chon-nhanh"; nhanh.className = "kb-ten"; $("#bt-chon-tim").before(nhanh); }
+  nhanh.innerHTML = nam.map(n => `<button type="button" class="btn small" data-nam="${n}">${n >= 2000 ? "2K" + (n - 2000) : n}</button>`).join("") + (btChon.size ? '<button type="button" class="btn small" data-nam="0">Bỏ chọn hết</button>' : "");
+  nhanh.querySelectorAll("button").forEach(b => b.onclick = () => { const n = Number(b.dataset.nam); if (!n) btChon.clear(); else roster.forEach(r => { if (r.vaiTro !== "giaovien" && Number(r.namSinh) === n) btChon.add(r.id); }); veChonHv(); });
   $("#bt-chon-so").textContent = btChon.size ? `Đã chọn ${btChon.size} học viên` : "Chưa chọn ai";
 }
 $("#bt-cho").onchange = veChonHv; $("#bt-chon-tim").oninput = veChonHv;
@@ -2956,7 +2980,7 @@ $("#f-bt").addEventListener("submit", async ev => {
   const kept = goc ? [...editingHomeworkKept] : [];
   if (kept.length + files.length > FILE_LIMITS.count) { $("#bt-file-error").textContent = `Mỗi bài tối đa ${FILE_LIMITS.count} tệp (đang có ${kept.length} tệp cũ). Bỏ bớt tệp rồi lưu lại.`; return; }
   const boDi = goc ? (goc.tepDinhKem || []).filter(f => validAttachmentPath(f.path,goc.id) && !kept.some(k => k.path === f.path)) : [];
-  const data = {ten:$("#bt-ten").value.trim(),khoa:$("#bt-khoa").value,han:$("#bt-han").value,lop:$("#bt-lop").value.trim(),mota:$("#bt-mota").value.trim(),...giaoChoForm(),taoLuc:goc ? (goc.taoLuc || Date.now()) : Date.now()};
+  const data = {ten:$("#bt-ten").value.trim(),khoa:$("#bt-khoa").value,loai:$("#bt-loai")?.value === "lop" ? "lop" : "nha",han:$("#bt-han").value,lop:$("#bt-lop").value.trim(),mota:$("#bt-mota").value.trim(),...giaoChoForm(),taoLuc:goc ? (goc.taoLuc || Date.now()) : Date.now()};
   if (goc) data.suaLuc = Date.now();
   if (!data.ten) { st.textContent = "Vui lòng nhập tên bài tập."; st.classList.add("err"); $("#bt-ten").focus(); return; }
   if ($("#bt-cho").value === "chon" && !data.choHv.length) { st.textContent = "Chọn ít nhất một học viên, hoặc đổi “Giao cho” thành Cả lớp."; st.classList.add("err"); return; }
