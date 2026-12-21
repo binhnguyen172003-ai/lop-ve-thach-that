@@ -7,13 +7,14 @@ import vm from "node:vm";
 const ma = await readFile(new URL("../docs/nop-bai-drive/Code.gs", import.meta.url), "utf8");
 const jpg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(300, 1)]).toString("base64");
 function may({ mail = "An@Example.com", hv = { ten: { stringValue: "Nguyễn An" }, coso: { stringValue: "Bình Phú" } }, bai = { ten: { stringValue: "Tĩnh vật" } } } = {}) {
-  const tep = [], cuoc = [], pr = {};
+  const tep = [], cuoc = [], thu = [], pr = { "NK-2026-12-20": "[]" };
   const tl = (c, o) => ({ getResponseCode: () => c, getContentText: () => JSON.stringify(o || {}) });
   const c = vm.createContext({ console: { error() {}, log() {} },
     ContentService: { MimeType: { JSON: 1 }, createTextOutput: t => ({ setMimeType: () => JSON.parse(t) }) },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
-    PropertiesService: { getScriptProperties: () => ({ getProperty: k => pr[k], setProperty: (k, v) => { pr[k] = v; } }) },
-    Utilities: { DigestAlgorithm: {}, formatDate: () => "2026-12-21 20h00", base64Decode: s => [...new Int8Array(Buffer.from(s, "base64"))], newBlob: b => b,
+    PropertiesService: { getScriptProperties: () => ({ getProperty: k => pr[k], setProperty: (k, v) => { pr[k] = v; }, getProperties: () => pr, deleteProperty: k => { delete pr[k]; } }) },
+    Session: { getEffectiveUser: () => ({ getEmail: () => "thay@example.com" }) }, MailApp: { sendEmail: t => thu.push(t) },
+    Utilities: { DigestAlgorithm: {}, formatDate: (_, __, k) => k === "HH:mm" ? "20:00" : k === "yyyy-MM-dd" ? "2026-12-21" : "2026-12-21 20h00", base64Decode: s => [...new Int8Array(Buffer.from(s, "base64"))], newBlob: b => b,
       computeDigest: (_, s) => createHash("sha256").update(s).digest(), base64EncodeWebSafe: b => Buffer.from(b).toString("base64url") },
     UrlFetchApp: { fetch: (u, o) => { cuoc.push(u);
       if (u.includes("accounts:lookup")) return JSON.parse(o.payload).idToken === "that" ? tl(200, { users: [{ email: mail }] }) : tl(400);
@@ -21,13 +22,14 @@ function may({ mail = "An@Example.com", hv = { ten: { stringValue: "Nguyễn An"
     Drive: { Files: { get: id => tep.find(t => t.id === id), create: (r, b) => { const t = { ...r, blob: b, id: "id" + tep.length, trashed: false }; tep.push(t); return t; },
       list: ({ q }) => { const cha = q.match(/^'(\w+)'/)[1], m = q.match(/key='(\w+)' and value='([^']+)'/); return { files: tep.filter(t => t.parents?.[0] === cha && (!m || t.appProperties?.[m[1]] === m[2])) }; } } } });
   vm.runInContext(ma, c);
-  return { gui: o => c.doPost({ postData: { contents: JSON.stringify({ token: "that", hid: "bt1", anh: [jpg], ...o }) } }), tep, cuoc };
+  return { gui: o => c.doPost({ postData: { contents: JSON.stringify({ token: "that", hid: "bt1", anh: [jpg], ...o }) } }), tep, cuoc, thu, pr, bao: () => c.guiBaoCaoNgay() };
 }
 test("ảnh vào đúng thư mục bài và học viên, gửi lại không tạo thư mục trùng", () => {
   const m = may(); const a = m.gui(), b = m.gui({ anh: [jpg, "data:image/jpeg;base64," + jpg] });
   assert.equal(a.ok, true); assert.equal(a.thuMuc, b.thuMuc); assert.equal(b.soAnh, 2);
   assert.deepEqual(m.tep.filter(t => !t.blob).map(t => t.name), ["Bài nộp học viên (web)", "Tĩnh vật", "Nguyễn An"]);
   assert.equal(m.tep.filter(t => t.blob).length, 3);
+  assert.equal(m.tep.find(t => t.blob).name, "Nguyễn An - Tĩnh vật - 2026-12-21 20h00 - 1.jpg");
   assert.ok(m.cuoc.some(u => u.endsWith("/hocvien/an%40example.com")));
 });
 test("từ chối: sai phiên, chưa duyệt, bài không giao, tệp không phải ảnh, quá số lượng", () => {
@@ -37,4 +39,10 @@ test("từ chối: sai phiên, chưa duyệt, bài không giao, tệp không ph�
   no(may({ bai: { coSo: { stringValue: "Kim Quan" } } }), {});
   no(may(), { anh: [Buffer.alloc(400, 5).toString("base64")] }); no(may(), { anh: [] }); no(may(), { anh: Array(4).fill(jpg) }); no(may(), { hid: "../x" });
   const m = may(); for (let i = 0; i < 4; i++) assert.equal(m.gui({ anh: [jpg, jpg, jpg] }).ok, true); assert.equal(m.gui().ok, false);
+});
+test("mail buổi tối đếm đúng số bạn và lượt nộp, xoá nhật ký ngày cũ, không ai nộp vẫn gửi", () => {
+  const m = may({ hv: { ten: { stringValue: "An <b>" } } }); m.gui(); m.gui({ hid: "bt2" }); m.bao();
+  assert.equal(m.thu[0].to, "thay@example.com"); assert.match(m.thu[0].subject, /21\/12: 1 bạn, 2 lượt/); assert.ok(m.thu[0].htmlBody.includes("An &lt;b&gt;"));
+  assert.equal(m.pr["NK-2026-12-20"], undefined);
+  const r = may(); r.bao(); assert.match(r.thu[0].htmlBody, /chưa có bạn nào/);
 });

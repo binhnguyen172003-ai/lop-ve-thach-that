@@ -17,9 +17,9 @@ test("nộp ảnh thẳng vào Drive: lỗi thì không tính đã nộp, gửi 
   await expect(page.locator("[data-hw]")).toHaveCount(0); await expect(page.locator("#drive-bai-tap")).toBeHidden();
   const anh = { name: "a.png", mimeType: "image/png", buffer: await readFile(new URL("../assets/img/icon-512.png", import.meta.url)) };
   await page.locator('[data-nd="f"]').setInputFiles(anh);
-  await expect(page.locator("body")).toContainText("Drive đang bận"); await expect(page.locator("#hw-list")).toContainText("📷 Nộp ảnh bài");
+  await expect(page.locator("body")).toContainText("Drive đang bận"); await expect(page.locator("#hw-list")).toContainText("Gửi lại 1 ảnh");
   expect(await page.evaluate(() => ndLuu.length)).toBe(0);
-  await page.evaluate(() => { window.ndHong = 1; }); await page.locator('[data-nd="f"]').setInputFiles(anh);
+  await page.evaluate(() => { window.ndHong = 1; }); await page.locator("[data-nd-lai]").click();   // không phải chọn ảnh lại
   await expect(page.locator("[data-nd-ghi]")).toBeEnabled();                                  // ảnh đã lên, web chưa ghi: không bắt gửi lại
   await page.evaluate(() => { window.ndHong = 0; }); await page.locator("[data-nd-ghi]").click();
   await expect(page.locator("#hw-list .hw .chip.ok")).toHaveText("Đã nộp ✓"); expect(lan).toBe(2);

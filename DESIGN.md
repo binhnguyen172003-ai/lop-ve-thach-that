@@ -67,6 +67,7 @@ Màu trạng thái `--ok` và `--warn` chỉ dùng cho thông báo kết quả t
 | #tai-khoan | Đăng nhập/đăng ký, thông tin cá nhân, đổi ảnh và đăng xuất |
 | #khoa-hoc | Lộ trình các khóa; video tham khảo dành cho tài khoản đã được duyệt |
 | #giao-trinh | Môn học, danh sách bài, nội dung bài và tiến độ học |
+| #theo-buoi | Bài trên lớp, bài về nhà từng buổi; học viên đánh dấu, giáo viên xem cả lớp |
 | #ebook | Sách/tài liệu đã đăng; thiếu đường dẫn thì báo đang cập nhật |
 
 Chỉ hiển thị một main mỗi lần. Mọi trang có URL mở trực tiếp. Liên kết #nang-cao cũ vẫn mở mục video trong Khóa học. Tài khoản không chứa dashboard; Giáo trình không chứa danh sách khóa hay video. Không tạo link tài liệu giả.

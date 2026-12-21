@@ -1,0 +1,54 @@
+// Nhắc học, cộng điểm, thông tin lớp, dán link, nối đơn. Dữ liệu giả, không ghi máy chủ thật.
+import { test, expect } from "playwright/test";
+import { readFile } from "node:fs/promises";
+const app = await readFile(new URL("../assets/js/app.js", import.meta.url), "utf8");
+const gia = `
+;window.__san=(gv)=>{ window.ghi=[]; db={}; doc=(d,...p)=>p.join("/"); setDoc=async(r,d)=>{ghi.push(d)}; collection=(d,p)=>p; where=()=>0; query=x=>x; onSnapshot=()=>()=>{}; getDoc=async()=>({exists:()=>false,data:()=>({})}); user={uid:"u",displayName:"Thử",getIdToken:async()=>"x"}; approved=true; isTeacher=!!gv; isAdmin=false; mail="fixture@example.com"; myHv={ten:"Nguyễn Thử",coso:"Bình Phú"};
+ const hom=todayVN(); homework=[{id:"h",ten:"Hạn hôm nay",han:hom,khoa:"Hình hoạ cơ bản"}]; myProgress={bai:{},baitap:{},xem:{}}; myFeedback={}; lessons=[]; roster=[{id:"a@x",ten:"Nguyễn An",coso:"Bình Phú"}]; progressAll={}; feedbackAll={}; teachers=[]; staffReady.add("roster");
+ renderLocks("ok"); renderAccNav(); renderTiles(); renderHomework(); };
+window.moDangBaiThu=()=>moDangBai(); window.baoThu=()=>{ const cu=progressAll; progressAll={"a@x":{baitap:{h:Date.now()}}}; baoBaiMoi(baiMoiNop(cu,progressAll,homework,roster,Date.now()+1)); renderHomework(); };`;
+async function mo(page, trang, gv) {
+  await page.route("https://**/*", r => r.abort());
+  await page.route("**/assets/js/app.js?*", r => r.fulfill({ contentType: "text/javascript", body: app + gia }));
+  await page.goto("/" + trang); await page.waitForFunction(() => window.__san); if (gv !== null) await page.evaluate(g => __san(g), gv);
+}
+test("bài hạn hôm nay không bị tính quá hạn ở bất kỳ giờ nào", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-21T16:30:00Z"));          // 23h30 giờ Việt Nam
+  await mo(page, "#bai-tap", false);
+  await expect(page.locator("#hw-list .due")).toHaveText("Hạn nộp hôm nay"); await expect(page.locator("#hw-count-open")).toHaveText("1");
+});
+test("học viên chọn buổi, báo đến lớp, báo đã vẽ; dữ liệu lưu đúng chỗ", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-21T12:00:00Z"));          // thứ 2, 19h
+  await mo(page, "#tong-quan", false);
+  await page.locator('[data-hn-buoi="T2-toi"]').click(); await page.locator('[data-hn-di$="|co"]').click();
+  await expect(page.locator("#hn-the")).toContainText("Em đã báo đến lớp"); await expect(page.locator(".hn-tuan .co")).toHaveCount(1);
+  await expect(page.locator('#hn-lich a[href*="BYDAY%3DMO"]')).toHaveCount(1);
+  const ghi = await page.evaluate(() => window.ghi.map(({ capNhat, ...x }) => x));
+  expect(ghi).toEqual([{ lichEm: ["T2-toi"] }, { hoiDi: { "2026-12-21_toi": "co" } }]);
+});
+test("trang chủ có thông tin lớp và Pinterest mở thẳng", async ({ page }) => {
+  await mo(page, "", null);
+  await expect(page.locator("#tt-lop a")).toHaveCount(6); await expect(page.locator('#tt-lop a[href*="pinterest.com/"]')).toHaveCount(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+test("gửi đơn học thử xong thì ô tạo tài khoản đã có tên", async ({ page }) => {
+  await mo(page, "", null); await page.route("https://formsubmit.co/**", r => r.fulfill({ json: { success: "true" } }));
+  await page.locator("#dk-ten").fill("Lê Mai"); await page.locator("#dk-sdt").fill("0912345678"); await page.locator("#dk-btn").click();
+  await expect(page.locator("#dk-tao")).toBeVisible(); await expect(page.locator("#nw-ten")).toHaveValue("Lê Mai");
+});
+test("giáo viên dán link ghim là có ảnh, báo bài vừa nộp, xem báo cáo theo ngày", async ({ page }) => {
+  await mo(page, "#bai-tap", true);
+  await page.route("https://widgets.pinterest.com/**", r => r.fulfill({ headers: { "access-control-allow-origin": "*" }, json: { data: [{ images: { "564x": { url: "https://i.pinimg.com/564x/a.jpg" } } }] } }));
+  await page.evaluate(() => { moDangBaiThu(); }); await page.locator("#bv-pin").fill("https://www.pinterest.com/pin/12345/"); await page.locator("#bv-pin").blur();
+  await expect(page.locator("#bv-xem")).toHaveAttribute("src", "https://i.pinimg.com/564x/a.jpg"); await page.locator(".hop [data-dong]").first().click();
+  await page.evaluate(() => { baoThu(); }); await expect(page.locator("#toast")).toContainText("Nguyễn An vừa nộp: Hạn hôm nay");
+  await page.locator('[data-kb-tab="ngay"]').click(); await expect(page.locator(".kb-ngay tbody tr").first()).toContainText("1/1");
+});
+test("trang chủ chia phần: chỉ hiện phần đang chọn, link tới mục nào thì mở đúng phần đó", async ({ page }) => {
+  await mo(page, "", null);
+  await expect(page.locator("#ban-tin")).toBeVisible();
+  if (page.viewportSize().width <= 640) { await expect(page.locator("#tn-grid")).toBeHidden(); await page.locator("#ban-tin .gap-nut").click(); } await expect(page.locator("#tn-grid")).toBeVisible();
+  await expect(page.locator("#khoi")).toBeHidden(); await expect(page.locator("#dang-ky")).toBeVisible();
+  await page.evaluate(() => { location.hash = "#khoi"; }); await expect(page.locator(".tinh-diem article").first()).toBeVisible(); await expect(page.locator("#ban-tin")).toBeHidden();
+  await page.locator('#tc-phan [data-p="bai"]').click(); await expect(page.locator("#bang-vang")).toBeVisible();
+});

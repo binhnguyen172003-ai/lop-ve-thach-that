@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { trangThaiBai, gomBai, theoEm, tinNhac, baoCaoChu, ngayVNCua } from "../assets/js/kiem-bai.js";
+import { trangThaiBai, gomBai, theoEm, tinNhac, baoCaoChu, ngayVNCua, baiMoiNop, baoCaoNgay } from "../assets/js/kiem-bai.js";
 const T = Date.UTC(2026, 11, 21, 3), hn = "2026-12-21";
 test("nộp chưa phải là đạt; chỉ duyệt mới đạt; nộp lại thì chờ duyệt", () => {
   const h = { han: "2026-12-20" };
@@ -20,4 +20,12 @@ test("tiến độ tách lớp/nhà, bạn vào sau không bị tính nợ bài 
   assert.match(tinNhac("Nguyễn An", x.no), /^An ơi.*1 bài:\n- Tĩnh vật: cần sửa rồi nộp lại/s);
   assert.match(baoCaoChu(d, hn), /1 bạn gửi 1 bài[\s\S]*Chậm bài: 2 bạn/);
   assert.ok(tinNhac("A", Array(40).fill({ h: { ten: "x".repeat(180), han: hn }, tt: "tre" })).length < 1000);
+});
+test("báo đúng bài vừa nộp, báo cáo theo ngày đếm theo bạn và theo bài", () => {
+  const hw = [{ id: "a", ten: "Khối hộp" }, { id: "b", ten: "Tĩnh vật" }], rs = [{ id: "x", ten: "An" }, { id: "y", ten: "Bình" }], N = 864e5;
+  const cu = { x: { baitap: { a: T - 5 } } }, moi = { x: { baitap: { a: T - 5, b: T } }, y: { baitap: { a: T - N } }, la: { baitap: { a: T } } };
+  assert.deepEqual(baiMoiNop(cu, moi, hw, rs, T + 1).map(d => d.ten + d.bai), ["AnTĩnh vật"]);   // bài cũ, bài quá 12 giờ, người ngoài lớp: không báo
+  const d = gomBai({ homework: hw, roster: rs, progress: { ...moi, y: { ...moi.y, veNgay: { [hn]: 1 } } }, feedback: {}, homNay: hn, giaoCho: () => true });
+  const b = baoCaoNgay(d, { y: { veNgay: { [hn]: 1 } } }, hn, 2);
+  assert.deepEqual(b, [{ ngay: hn, ban: 1, bai: 2, ve: 1, ten: ["An (2)"] }, { ngay: "2026-12-20", ban: 1, bai: 1, ve: 0, ten: ["Bình"] }]);
 });

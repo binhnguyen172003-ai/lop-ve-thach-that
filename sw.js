@@ -58,9 +58,13 @@ self.addEventListener("fetch", e => {
         if (res.ok) { const c = res.clone(); e.waitUntil(caches.open(TRANG).then(x => x.put("./", c)).catch(() => {})); }
         return res;
       })();
-      // Khi có mạng, dùng HTML mới ngay; chỉ trả bản lưu khi tải mạng thất bại.
-      // Không hiện giao diện cũ trong lúc chờ rồi buộc người dùng tải lại lần nữa.
-      return mang.catch(async () => (await caches.match("./")) || matMang());
+      // Khi có mạng, dùng HTML mới ngay để không hiện giao diện cũ rồi bắt tải lại.
+      // App cài trên màn hình chính (?app=1): mở thẳng bản đã lưu, không đứng ở logo chờ mạng. Bản lưu luôn cùng phiên bản với worker này.
+      if (url.searchParams.has("app")) { const luu = await caches.match("./").catch(() => null); if (luu) { e.waitUntil(mang.catch(() => {})); return luu; } }
+      // Mạng quá 1,2 giây chưa trả lời thì mở bản đã lưu, khỏi đứng ở logo; bản mới vẫn tải ngầm cho lần sau.
+      const cham = new Promise(ok => setTimeout(async () => { const luu = await caches.match("./").catch(() => null); if (luu) ok(luu); }, 1200));
+      e.waitUntil(mang.catch(() => {}));
+      return Promise.race([mang.catch(async () => (await caches.match("./")) || matMang()), cham]);
     })());
     return;
   }

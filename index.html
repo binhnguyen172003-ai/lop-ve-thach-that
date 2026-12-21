@@ -26,7 +26,7 @@
  "description":"Lớp vẽ luyện thi năng khiếu Khối H, Khối V tại Thạch Thất, Hà Nội.",
  "url":"https://binhnguyen172003-ai.github.io/lop-ve-thach-that/","logo":"https://binhnguyen172003-ai.github.io/lop-ve-thach-that/assets/img/icon-512.png","image":"https://binhnguyen172003-ai.github.io/lop-ve-thach-that/assets/img/bia-share.jpg",
  "telephone":"+84328193134","email":"lopvedreamerstt@gmail.com",
- "sameAs":["https://www.instagram.com/lop_ve_thach_that/","https://www.tiktok.com/@vekhongvui17","https://www.facebook.com/groups/2675650145948124","https://pin.it/YkmIUW1tr"],
+ "sameAs":["https://www.instagram.com/lop_ve_thach_that/","https://www.tiktok.com/@vekhongvui17","https://www.facebook.com/groups/2675650145948124","https://www.pinterest.com/LOVE_OF_B1/"],
  "areaServed":"Hà Nội",
  "location":[
   {"@type":"Place","name":"Cơ sở 1 · Bình Phú","hasMap":"https://maps.app.goo.gl/LVNWnV9cfMog7m438","address":{"@type":"PostalAddress","streetAddress":"Nủa, Bình Phú","addressLocality":"Thạch Thất","addressRegion":"Hà Nội","addressCountry":"VN"}},
@@ -35,14 +35,14 @@
 </script>
 <meta name="theme-color" content="#15171b">
 <script>try{var t=localStorage.getItem("lvkv-theme");if(["light","dark"].includes(t))document.documentElement.dataset.theme=t}catch(e){}</script>
-<link rel="manifest" href="manifest.webmanifest?v=20261014portrait">
+<link rel="manifest" href="manifest.webmanifest?v=20261221nen">
 <script defer src="assets/js/install.js?v=20261013vekhongvui"></script>
 <link rel="apple-touch-icon" href="assets/img/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Vẽ Không Vui">
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <!-- Học viên đã đăng nhập / đang mở trang học: tải sẵn thư viện ngay. Khách xem giới thiệu thì để sau. -->
-<script>try{var h=location.hash.slice(1),c=JSON.parse(localStorage.getItem("lvkv-phien")||"null");if(/^(tong-quan|khoa-hoc|ebook|giao-trinh|bai-tap|tai-khoan|duyet|diem-danh|lam-viec|thi-thu|van-hanh)$/.test(h)||(c&&c.mail)){if(h==="van-hanh"){var v=document.createElement("link");v.rel="modulepreload";v.href="assets/js/van-hanh.js?v=20261014audit1";document.head.appendChild(v)}["app","auth","firestore"].forEach(function(n){var l=document.createElement("link");l.rel="modulepreload";l.href="https://www.gstatic.com/firebasejs/10.12.2/firebase-"+n+".js";document.head.appendChild(l)})}}catch(e){}</script>
+<script>try{var h=location.hash.slice(1),c=JSON.parse(localStorage.getItem("lvkv-phien")||"null");if(!h&&c&&c.mail&&(matchMedia("(display-mode: standalone)").matches||navigator.standalone)){h=c.approved||c.isTeacher?"tong-quan":"tai-khoan";history.replaceState(null,"","#"+h)}if(/^(tong-quan|khoa-hoc|ebook|giao-trinh|bai-tap|theo-buoi|tai-khoan|duyet|diem-danh|lam-viec|thi-thu|van-hanh)$/.test(h)||(c&&c.mail)){if(h==="van-hanh"){var v=document.createElement("link");v.rel="modulepreload";v.href="assets/js/van-hanh.js?v=20261014audit1";document.head.appendChild(v)}["app","auth","firestore"].forEach(function(n){var l=document.createElement("link");l.rel="modulepreload";l.href="https://www.gstatic.com/firebasejs/10.12.2/firebase-"+n+".js";document.head.appendChild(l)})}}catch(e){}</script>
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -108,6 +108,7 @@
       <button type="button" class="dd-t" aria-expanded="false">Học tập <svg class="chev" viewBox="0 0 8 5" aria-hidden="true"><path d="M1 1l3 3 3-3"/></svg></button>
       <div class="dd-p">
         <a class="link" href="#goc-nghe-thuat" data-nav="goc-nghe-thuat"><b>Góc nghệ thuật</b><small>Kiến thức và cảm hứng miễn phí</small></a>
+        <a class="link" id="nav-pin" href="https://www.pinterest.com/LOVE_OF_B1/" target="_blank" rel="noopener"><b>Bài mẫu Pinterest</b><small>Bộ sưu tập theo chủ đề</small></a>
         <a class="link" href="#khoa-hoc" data-nav="khoa-hoc"><b>Khoá học</b><small>6 khoá từ cơ bản đến luyện đề</small></a>
         <a class="link" href="#lo-trinh" data-nav="home"><b>Lộ trình học</b><small>Tuần nào học gì, từng môn</small></a>
         <a class="link" href="#lich-hoc" data-nav="home"><b>Lịch học</b><small>Bình Phú · Kim Quan</small></a>
@@ -171,9 +172,8 @@
     <a href="#tong-quan" data-acc="tong-quan" data-can="learn"><i aria-hidden="true">🏠</i>Tổng quan</a>
     <a href="#tai-khoan" data-acc="tai-khoan"><i aria-hidden="true">👤</i>Tài khoản</a>
     <a href="#bai-tap" data-acc="bai-tap" data-can="learn"><i aria-hidden="true">📝</i>Bài tập</a>
-    <a href="#giao-trinh" data-acc="giao-trinh" data-can="learn"><i aria-hidden="true">📚</i>Giáo trình</a>
-    <a href="#khoa-hoc" data-acc="khoa-hoc"><i aria-hidden="true">🎨</i>Khóa học</a>
-    <a href="#ebook" data-acc="ebook"><i aria-hidden="true">📖</i>eBook</a>
+    <a href="#giao-trinh" data-acc="giao-trinh" data-gom="theo-buoi" data-can="learn"><i aria-hidden="true">📚</i>Giáo trình</a>
+    <a href="#khoa-hoc" data-acc="khoa-hoc" data-gom="ebook"><i aria-hidden="true">🎨</i>Khóa học, eBook</a>
     <a href="#goc-nghe-thuat" data-acc="goc-nghe-thuat"><i aria-hidden="true">🖼️</i>Góc nghệ thuật</a>
     <a href="#thi-thu" data-acc="thi-thu" data-can="learn"><i aria-hidden="true">⏱️</i>Thi thử</a>
     <a href="#van-hanh" data-acc="van-hanh" data-can="learn"><i aria-hidden="true">🛠️</i>Vận hành</a>
@@ -214,7 +214,10 @@
     </div>
   </header>
 
-  <section id="noi-bat" aria-labelledby="h-nb" class="nb">
+  <div class="tt-lop" id="tt-lop" role="navigation" aria-label="Thông tin lớp"></div>
+  <div class="tabs gom" id="tc-phan" role="group" aria-label="Xem phần nào của trang"></div>
+
+  <section id="noi-bat" data-phan="lop" aria-labelledby="h-nb" class="nb">
     <div class="sec-head">
       <div><p class="eyebrow">Phòng tranh</p><h2 id="h-nb">Bài vẽ nổi bật</h2></div>
       <div class="tabs nb-tabs" id="nb-tabs" role="tablist">
@@ -226,7 +229,7 @@
     <div class="gv-ring nb-ring" id="nb-ring" aria-roledescription="vòng xoay" aria-label="Bài vẽ nổi bật"></div>
   </section>
 
-  <section id="ban-tin" aria-labelledby="h-tin">
+  <section id="ban-tin" data-phan="lop" aria-labelledby="h-tin">
     <div class="sec-head">
       <div><p class="eyebrow">Góc học tập</p><h2 id="h-tin">Bản tin nổi bật</h2></div>
       <p class="muted">Hoạ cụ cần chuẩn bị, lý thuyết ngoài giờ, kinh nghiệm thi và tin mới của lớp.</p>
@@ -234,9 +237,10 @@
     <div class="tn-bar"><div class="filters" id="tn-loc" role="group" aria-label="Chuyên mục"></div>
       <button type="button" class="btn primary small" id="tn-them" data-dang-tin hidden><span aria-hidden="true">+</span> Đăng bản tin</button></div>
     <div class="tb-noi" id="tn-grid"></div>
+    <details class="fb-trang" id="fb-trang" hidden></details>
   </section>
 
-  <section id="top-rank" aria-labelledby="h-tr">
+  <section id="top-rank" data-phan="bai" class="phan-an" aria-labelledby="h-tr">
     <div class="sec-head">
       <div><p class="eyebrow">Bảng xếp hạng</p><h2 id="h-tr">Top rank lớp Thạch Thất</h2></div>
       <p class="muted keep">Bấm vào từng bạn để xem hạng và cách leo rank.</p>
@@ -246,7 +250,7 @@
 
   </div>
 
-  <section aria-labelledby="h-ve-lop" class="ve-lop">
+  <section data-phan="lop" aria-labelledby="h-ve-lop" class="ve-lop">
     <span class="deco deco-l" aria-hidden="true" style="-webkit-mask-image:url(assets/img/hinh-hoa-nguoi.png);mask-image:url(assets/img/hinh-hoa-nguoi.png)"></span>
     <span class="deco deco-r" aria-hidden="true" style="-webkit-mask-image:url(assets/img/hinh-hoa-tuong.png);mask-image:url(assets/img/hinh-hoa-tuong.png)"></span>
     <div class="sec-head">
@@ -268,7 +272,7 @@
 
 
 
-  <section id="lo-trinh" aria-labelledby="h-lt">
+  <section id="lo-trinh" data-phan="thi" class="phan-an" aria-labelledby="h-lt">
     <div class="sec-head">
       <div><p class="eyebrow">Học tập</p><h2 id="h-lt">Lộ trình học</h2></div>
       <p class="muted">Chọn môn để xem học tuần nào, học gì. Mỗi tuần có bài trên lớp và bài về nhà, đi từ cơ bản đến luyện đề thi.</p>
@@ -280,7 +284,7 @@
     </details>
   </section>
 
-  <section id="bang-vang" aria-labelledby="h-bv">
+  <section id="bang-vang" data-phan="bai" class="phan-an" aria-labelledby="h-bv">
     <div class="sec-head">
       <div><p class="eyebrow">Thành tích</p><h2 id="h-bv">Bảng vàng thi năng khiếu</h2></div>
       <p class="muted">Học viên lớp Thạch Thất đạt điểm năng khiếu cao trong các kỳ thi đại học. Điểm theo thang 10, xếp từ cao xuống thấp.</p>
@@ -289,7 +293,7 @@
     <div id="bv-body"></div>
   </section>
 
-  <section id="giao-vien" aria-labelledby="h-gv">
+  <section id="giao-vien" data-phan="lop" aria-labelledby="h-gv">
     <div class="sec-head">
       <div><p class="eyebrow">Đội ngũ</p><h2 id="h-gv">Giáo viên của lớp</h2></div>
       <p class="muted">Anh Bình quản lý cùng các anh chị giáo viên, trợ giảng — sinh viên Kiến trúc, Mỹ thuật Công nghiệp, Xây dựng, Sư phạm Nghệ thuật. Bấm vào thẻ giữa để xem bài vẽ.</p>
@@ -374,7 +378,7 @@
   </div></div>
   </section>
 
-  <section id="bai-ve" aria-labelledby="h-baive">
+  <section id="bai-ve" data-phan="bai" class="phan-an" aria-labelledby="h-baive">
     <div class="sec-head">
       <div><p class="eyebrow">Tác phẩm</p><h2 id="h-baive">Bài vẽ học viên</h2></div>
       <p class="muted">Bài làm trên lớp của học viên, chia theo từng phần học. Bấm vào ảnh để xem lớn.</p>
@@ -382,6 +386,7 @@
     <div class="filters" id="gal-filters" role="group" aria-label="Lọc theo phần học"></div>
     <div class="gallery" id="gallery" tabindex="0" aria-label="Bài vẽ, cuộn dọc để xem thêm"></div>
     <div class="gallery-pager"><button type="button" id="gallery-prev" aria-label="Cuộn lên">↑</button><span>Cuộn dọc để xem thêm</span><button type="button" id="gallery-next" aria-label="Cuộn xuống">↓</button></div>
+    <div class="pin-moi" id="pin-moi" hidden></div>
     <div class="mxh" id="mxh" aria-roledescription="băng chuyền" aria-label="Kênh mạng xã hội của lớp">
       <div class="mxh-track" id="mxh-track"></div>
       <div class="mxh-ctl"><button type="button" class="mxh-nav" id="mxh-prev" aria-label="Kênh trước">‹</button><div class="mxh-dots" id="mxh-dots"></div><button type="button" class="mxh-nav" id="mxh-next" aria-label="Kênh sau">›</button></div>
@@ -393,7 +398,7 @@
     </div>
   </section>
 
-  <section aria-labelledby="h-qloi">
+  <section data-phan="lop" aria-labelledby="h-qloi">
     <div class="sec-head">
       <div><p class="eyebrow">Học viên được gì</p><h2 id="h-qloi">Quyền lợi khi học</h2></div>
     </div>
@@ -411,7 +416,7 @@
     </div>
   </section>
 
-  <section id="lich-thi" aria-labelledby="h-thi">
+  <section id="lich-thi" data-phan="thi" class="phan-an" aria-labelledby="h-thi">
     <div class="sec-head">
       <div><p class="eyebrow">Mùa thi 2027</p><h2 id="h-thi">Lịch thi năng khiếu dự kiến</h2></div>
       <p class="muted">Lịch do lớp tổng hợp; mỗi kỳ ghi rõ Dự kiến hay Chính thức.<span id="thi-cap-nhat"></span></p>
@@ -421,7 +426,7 @@
     <div class="months" id="months"></div>
   </section>
 
-  <section id="lich-hoc" aria-labelledby="h-lich">
+  <section id="lich-hoc" data-phan="thi" class="phan-an" aria-labelledby="h-lich">
     <div class="sec-head">
       <div><p class="eyebrow">Thời gian biểu</p><h2 id="h-lich">Lịch học tại hai cơ sở</h2></div>
       <p class="muted keep"><span id="ca-hoc-text"></span> Lịch có thể thay đổi theo từng khoá, anh chị sẽ báo khi xếp lớp.</p>
@@ -432,7 +437,7 @@
     <div class="sched-days" id="sched-days"></div>
   </section>
 
-  <section id="khoi" aria-labelledby="h-khoi">
+  <section id="khoi" data-phan="thi" class="phan-an" aria-labelledby="h-khoi">
     <div class="sec-head">
       <div><p class="eyebrow">Dành cho phụ huynh</p><h2 id="h-khoi">Khối H và Khối V khác nhau thế nào?</h2></div>
     </div>
@@ -443,7 +448,8 @@
         <details class="khoi-dl" open><summary>Xem môn thi &amp; ngành học</summary><dl>
           <dt>H00</dt><dd>Ngữ văn + Hình hoạ mỹ thuật + Bố cục trang trí màu</dd>
           <dt>H02</dt><dd>Toán + Hình hoạ mỹ thuật + Bố cục trang trí màu (ví dụ tại ĐH Kiến trúc Hà Nội)</dd>
-          <dt>Cách tính</dt><dd>Ví dụ H00: điểm Văn + điểm Hình hoạ + điểm Bố cục màu, sau đó áp dụng hệ số, quy đổi và điểm ưu tiên theo đề án của trường nếu có.</dd>
+          <dt>Cách tính</dt><dd>Cộng 3 môn, mỗi trường một cách. Xem bảng ngay bên dưới.</dd>
+          <dt>H07</dt><dd>Toán + Hình hoạ + Bố cục màu (ĐH Mỹ thuật Công nghiệp)</dd>
           <dt>Ngành học</dt><dd>Thiết kế đồ hoạ, thời trang và các ngành mỹ thuật ứng dụng; ngành cụ thể tuỳ trường.</dd>
         </dl></details>
       </div>
@@ -454,12 +460,34 @@
           <dt>V00</dt><dd>Toán + Vật lý + Vẽ mỹ thuật</dd>
           <dt>V01</dt><dd>Toán + Ngữ văn + Vẽ mỹ thuật</dd>
           <dt>V02</dt><dd>Toán + Tiếng Anh + Vẽ mỹ thuật (ví dụ tại ĐH Kiến trúc Hà Nội)</dd>
-          <dt>Cách tính</dt><dd>Ví dụ ĐH Kiến trúc Hà Nội: điểm Vẽ mỹ thuật = điểm bài Vẽ 1 + điểm bài Vẽ 2 (mỗi bài tối đa 5 điểm). Khi xét V00/V01/V02: Toán × 1,4 + môn văn hoá còn lại × 0,6 + Vẽ mỹ thuật × 2; điểm ưu tiên và quy đổi theo đề án tuyển sinh.</dd>
+          <dt>Cách tính</dt><dd>Môn vẽ hoặc môn Toán được nhân hệ số, mỗi trường một khác. Xem bảng ngay bên dưới.</dd>
           <dt>Ngành học</dt><dd>Kiến trúc, quy hoạch và một số ngành thiết kế nội thất; không phải mọi ngành xây dựng đều xét khối V.</dd>
         </dl></details>
       </div>
     </div>
-    <p class="khoi-note">Tổ hợp, hệ số và cách tính điểm có thể khác nhau theo trường, ngành và năm tuyển sinh. Ví dụ trên dựa theo thông tin ĐH Kiến trúc Hà Nội năm 2026; khi chọn nguyện vọng cần xem đề án tuyển sinh của đúng trường và ngành. Lớp hướng dẫn học sinh chọn khối phù hợp và giữ vững môn văn hoá.</p>
+    <div class="tinh-diem">
+      <h3>Các trường tính điểm thế nào?</h3>
+      <p class="muted">Công thức dưới đây là của mùa tuyển sinh 2026. Các trường chưa công bố công thức chính thức cho 2027; dòng "Năm 2027" là những thay đổi trường đã báo trước. Tất cả còn cộng thêm điểm ưu tiên nếu có.</p>
+      <article><h4>ĐH Kiến trúc Hà Nội <span>khối V: V00, V01, V02</span></h4>
+        <p class="ct">Toán × 1,4 + môn văn hoá còn lại × 0,6 + Vẽ mỹ thuật × 2</p>
+        <p>Vẽ mỹ thuật là tổng hai bài thi vẽ, mỗi bài chấm thang 5. Tổng điểm tính trên thang 40.</p>
+        <p class="vd">Ví dụ: Toán 8, Lý 7, vẽ 3,5 + 3,5 = 7 thì được 11,2 + 4,2 + 14 = <b>29,4</b>.</p>
+        <p><b>Năm 2027:</b> ngành Thiết kế nội thất dự kiến chuyển sang xét khối V.</p></article>
+      <article><h4>ĐH Kiến trúc Hà Nội <span>khối H: H00, H02</span></h4>
+        <p class="ct">Văn hoặc Toán + Hình hoạ + Bố cục màu</p>
+        <p>Mỗi môn vẽ chấm thang 10, không nhân hệ số.</p>
+        <p class="vd">Ví dụ: Văn 7, Hình hoạ 7,5, Bố cục màu 8 thì được <b>22,5</b>.</p>
+        <p><b>Năm 2027:</b> bài Hình hoạ làm trong 210 phút.</p></article>
+      <article><h4>ĐH Mỹ thuật Công nghiệp <span>khối H: H00, H07</span></h4>
+        <p class="ct">Văn hoặc Toán + Bố cục màu + Hình hoạ</p>
+        <p>Thang 30, không nhân hệ số. Năm 2026 điểm Văn hoặc Toán lấy từ học bạ lớp 10, 11, 12.</p>
+        <p><b>Năm 2027:</b> dự kiến lấy điểm Văn hoặc Toán của <b>kỳ thi tốt nghiệp</b>, không dùng học bạ như năm trước. Ngành Thiết kế nội thất chỉ xét H07. <a href="https://mtud.edu.vn/thong-bao-ve-du-kien-thay-doi-trong-tuyen-sinh-dai-hoc-2027/" target="_blank" rel="noopener">Thông báo của trường</a></p></article>
+      <article><h4>ĐH Xây dựng Hà Nội <span>khối V: V00, V01, V02, V06, V10</span></h4>
+        <p class="ct">(Toán × 2 + môn thứ hai + Hình hoạ + Sáng tác) ÷ 5 × 3</p>
+        <p>Toán nặng nhất, môn vẽ gồm hai bài Hình hoạ và Sáng tác. Tổng quy về thang 30.</p>
+        <p><b>Năm 2027:</b> thi vẽ hai đợt, được lấy đợt điểm cao hơn. <a href="https://tuyensinh.huce.edu.vn/huong-dan-thi-mon-nang-khieu-ky-tuyen-sinh-dai-hoc-nam-2027-6" target="_blank" rel="noopener">Hướng dẫn của trường</a></p></article>
+      <p class="khoi-note">Cập nhật 21/12/2026. Trước khi đăng ký nguyện vọng, em và bố mẹ xem lại đề án tuyển sinh 2027 của đúng trường, đúng ngành.</p>
+    </div>
   </section>
 
   <section id="dang-ky" aria-labelledby="h-dk">
@@ -501,6 +529,7 @@
             <a class="btn" id="dk-zalo" href="#" target="_blank" rel="noopener">Nhắn Zalo</a>
             <button class="btn" id="dk-copy" type="button">Sao chép tin nhắn</button>
           </div>
+          <p class="dk-tao" id="dk-tao" hidden>Muốn vào lớp học trên web luôn? <a href="#tai-khoan">Tạo tài khoản</a>, web đã điền sẵn những gì em vừa gửi.</p>
           <span class="status" id="dk-status"></span>
           <div class="out" id="dk-text"></div>
         </div>
@@ -514,6 +543,7 @@
 
 <!-- ============ GIÁO TRÌNH ============ -->
 <main class="wrap" id="v-giao-trinh" hidden>
+  <div class="tabs gom" role="navigation" aria-label="Chuyển phần"><a class="tab" href="#giao-trinh" aria-current="page">Giáo trình</a><a class="tab" href="#theo-buoi">Bài theo buổi</a></div>
   <div class="page-head">
     <p class="eyebrow">Dành cho học viên đã được duyệt</p>
     <h1>Giáo trình</h1>
@@ -558,6 +588,7 @@
 
 <!-- ============ KHÓA HỌC ============ -->
 <main class="wrap" id="v-khoa-hoc" hidden>
+  <div class="tabs gom" role="navigation" aria-label="Chuyển phần"><a class="tab" href="#khoa-hoc" aria-current="page">Khóa học</a><a class="tab" href="#ebook">eBook</a></div>
   <div class="page-head"><p class="eyebrow">Không gian học tập / Khóa học</p><h1>Khóa nâng cao</h1><p class="muted">Chọn khóa để xem từng bài, kiến thức và tài liệu tham khảo.</p></div>
   <div class="lock" data-lock></div>
   <div id="khoa-body" hidden>
@@ -577,9 +608,18 @@
 
 <!-- ============ EBOOK ============ -->
 <main class="wrap" id="v-ebook" hidden>
+  <div class="tabs gom" role="navigation" aria-label="Chuyển phần"><a class="tab" href="#khoa-hoc">Khóa học</a><a class="tab" href="#ebook" aria-current="page">eBook</a></div>
   <div class="page-head"><p class="eyebrow">Không gian học tập / eBook</p><h1>eBook</h1><p class="muted">Chọn sách hoặc tài liệu để đọc theo từng chương và lưu tiến độ.</p></div>
   <div class="lock" data-lock></div>
   <div id="ebook-body" hidden><div id="ebook-list" class="resource-workspace"></div></div>
+</main>
+
+<!-- ============ BÀI TẬP THEO BUỔI ============ -->
+<main class="wrap" id="v-theo-buoi" hidden>
+  <div class="tabs gom" role="navigation" aria-label="Chuyển phần"><a class="tab" href="#giao-trinh">Giáo trình</a><a class="tab" href="#theo-buoi" aria-current="page">Bài theo buổi</a></div>
+  <div class="page-head"><p class="eyebrow">Không gian học tập / Bài theo buổi</p><h1>Bài tập theo buổi</h1><p class="muted">Mỗi buổi có bài trên lớp và bài về nhà. Đánh dấu để lần sau mở lại đúng chỗ đang học.</p></div>
+  <div class="lock" data-lock></div>
+  <div id="tbuoi-body" hidden></div>
 </main>
 
 <!-- ============ BÀI TẬP ============ -->

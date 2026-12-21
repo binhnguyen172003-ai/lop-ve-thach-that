@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 const source = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
-function worker(fetch, preloadResponse) {
+function worker(fetch, preloadResponse, duong = '') {
   const handlers = {}, stored = new Map([['./', new Response('old page')], ['./offline.html', new Response('offline')]]);
   vm.runInNewContext(source, {
     URL, setTimeout, fetch,
@@ -12,13 +12,21 @@ function worker(fetch, preloadResponse) {
   });
   return async () => {
     let response; const pending = [];
-    handlers.fetch({ request: { method: 'GET', mode: 'navigate', url: 'https://example.com/' }, preloadResponse, respondWith: p => response = p, waitUntil: p => pending.push(p) });
+    handlers.fetch({ request: { method: 'GET', mode: 'navigate', url: 'https://example.com/' + duong }, preloadResponse, respondWith: p => response = p, waitUntil: p => pending.push(p) });
     const result = await response; await Promise.all(pending); return { text: await result.text(), saved: await stored.get('./').text() };
   };
 }
 test('mạng chậm hơn 0,8 giây vẫn trả trang mới, không nháy bản cũ', async () => {
   const run = worker(async () => { await new Promise(r => setTimeout(r, 1000)); return new Response('new page'); });
   assert.deepEqual(await run(), { text: 'new page', saved: 'new page' });
+});
+test('mạng quá 1,2 giây thì mở bản đã lưu, bản mới vẫn được lưu cho lần sau', async () => {
+  const run = worker(async () => { await new Promise(r => setTimeout(r, 1800)); return new Response('new page'); });
+  assert.deepEqual(await run(), { text: 'old page', saved: 'new page' });
+});
+test('app trên màn hình chính mở ngay bản đã lưu, không chờ mạng', async () => {
+  const run = worker(async () => { await new Promise(r => setTimeout(r, 300)); return new Response('new page'); }, undefined, '?app=1');
+  assert.deepEqual(await run(), { text: 'old page', saved: 'new page' });
 });
 test('mất mạng vẫn mở trang đã lưu', async () => {
   const run = worker(async () => { throw new Error('offline'); });

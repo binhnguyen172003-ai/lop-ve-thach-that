@@ -15,6 +15,7 @@ Cài đặt lần đầu: xem [`HUONG-DAN.md`](HUONG-DAN.md).
 | Thời gian biểu, ca học, thêm cơ sở mới | `data/noi-dung.js` → mục 3 | |
 | Ảnh bài vẽ trên trang chủ | ảnh vào `assets/img/bai-ve/`, khai báo ở `data/noi-dung.js` → mục 4 | Để trống thì mục ảnh tự ẩn |
 | Chữ giới thiệu, khoá học, quyền lợi, câu hỏi phụ huynh | `index.html` | Tìm đúng câu chữ cũ rồi thay |
+| Bài tập theo buổi: phần mở đầu, thêm/bớt/đổi thứ tự buổi | `data/bai-tap-buoi.js` | Số buổi tự đánh lại; không đổi `id` buổi đã có |
 | Màu sắc, cỡ chữ, khoảng cách | `assets/css/style.css` | Màu ở đầu file (`:root`) |
 | Giáo trình, bài tập, duyệt học viên | **Làm ngay trên web** khi đăng nhập Gmail giáo viên | Không sửa file |
 | Kết nối Firebase | `config/firebase-config.js` | Chỉ một lần khi cài đặt |
@@ -73,3 +74,12 @@ Sửa sai? Vào tab **Commits**, mở lần sửa trước đó để xem lại 
 
 - Kho để chế độ **Public** thì GitHub Pages mới miễn phí. Không đưa danh sách học viên, học phí cá nhân hay file nội bộ vào kho này: những dữ liệu đó nằm trong Firebase, chỉ giáo viên đọc được.
 - `firestore.rules` trên GitHub chỉ là bản lưu. Luật có hiệu lực là bản đã dán trong Firebase Console.
+
+## Cập nhật 12/2026
+
+- **Nhắc học** (`assets/js/nhac-hoc.js`): học viên chọn buổi đi học ở Tổng quan; web nhắc trước giờ học, hỏi đã đến lớp chưa, 20h hỏi đã vẽ chưa. Lưu trong `tiendo`: `lichEm`, `hoiDi`, `veNgay`. Web chỉ nhắc khi đang mở; muốn máy tự báo thì học viên bấm thêm vào lịch điện thoại.
+- **Báo cáo bài nộp**: Bài tập → Kiểm tra bài → Theo ngày. Mail tổng kết 22h: dán lại `docs/nop-bai-drive/Code.gs` và `appsscript.json`, triển khai phiên bản mới, rồi chạy `batBaoCaoNgay` một lần.
+- **Dán link thay ảnh** (`assets/js/lien-ket.js`): link ghim Pinterest lấy được ảnh; Facebook chỉ nhúng bài công khai của trang hoặc trang cá nhân.
+- **Fanpage**: điền `fanpage` trong `data/noi-dung.js` để bài mới trên trang tự hiện ở Bản tin.
+- **Cách tính điểm các trường**: khối `.tinh-diem` trong `index.html`, sửa tay khi trường công bố đề án mới.
+- **Trang chủ** chia 3 phần bằng `data-phan`; trên điện thoại mỗi mục gập lại (`gapMuc` trong `app.js`).

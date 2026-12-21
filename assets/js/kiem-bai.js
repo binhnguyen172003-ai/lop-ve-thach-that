@@ -54,6 +54,22 @@ export function baoCaoChu(dong, homNay) {
     `Đủ bài: ${em.filter(e => e.t.du).length}/${em.length} bạn`,
     `Chậm bài: ${cham.length} bạn`, ...cham.map(e => `- ${e.r.ten}: ${e.t.no.length} bài (${e.t.no.map(d => d.h.ten).join("; ")})`)].join("\n");
 }
+// Bài vừa nộp: so tiến độ trước và sau, bỏ qua bài cũ hơn 12 giờ.
+export function baiMoiNop(cu, moi, homework, roster, luc) {
+  const ten = new Map(roster.map(r => [r.id, r.ten || r.id])), bai = new Map(homework.map(h => [h.id, h.ten])), ds = [];
+  Object.entries(moi).forEach(([id, p]) => Object.entries(p?.baitap || {}).forEach(([hid, v]) => {
+    const n = lucNop(v); if (ten.has(id) && bai.has(hid) && n > lucNop(cu[id]?.baitap?.[hid]) && luc - n < 12 * 36e5) ds.push({ id, hid, ten: ten.get(id), bai: bai.get(hid), luc: n }); }));
+  return ds.sort((a, b) => b.luc - a.luc);
+}
+// Mỗi ngày: ai nộp, mấy bài, mấy bạn báo có vẽ ở nhà. Nộp lại thì bài tính vào ngày nộp gần nhất.
+export function baoCaoNgay(dong, progress, homNay, soNgay = 7) {
+  const em = [...new Set(dong.map(d => d.r.id))];
+  return Array.from({ length: soNgay }, (_, i) => {
+    const ngay = new Date(Date.parse(homNay + "T00:00:00Z") - i * 864e5).toISOString().slice(0, 10), bai = dong.filter(d => ngayVNCua(d.nop) === ngay), theo = new Map();
+    bai.forEach(d => theo.set(d.r.ten || d.r.id, (theo.get(d.r.ten || d.r.id) || 0) + 1));
+    return { ngay, ban: new Set(bai.map(d => d.r.id)).size, bai: bai.length, ve: em.filter(id => progress[id]?.veNgay?.[ngay]).length, ten: [...theo].map(([t, n]) => n > 1 ? `${t} (${n})` : t) };
+  });
+}
 export function theoEm(dong) {
   const m = new Map(); dong.forEach(d => { if (!m.has(d.r.id)) m.set(d.r.id, { r: d.r, dong: [] }); m.get(d.r.id).dong.push(d); });
   return [...m.values()].map(e => ({ ...e, t: tienDoEm(e.dong) })).sort((a, b) => b.t.no.length - a.t.no.length || b.t.thieu.length - a.t.thieu.length || String(a.r.ten).localeCompare(String(b.r.ten), "vi"));
@@ -100,6 +116,7 @@ export function taoKiemBai(c) {   // c: { esc, lay, linkAnh, luuDuyet, guiTin, t
       <div class="kb-ten">${g.map(d => d.loai === "lop" ? `<button type="button" class="btn small" data-kb-dat="${esc(khoa(d))}" title="Đã xem bài tại lớp, duyệt Đạt" ${dang.has(khoa(d)) ? "disabled" : ""}>${esc(d.r.ten)} · ✓ Đạt</button>` : `<span class="chip line">${esc(d.r.ten)}</span>`).join("")}</div></article>`).join("") || trong("Các bạn đã nộp đủ bài được giao.");
   }
   const bangEm = em => em.length ? `<div class="bt-tong-bang"><table class="kb-bang"><thead><tr><th>Học viên</th><th>Trên lớp</th><th>Về nhà</th><th>Chờ duyệt</th><th>Chậm</th><th>Kết quả</th></tr></thead><tbody>${em.map(e => `<tr><td><b>${esc(e.r.ten || e.r.id)}</b><small>${esc(e.r.coso || "")}</small></td><td class="num" data-label="Trên lớp">${e.t.lop.dat}/${e.t.lop.tong}</td><td class="num" data-label="Về nhà">${e.t.nha.dat}/${e.t.nha.tong}</td><td class="num" data-label="Chờ duyệt">${e.t.cho}</td><td class="num" data-label="Chậm">${e.t.no.length}</td><td>${e.t.du ? '<span class="chip ok">Đủ bài</span>' : '<span class="chip warn">Chưa đủ</span>'}</td></tr>`).join("")}</tbody></table></div>` : trong("Chưa có bài nào được giao.");
+  const bangNgay = (ds, tong) => `<div class="bt-tong-bang"><table class="kb-bang kb-ngay"><thead><tr><th>Ngày</th><th>Bạn nộp</th><th>Số bài</th><th>Báo có vẽ</th><th>Ai nộp</th></tr></thead><tbody>${ds.map((d, i) => `<tr><td><b>${i ? ngayNgan(d.ngay) : "Hôm nay"}</b></td><td class="num" data-label="Bạn nộp">${d.ban}/${tong}</td><td class="num" data-label="Số bài">${d.bai}</td><td class="num" data-label="Báo có vẽ">${d.ve}</td><td>${d.ten.length ? esc(d.ten.join(", ")) : '<span class="muted">Chưa có ai nộp</span>'}</td></tr>`).join("")}</tbody></table></div>`;
   function du() {
     const l = c.lay(), all = gomBai(l);
     return { ...l, dong: all.filter(d => (!coSo || String(d.r.coso || "").includes(coSo)) && (!loai || d.loai === loai)) };
@@ -108,17 +125,17 @@ export function taoKiemBai(c) {   // c: { esc, lay, linkAnh, luuDuyet, guiTin, t
     if (el) hop = el; if (!hop) return;
     const ae = document.activeElement; if (ae && hop.contains(ae) && ae.matches("input,textarea")) { choVe = true; return; }
     choVe = false;
-    const { dong, homNay, homework, roster } = du();
+    const { dong, homNay, homework, roster, progress } = du();
     if (!homework.length || !roster.length) { hop.innerHTML = ""; return; }
     const hn = dong.filter(d => ngayVNCua(d.nop) === homNay).sort((a, b) => b.nop - a.nop), cho = dong.filter(d => d.tt === "cho").sort((a, b) => a.nop - b.nop);
     const em = theoEm(dong), cham = em.filter(e => e.t.no.length), thieu = dong.filter(d => d.tt === "chua" || d.tt === "tre");
-    const tabs = [["cho", "Chờ duyệt", cho.length], ["homnay", "Gửi hôm nay", hn.length], ["cham", "Cần nhắc", cham.length], ["chua", "Chưa nộp", thieu.length], ["tiendo", "Tiến độ", em.length]];
+    const tabs = [["cho", "Chờ duyệt", cho.length], ["homnay", "Gửi hôm nay", hn.length], ["cham", "Cần nhắc", cham.length], ["chua", "Chưa nộp", thieu.length], ["ngay", "Theo ngày", ""], ["tiendo", "Tiến độ", em.length]];
     hop.innerHTML = `<section class="kb"><div class="kb-dau"><h2>Kiểm tra bài</h2><button type="button" class="btn small" data-kb-bc>Chép báo cáo</button></div>
       <p class="kb-tom">Hôm nay <b>${new Set(hn.map(d => d.r.id)).size} bạn</b> gửi <b>${hn.length} bài</b>. Có <b>${cho.length} bài</b> chờ duyệt, <b>${cham.length} bạn</b> chậm bài, <b>${em.filter(e => e.t.du).length}/${em.length} bạn</b> đủ bài.</p>
       <div class="kb-loc"><div class="tabs" role="group" aria-label="Xem theo">${tabs.map(([k, t, n]) => `<button type="button" class="tab" data-kb-tab="${k}" aria-selected="${tab === k}" aria-pressed="${tab === k}">${t} <span>${n}</span></button>`).join("")}</div>
         <select data-kb-cs aria-label="Cơ sở">${[["", "Cả 2 cơ sở"], ["Bình Phú", "Bình Phú"], ["Kim Quan", "Kim Quan"]].map(([v, t]) => `<option value="${v}"${v === coSo ? " selected" : ""}>${t}</option>`).join("")}</select>
         <select data-kb-loai aria-label="Loại bài">${[["", "Mọi loại bài"], ...Object.entries(LOAI_BAI)].map(([v, t]) => `<option value="${v}"${v === loai ? " selected" : ""}>${t}</option>`).join("")}</select></div>
-      <div class="kb-ds">${tab === "cho" ? cho.map(dongBai).join("") || trong("Không còn bài nào chờ duyệt.") : tab === "homnay" ? hn.map(dongBai).join("") || trong("Hôm nay chưa có bạn nào gửi bài.") : tab === "cham" ? cham.map(dongCham).join("") || trong("Không có bạn nào chậm bài.") : tab === "chua" ? chuaNop(dong) : bangEm(em)}</div></section>`;
+      <div class="kb-ds">${tab === "cho" ? cho.map(dongBai).join("") || trong("Không còn bài nào chờ duyệt.") : tab === "homnay" ? hn.map(dongBai).join("") || trong("Hôm nay chưa có bạn nào gửi bài.") : tab === "cham" ? cham.map(dongCham).join("") || trong("Không có bạn nào chậm bài.") : tab === "chua" ? chuaNop(dong) : tab === "ngay" ? bangNgay(baoCaoNgay(dong, progress, homNay), em.length) : bangEm(em)}</div></section>`;
     gan();
   }
   async function duyet(k, dat) {

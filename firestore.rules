@@ -167,12 +167,14 @@ service cloud.firestore {
     match /tiendo/{mail} {
       allow read: if isStaff() || isMe(mail);
       allow write: if isStudent() && isMe(mail);
+      allow delete: if isAdmin();   // xoá tài khoản học viên đã nghỉ
     }
 
     // Ảnh bài học viên tải lên: học viên ghi và xem của mình; giáo viên, quản lý xem tất cả.
     match /anhbaitap/{mail} {
       allow read: if isStaff() || isMe(mail);
       allow write: if isStudent() && isMe(mail);
+      allow delete: if isAdmin();   // xoá tài khoản học viên đã nghỉ
     }
 
     // Điểm và nhận xét bài tập: giáo viên và quản lý ghi; học viên xem của mình.

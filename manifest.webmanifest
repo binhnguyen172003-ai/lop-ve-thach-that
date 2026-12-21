@@ -4,11 +4,11 @@
   "short_name": "Vẽ Không Vui",
   "description": "Luyện thi vẽ Khối H, V tại Thạch Thất: giáo trình, bài tập, lịch thi.",
   "lang": "vi",
-  "start_url": "./",
+  "start_url": "./?app=1",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#15171b",
+  "background_color": "#000000",
   "theme_color": "#15171b",
   "categories": [
     "education"
@@ -30,7 +30,7 @@
   "shortcuts": [
     {
       "name": "Giáo trình",
-      "url": "./#giao-trinh",
+      "url": "./?app=1#giao-trinh",
       "icons": [
         {
           "src": "assets/img/icon-192.png",
@@ -41,7 +41,7 @@
     },
     {
       "name": "Bài tập",
-      "url": "./#bai-tap",
+      "url": "./?app=1#bai-tap",
       "icons": [
         {
           "src": "assets/img/icon-192.png",
@@ -52,7 +52,7 @@
     },
     {
       "name": "Trao đổi",
-      "url": "./#lam-viec",
+      "url": "./?app=1#lam-viec",
       "icons": [
         {
           "src": "assets/img/icon-192.png",
@@ -63,7 +63,7 @@
     },
     {
       "name": "Tài khoản",
-      "url": "./#tai-khoan",
+      "url": "./?app=1#tai-khoan",
       "icons": [
         {
           "src": "assets/img/icon-192.png",

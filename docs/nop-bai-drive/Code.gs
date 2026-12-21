@@ -29,7 +29,9 @@ function doPost(e) {
     } finally { khoa.releaseLock(); }
     if (daCo + tep.length > TOI_DA_MOI_BAI) return loi("Bài này đã đủ " + TOI_DA_MOI_BAI + " ảnh. Nhắn anh chị nếu cần gửi thêm.");
     const luc = Utilities.formatDate(new Date(), "Asia/Ho_Chi_Minh", "yyyy-MM-dd HH'h'mm");
-    tep.forEach((b, i) => Drive.Files.create({ name: luc + " - " + (i + 1) + ".jpg", parents: [thuMuc] }, Utilities.newBlob(b, "image/jpeg"), { fields: "id" }));
+    const nhan = [hv.ten || mail, bai.ten || "Bài tập"].map(t => String(t).replace(/[\\/:*?"<>|]+/g, " ").trim().slice(0, 60)).join(" - ");   // tải ảnh về vẫn biết của ai, bài nào
+    tep.forEach((b, i) => Drive.Files.create({ name: nhan + " - " + luc + " - " + (i + 1) + ".jpg", parents: [thuMuc] }, Utilities.newBlob(b, "image/jpeg"), { fields: "id" }));
+    ghiNhatKy(hv.ten || mail, bai.ten || "Bài tập", tep.length);
     return tra({ ok: true, thuMuc: "https://drive.google.com/drive/folders/" + thuMuc, soAnh: tep.length });
   } catch (err) { console.error(err); return loi("Drive đang bận, em thử lại sau ít phút."); }
 }
@@ -71,6 +73,34 @@ function thuMucCon(cha, loai, ma, ten) {
 }
 function tra(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function loi(t) { return tra({ ok: false, loi: t }); }
+
+/* ---------- Mail tổng kết mỗi tối: ai nộp bài qua web hôm nay ---------- */
+const GIO_BAO_CAO = 22;
+const homNayVN = () => Utilities.formatDate(new Date(), "Asia/Ho_Chi_Minh", "yyyy-MM-dd");
+// Ghi hỏng thì thôi, không được làm hỏng việc nộp bài của học viên.
+// shortcut: mỗi ngày chứa khoảng 100 lượt nộp (giới hạn 9 KB của Google), đông hơn thì chuyển sang bảng tính.
+function ghiNhatKy(ten, bai, soAnh) {
+  const khoa = LockService.getScriptLock();
+  try {
+    khoa.waitLock(10000);
+    const p = PropertiesService.getScriptProperties(), k = "NK-" + homNayVN(), ds = JSON.parse(p.getProperty(k) || "[]");
+    ds.push([Utilities.formatDate(new Date(), "Asia/Ho_Chi_Minh", "HH:mm"), String(ten).slice(0, 40), String(bai).slice(0, 40), soAnh]);
+    p.setProperty(k, JSON.stringify(ds));
+  } catch (e) { console.error(e); } finally { khoa.releaseLock(); }
+}
+function guiBaoCaoNgay() {
+  const p = PropertiesService.getScriptProperties(), nay = homNayVN(), ds = JSON.parse(p.getProperty("NK-" + nay) || "[]");
+  const ban = ds.map(d => d[1]).filter((t, i, a) => a.indexOf(t) === i).length, ngay = nay.split("-").reverse().slice(0, 2).join("/");
+  const an = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]), o = 'style="padding:8px 12px;border-bottom:1px solid #ddd;text-align:left"';
+  MailApp.sendEmail({ to: Session.getEffectiveUser().getEmail(), subject: "Bài nộp " + ngay + ": " + ban + " bạn, " + ds.length + " lượt",
+    htmlBody: ds.length ? '<table style="border-collapse:collapse;font-family:sans-serif"><tr>' + ["Giờ", "Học viên", "Bài", "Số ảnh"].map(t => "<th " + o + ">" + t + "</th>").join("") + "</tr>" + ds.map(d => "<tr>" + d.map(x => "<td " + o + ">" + an(x) + "</td>").join("") + "</tr>").join("") + "</table>" : "Hôm nay chưa có bạn nào nộp bài qua web." });
+  Object.keys(p.getProperties()).filter(k => /^NK-/.test(k) && k < "NK-" + nay).forEach(k => p.deleteProperty(k));
+}
+// Chạy một lần để bật mail mỗi tối. Chạy lại không tạo trùng.
+function batBaoCaoNgay() {
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === "guiBaoCaoNgay").forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger("guiBaoCaoNgay").timeBased().everyDays(1).atHour(GIO_BAO_CAO).inTimezone("Asia/Ho_Chi_Minh").create();
+}
 
 // Chạy một lần sau khi dán mã: tạo thư mục gốc và in đường dẫn.
 function caiDat() { const u = "https://drive.google.com/drive/folders/" + thuMucGoc(); console.log(u); return u; }
