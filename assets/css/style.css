@@ -1834,6 +1834,21 @@ body.tl-dang-keo{-webkit-user-select:none;user-select:none}
 .tl-tabs button[aria-selected="true"]{background:#ffcf3a;color:#0b0d14}
 .tl-hoi{display:flex;flex-direction:column;min-height:0;flex:1}
 .tl-hoi[hidden],.tl-mua[hidden]{display:none}
+/* Bài tập trong khung chat */
+.tl-bt{overflow-y:auto;flex:1;min-height:0;padding:10px 12px 12px;display:flex;flex-direction:column;gap:8px}
+.tl-bt[hidden]{display:none}
+.tl-bt-dem{display:inline-block;min-width:18px;margin-left:5px;padding:1px 5px;border-radius:999px;background:#e2565e;color:#fff;font-size:.7rem;line-height:1.4}
+.tl-bt-dem[hidden]{display:none}
+.tl-bt-the{flex:none;padding:11px 12px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.09);color:#eef1f6;font-size:.88rem}
+.tl-bt-the.tt-lamlai,.tl-bt-the.tt-tre{border-color:rgba(226,86,94,.5);background:rgba(226,86,94,.07)}
+.tl-bt-dau{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:5px}
+.tl-bt-dau small{color:rgba(238,241,246,.7);font-size:.76rem;text-align:right}
+.tl-bt-tt{padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.1);font-weight:600;font-size:.74rem}
+.tl-bt-the.tt-cham .tl-bt-tt,.tl-bt-the.tt-nop .tl-bt-tt{background:rgba(143,224,176,.16);color:#8fe0b0}
+.tl-bt-the p{margin:5px 0 0;font-size:.82rem;line-height:1.5;color:rgba(238,241,246,.8);white-space:pre-line;overflow-wrap:anywhere}
+.tl-bt-nx{padding-left:9px;border-left:2px solid #ffcf3a}
+.tl-bt-nut{display:flex;gap:8px;margin-top:10px}
+.tl-bt-nut .tl-lich-nut.chinh{background:#ffcf3a;border-color:#ffcf3a;color:#0b0d14}
 .tl-tin{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;min-height:120px;overscroll-behavior:contain}
 /* Bong bóng chat Bé Chì: đoạn ngắn, gạch đầu dòng, chữ dễ đọc */
 .tl-bub{max-width:88%;padding:11px 14px;border-radius:16px;font-size:.98rem;line-height:1.55;overflow-wrap:anywhere;text-transform:none;letter-spacing:normal}

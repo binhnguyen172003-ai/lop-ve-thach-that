@@ -4207,6 +4207,16 @@ function baoTroLy(show) {
     capNhatNhac();
   });
 }
+// Bài tập của chính học viên, cho tab Bài tập trong khung chat và cho Bé Chì trả lời đúng bài. Việc gấp xếp trước, tối đa 12 bài.
+function baiTapChoTroLy() {
+  const uuTien = { lamlai: 0, tre: 1, chua: 2, nop: 3, cham: 4 };
+  return homework.map(h => {
+    const fb = myFeedback[h.id], nop = myProgress.baitap[h.id], conNgay = h.han ? daysUntil(h.han) : null;
+    const tt = canLamLai(fb, nop) ? "lamlai" : daNopLai(fb, nop) ? "nop" : fb ? "cham" : nop ? "nop" : conNgay !== null && conNgay < 0 ? "tre" : "chua";
+    return { id: h.id, ten: String(h.ten || ""), khoa: h.khoa || "", han: h.han || "", conNgay, trangThai: tt, yeuCau: String(h.mota || "").slice(0, 400),
+      diem: fb ? String(fb.diem ?? "") : "", nhanXet: fb ? String(fb.nhanXet || "").slice(0, 350) : "", chuaDat: tt === "lamlai" ? chuaDat(fb) : [], hanLamLai: tt === "lamlai" ? fb.hanLamLai || "" : "" };
+  }).sort((a, b) => uuTien[a.trangThai] - uuTien[b.trangThai] || (a.trangThai === "nop" || a.trangThai === "cham" ? String(b.han).localeCompare(String(a.han)) : String(a.han || "9999").localeCompare(String(b.han || "9999")))).slice(0, 12);
+}
 function capNhatHocTapTroLy() {
   const bot = window.__troLy;
   if (!bot || !user || isTeacher || !approved) { bot?.hocTap(null); return; }
@@ -4221,6 +4231,7 @@ function capNhatHocTapTroLy() {
     lamLai: homework.filter(h => canLamLai(myFeedback[h.id], myProgress.baitap[h.id])).length,
     avg: diem.length ? diem.reduce((n, x) => n + soDiem(x.diem), 0) / diem.length : null,
     soDiem: diem.length, diemMucTieu: MUC_TIEU.diemDat, daysLeft: t.daysLeft, ngayThi: t.ngayThi, suggested: t.suggested,
+    baiTap: baiTapChoTroLy(),
     nhanXetGanNhat: diem.slice(0, 3).map(x => ({ diem: soDiem(x.diem), nhanXet: String(x.nhanXet || '').slice(0, 350) })) });
 }
 const THU = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
