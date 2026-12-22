@@ -393,7 +393,7 @@ function gapMuc(s, moSan) {
   s.moGap = () => dat(true); dat(moSan);
   dau.addEventListener("click", e => { if ((laDT.matches || s.classList.contains("gap-luon")) && !e.target.closest("a,input,select,button:not(.gap-nut)")) dat(s.classList.contains("dang-gap")); });
 }
-$$("#v-home > section[data-phan]").forEach(s => gapMuc(s, !["lich-thi", "khoi", "lo-trinh"].includes(s.id)));   // đã chia 3 phần nên mở sẵn, chỉ gập mục dài
+$$("#v-home > section[data-phan]").forEach(s => gapMuc(s, true));   // đã chia 3 phần nên mở sẵn hết; muốn gọn thì chạm đầu mục để gập
 ["lich-thi", "khoi"].forEach(i => $("#" + i)?.classList.add("gap-luon"));   // hai mục dài: gập cả trên máy tính
 $$("[data-tr]").forEach(e => e.style.setProperty("--c", (TRUONG[e.dataset.tr] || {}).mau || "#6b7280"));
 gapMuc($("#xep-hang"), false); gapMuc($("#kho"), false);
@@ -608,9 +608,11 @@ const MXH = (MANG_XA_HOI || []).filter(m => m && m.link);
 const mapCua = c => c.map || "https://maps.google.com/?q=" + encodeURIComponent(c.diaChi || "");
 const PINTEREST = (MXH.find(m => m.loai === "pinterest") || {}).link || "#bai-ve", NHOM_FB = (MXH.find(m => m.loai === "facebook" && /\/groups\//.test(m.link)) || {}).link;
 { const ngoai = ' target="_blank" rel="noopener"', ic = {"lich": "<rect x=\"4\" y=\"5\" width=\"16\" height=\"15\" rx=\"2\"/><path d=\"M4 10h16M9 3v4M15 3v4\"/>", "pin": "<rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"2\"/><circle cx=\"9\" cy=\"9\" r=\"1.6\"/><path d=\"m4 17 5-5 4 4 2-2 5 5\"/>", "map": "<path d=\"M12 21s-6-5.4-6-11a6 6 0 0 1 12 0c0 5.6-6 11-6 11z\"/><circle cx=\"12\" cy=\"10\" r=\"2.2\"/>", "zalo": "<path d=\"M4 5h16v11H9l-4 4v-4H4z\"/>", "fb": "<circle cx=\"9\" cy=\"9\" r=\"3\"/><circle cx=\"17\" cy=\"10\" r=\"2.4\"/><path d=\"M3 19c0-3.3 2.7-5 6-5s6 1.7 6 5M15 15c3 0 6 1 6 4\"/>"}, o = (href, t, d, k) => `<a href="${esc(href)}"${/^https/.test(href) ? ngoai : ""}><svg viewBox="0 0 24 24" aria-hidden="true">${ic[k]}</svg><b>${esc(t)}</b><span>${esc(d)}</span></a>`;
+  // Hàng trên: việc học. Hàng dưới: liên hệ, chỉ đường.
   $("#tt-lop").innerHTML = o("#lich-hoc", "Lịch học", "Các buổi trong tuần", "lich") + o(PINTEREST, "Bài mẫu", "Bộ sưu tập Pinterest", "pin")
-    + LIEN_HE.coSo.map(c => o(mapCua(c), "Cơ sở " + c.ten.split("·").pop().trim(), "Chỉ đường", "map")).join("")
-    + o(ZALO_LINK, "Nhắn Zalo", LIEN_HE.zaloHienThi || LIEN_HE.zalo, "zalo") + (NHOM_FB ? o(NHOM_FB, "Nhóm Facebook", "Hỏi đáp, chữa bài", "fb") : "");
+    + (NHOM_FB ? o(NHOM_FB, "Nhóm Facebook", "Hỏi đáp, chữa bài", "fb") : "")
+    + o(ZALO_LINK, "Nhắn Zalo", LIEN_HE.zaloHienThi || LIEN_HE.zalo, "zalo")
+    + LIEN_HE.coSo.map(c => o(mapCua(c), "Cơ sở " + c.ten.split("·").pop().trim(), "Chỉ đường", "map")).join("");
   const m = $("#nav-pin"); m.href = PINTEREST; }
 $("#lien-he").innerHTML =
   `<div><dt>Gọi quản lý</dt><dd class="num"><a href="tel:${esc(String(LIEN_HE.sdt || "").replace(/\D/g, ""))}">${esc(LIEN_HE.sdt)}</a></dd></div>
@@ -1553,7 +1555,7 @@ function renderGiaoVien() {
   $("#gv-manage")?.remove();
   if (isAdmin) { box.insertAdjacentHTML("beforebegin", '<div id="gv-manage" class="ctas"><button type="button" class="btn primary" id="gv-add">+ Thêm giáo viên</button></div>'); $("#gv-add").onclick = () => suaTheGiaoVien(); }
   const dangDay = GIAO_VIEN.map((g, i) => [g, i]).filter(([g]) => !g.nghi), daNghi = GIAO_VIEN.map((g, i) => [g, i]).filter(([g]) => g.nghi);
-  if (isAdmin && daNghi.length) $("#gv-manage").insertAdjacentHTML("beforeend", `<div class="gv-nghi"><span class="muted">Đã nghỉ:</span>${daNghi.map(([g, i]) => `<button type="button" class="btn small" data-gv-lai="${i}">${esc(g.ten)} · Cho dạy lại</button>`).join("")}</div>`);
+  if (isAdmin && daNghi.length) $("#gv-manage").insertAdjacentHTML("beforeend", `<div class="gv-nghi"><p class="gv-nghi-t">Giáo viên đã nghỉ <span class="muted">(không hiện trên web)</span></p><ul>${daNghi.map(([g, i]) => `<li><span>${esc(g.ten)}</span><button type="button" class="btn small" data-gv-lai="${i}">Cho dạy lại</button></li>`).join("")}</ul></div>`);
   $$("#gv-manage [data-gv-lai]").forEach(b => b.onclick = () => luuDoiNgu(GIAO_VIEN.map((g, i) => i === Number(b.dataset.gvLai) ? { ...g, nghi: false } : g)).then(() => toast("Đã đưa lại lên đội ngũ.")).catch(() => toast("Chưa lưu được, thử lại.", "err")));
   if (!dangDay.length) { box.innerHTML = '<p class="muted">Chưa có giáo viên trong đội ngũ.</p>'; return; }
   const IMG = "assets/img/giao-vien/", n = dangDay.length;
