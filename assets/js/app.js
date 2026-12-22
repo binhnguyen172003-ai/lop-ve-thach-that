@@ -1452,13 +1452,20 @@ const GHI_CHU = {
   // Bài mới đăng trên Pinterest của lớp trong tuần / tháng / năm đang chọn (data/pin-moi.json do GitHub cập nhật 3 giờ một lần)
   const pinBox = $("#nb-pin"), SO_NGAY = { tuan: 7, thang: 31, nam: 366 };
   let pins = null;
+  // Cả mục chỉ còn bài trên Pinterest (anh chỉ đăng bài đẹp lên đó): lọc theo bảng, mới đăng trước, xem thêm dần
+  let bang = "", soHien = 18;
   function vePin() {
     if (!pinBox || !pins || !pins.ghim.length) return;
-    const ds = pins.ghim.filter(g => g.ngay && Date.now() - Date.parse(g.ngay) <= SO_NGAY[ky] * 864e5), link = pins.link || PINTEREST;
+    const tatCa = pins.ghim, cacBang = [...new Set(tatCa.map(g => g.bang).filter(Boolean))], ds = tatCa.filter(g => !bang || g.bang === bang), link = pins.link || PINTEREST;
+    const tenBang = t => { const w = String(t).toLowerCase().split(/\s+/).map(x => /^(hau|mtcn|sis|huce|nuae|mt2|mt1)$/.test(x) ? x.toUpperCase() : x).join(" "); return w.charAt(0).toUpperCase() + w.slice(1); };
+    const ngay = g => g.ngay ? new Date(g.ngay).toLocaleDateString("vi-VN", { day: "numeric", month: "numeric", timeZone: "Asia/Ho_Chi_Minh" }) : "";
     pinBox.hidden = false;
-    pinBox.innerHTML = `<div class="nb-pin-dau"><h3>Mới đăng trên Pinterest ${TEN[ky] === "năm" ? "trong năm" : TEN[ky] + " này"}${ds.length ? ` <span class="muted">· ${ds.length}${ds.length === pins.ghim.length ? "+" : ""} bài</span>` : ""}</h3><a class="btn small" href="${esc(link)}" target="_blank" rel="noopener">Xem tất cả${pins.tong ? " " + pins.tong : ""} bài ↗</a></div>
-      ${ds.length ? `<ul class="pin-ds nb-pin-ds">${ds.slice(0, 12).map(g => `<li><a href="https://www.pinterest.com/pin/${esc(g.id)}/" target="_blank" rel="noopener"><img src="${esc(g.anh)}" alt="${esc("Bài vẽ " + (g.bang || "của lớp"))}" loading="lazy" decoding="async" width="237" height="300"><span>${esc([g.bang, new Date(g.ngay).toLocaleDateString("vi-VN", { day: "numeric", month: "numeric", timeZone: "Asia/Ho_Chi_Minh" })].filter(Boolean).join(" · "))}</span></a></li>`).join("")}</ul>`
-        : `<p class="muted">${TEN[ky] === "năm" ? "Năm nay" : TEN[ky][0].toUpperCase() + TEN[ky].slice(1) + " này"} chưa có bài mới trên Pinterest.</p>`}`;
+    pinBox.innerHTML = `<div class="nb-pin-dau"><div class="filters" role="group" aria-label="Lọc theo chủ đề">${[["", "Tất cả"], ...cacBang.map(b => [b, tenBang(b)])].map(([v, t]) => `<button type="button" class="chip-btn" data-pb="${esc(v)}" aria-pressed="${v === bang}">${esc(t)}</button>`).join("")}</div>
+        <a class="btn small" href="${esc(link)}" target="_blank" rel="noopener">Xem tất cả${pins.tong ? " " + pins.tong : ""} bài ↗</a></div>
+      <ul class="nb-pin-luoi">${ds.slice(0, soHien).map(g => `<li><a href="https://www.pinterest.com/pin/${esc(g.id)}/" target="_blank" rel="noopener"><img src="${esc(g.anhLon || g.anh)}" alt="${esc("Bài vẽ " + (g.bang || "của lớp"))}" loading="lazy" decoding="async" width="300" height="300"><span>${esc([g.bang && tenBang(g.bang), ngay(g)].filter(Boolean).join(" · "))}</span></a></li>`).join("")}</ul>
+      ${ds.length > soHien ? `<div class="nb-pin-them"><button type="button" class="btn" data-pin-them>Xem thêm ${Math.min(18, ds.length - soHien)} bài</button></div>` : ""}`;
+    pinBox.querySelectorAll("[data-pb]").forEach(b => b.onclick = () => { bang = b.dataset.pb; soHien = 18; vePin(); pinBox.querySelector(`[data-pb="${CSS.escape(bang)}"]`)?.focus(); });
+    pinBox.querySelector("[data-pin-them]")?.addEventListener("click", () => { soHien += 18; vePin(); });
   }
   if (pinBox) new IntersectionObserver((es, ob) => { if (!es.some(e => e.isIntersecting)) return; ob.disconnect();
     fetch("data/pin-moi.json", { cache: "no-cache" }).then(r => r.json()).then(d => { pins = d; vePin(); }).catch(() => {}); }, { rootMargin: "600px" }).observe(pinBox.parentElement);

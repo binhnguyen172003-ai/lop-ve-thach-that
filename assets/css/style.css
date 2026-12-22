@@ -4911,3 +4911,14 @@ i.tr{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-rad
 .hv-day{margin:14px 0;padding:12px 14px;border:1px solid var(--line,#ddd);border-radius:10px}
 .hv-day p{margin:0 0 8px}
 p.hv-day{margin:10px 0;padding:8px 12px}
+/* Bài vẽ của lớp: lưới bài trên Pinterest */
+.nb-pin .nb-pin-dau{align-items:flex-start}
+.nb-pin .filters{margin:0;flex:1 1 320px}
+.nb-pin .chip-btn{font:500 .88rem var(--f-body);padding:7px 14px;min-height:36px;border-radius:999px;border:1px solid var(--rule);background:transparent;color:var(--ink);cursor:pointer}
+.nb-pin .chip-btn[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.nb-pin-luoi{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px;margin:16px 0 0;padding:0;list-style:none}
+.nb-pin-luoi a{display:grid;gap:6px;color:var(--ink);text-decoration:none;font-size:.84rem}
+.nb-pin-luoi img{width:100%;height:auto;aspect-ratio:1/1;object-fit:cover;border-radius:12px;background:var(--sheet);display:block}
+.nb-pin-luoi span{color:var(--graphite)}
+.nb-pin-them{display:flex;justify-content:center;margin-top:18px}
+@media (max-width:640px){.nb-pin-luoi{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.nb-pin .filters{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.nb-pin .chip-btn{white-space:nowrap}}
