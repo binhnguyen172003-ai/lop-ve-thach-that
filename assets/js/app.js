@@ -2020,7 +2020,7 @@ $("#f-dk").addEventListener("submit", ev => {
   }
   const lines = ["Chào anh chị, em muốn đăng ký học thử / tư vấn:",
     "- Học sinh: " + v("#dk-ten"), "- SĐT phụ huynh: " + sdt, "- Đang học: " + (v("#dk-lop") || "chưa điền"),
-    "- Muốn học: " + v("#dk-khoi"), "- Hình thức: " + (v("#dk-hinh") || "chưa chọn")];
+    "- Muốn học: " + v("#dk-khoi"), "- Muốn học ở: " + (v("#dk-hinh") || "chưa chọn")];
   if (v("#dk-ranh")) lines.push("- Lúc rảnh để học thử: " + v("#dk-ranh"));
   if (v("#dk-truong")) lines.push("- Trường muốn thi: " + v("#dk-truong"));
   if (v("#dk-ghichu")) lines.push("- Câu hỏi: " + v("#dk-ghichu"));

@@ -103,3 +103,18 @@ test("tự vinh danh: đúng tháng, xếp theo độ chăm, bỏ giáo viên, b
   assert.equal(ghi[1][2].ghiChu.stringValue, "Đi học 2 buổi · nộp 1 bài"); assert.ok(!JSON.stringify(ghi).includes("@"));
   m.ctx.UrlFetchApp.fetch = () => { throw new Error("mất mạng"); }; assert.equal(m.ctx.tuVinhDanh(hvs, bais, td, dd, nx), null);
 });
+
+test("báo cáo sáng: đúng người cần chú ý, vắng, chờ chấm; giáo viên không tính; hỏng dữ liệu vẫn gửi thư báo", () => {
+  const S = x => ({ stringValue: x }), M = o => ({ mapValue: { fields: o } }), I = n => ({ integerValue: String(n) }), luc = Date.parse("2026-12-20T20:00:00+07:00");
+  const bang = { hocvien: [["a@x", { ten: S("An <i>") }], ["b@x", { ten: S("Bình") }], ["g@x", { ten: S("Cô Giáo"), vaiTro: S("giaovien") }]],
+    baitap: [["b1", { ten: S("Khối"), han: S("2026-12-10") }], ["b2", { ten: S("Tượng"), han: S("2026-12-15") }], ["b3", { ten: S("Hôm nay"), han: S("2026-12-21") }]],
+    tiendo: [["b@x", { baitap: M({ b1: I(luc), b2: I(luc) }) }]],
+    diemdanh: [["a@x", { "2026-12-18_toi": S("vang"), "2026-12-20_toi": S("vang") }], ["b@x", { "2026-12-20_toi": S("co") }]],
+    nhanxet: [["b@x", { b1: M({ diem: S("9"), luc: I(luc) }) }]], yeucau: [["y@x", {}]] };
+  const m = may({ bang }); m.ctx.guiBaoCaoSang(); const w = m.thu[0];
+  assert.equal(w.to, "thay@example.com"); assert.equal(w.subject, "Tình hình lớp sáng 21/12: 1 bạn cần chú ý, 1 bạn chờ chấm bài");
+  assert.match(w.htmlBody, /<b>2<\/b> học viên.*<b>1<\/b> bạn đi học, <b>1<\/b> bạn vắng, <b>1<\/b> bạn nộp bài.*<b>1<\/b> yêu cầu/);
+  assert.match(w.htmlBody, /An &lt;i&gt;<\/td><td [^>]*>Vắng không phép 2 buổi liền; Nợ 2 bài quá hạn/);
+  assert.match(w.htmlBody, /Bài chờ chấm.*Bình<\/td><td [^>]*>Tượng</); assert.doesNotMatch(w.htmlBody, /Cô Giáo|<i>/);
+  const h = may(); h.ctx.docBang = () => { throw new Error("403"); }; h.ctx.guiBaoCaoSang(); assert.match(h.thu[0].subject, /chưa đọc được dữ liệu/);
+});
