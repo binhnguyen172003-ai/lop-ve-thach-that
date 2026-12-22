@@ -2018,8 +2018,8 @@ $("#f-dk").addEventListener("submit", ev => {
     st.textContent = "Số điện thoại chưa đúng. Viết 10 số, bắt đầu bằng số 0."; st.classList.add("err"); $("#dk-sdt").focus(); return;
   }
   const lines = ["Chào anh chị, em muốn đăng ký học thử / tư vấn:",
-    "- Học sinh: " + v("#dk-ten"), "- SĐT phụ huynh: " + sdt, "- Đang học: " + v("#dk-lop"),
-    "- Muốn học: " + v("#dk-khoi"), "- Hình thức: " + v("#dk-hinh")];
+    "- Học sinh: " + v("#dk-ten"), "- SĐT phụ huynh: " + sdt, "- Đang học: " + (v("#dk-lop") || "chưa điền"),
+    "- Muốn học: " + v("#dk-khoi"), "- Hình thức: " + (v("#dk-hinh") || "chưa chọn")];
   if (v("#dk-ranh")) lines.push("- Lúc rảnh để học thử: " + v("#dk-ranh"));
   if (v("#dk-truong")) lines.push("- Trường muốn thi: " + v("#dk-truong"));
   if (v("#dk-ghichu")) lines.push("- Câu hỏi: " + v("#dk-ghichu"));
@@ -2040,8 +2040,8 @@ $("#f-dk").addEventListener("submit", ev => {
   fetch("https://formsubmit.co/ajax/" + EMAIL_NHAN_THONG_BAO, {
     method: "POST", signal: huy.signal, headers: { "Content-Type": "application/json", "Accept": "application/json" },
     body: JSON.stringify({ _subject: `Đăng ký học thử: ${v("#dk-ten")} · ${sdt}`, _template: "table", _captcha: "false",
-      "Học sinh": v("#dk-ten"), "SĐT phụ huynh": sdt, "Đang học": v("#dk-lop"), "Muốn học": v("#dk-khoi"),
-      "Hình thức": v("#dk-hinh"), "Lúc rảnh": v("#dk-ranh"), "Trường muốn thi": v("#dk-truong"), "Câu hỏi": v("#dk-ghichu") })
+      "Học sinh": v("#dk-ten"), "SĐT phụ huynh": sdt, "Đang học": v("#dk-lop") || "chưa điền", "Muốn học": v("#dk-khoi"),
+      "Hình thức": v("#dk-hinh") || "chưa chọn", "Lúc rảnh": v("#dk-ranh"), "Trường muốn thi": v("#dk-truong"), "Câu hỏi": v("#dk-ghichu") })
   }).then(r => { if (!r.ok) throw 0; }).then(() => {
     // Giữ lại trên máy này để điền sẵn khi em tạo tài khoản, xoá khi em gửi xong đơn vào lớp
     store.set(DON_THU, { luc: Date.now(), don: formValues($("#f-dk")) }); dienTenMoi(); $("#dk-tao").hidden = !!user;
@@ -3996,6 +3996,7 @@ function renderAccNav() {
   $$(".tabs.gom [data-hoc]").forEach(x => x.hidden = !can.learn);
   let shown = 0;
   $$("#acc-nav [data-acc]").forEach(a => { const ok = !a.dataset.can || can[a.dataset.can]; a.hidden = !ok; if (ok) shown++; });
+  { const vh = $('#acc-nav [data-acc="van-hanh"]'); if (vh) vh.lastChild.textContent = isTeacher ? "Vận hành" : "Trực nhật, báo sự cố"; }
   const page = $("#acc-nav").dataset.page || "home";
   $("#acc-nav").hidden = !user || page === "home" || shown < 2;
 }

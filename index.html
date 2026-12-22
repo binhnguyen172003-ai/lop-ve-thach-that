@@ -545,13 +545,17 @@
           <div class="fgrid">
             <label for="dk-ten">Họ tên học sinh *<input id="dk-ten" required maxlength="80" autocomplete="name" placeholder="VD: Nguyễn Văn An"></label>
             <label for="dk-sdt">Số điện thoại phụ huynh *<input id="dk-sdt" type="tel" inputmode="tel" required maxlength="15" autocomplete="tel" placeholder="VD: 0912 345 678"></label>
+          </div>
+          <details class="dk-them" id="dk-them"><summary>Thêm thông tin <span class="muted">(không bắt buộc)</span></summary>
+          <div class="fgrid">
             <label for="dk-lop">Đang học lớp<select id="dk-lop"><option value="">Chọn lớp</option><option>Lớp 6–8</option><option>Lớp 9</option><option>Lớp 10</option><option>Lớp 11</option><option>Lớp 12</option><option>Thi lại</option><option>Người lớn học vẽ</option></select></label>
             <label for="dk-khoi">Muốn học<select id="dk-khoi"><option>Chưa rõ, cần tư vấn</option><option>Vẽ cơ bản</option><option>Luyện thi Khối H</option><option>Luyện thi Khối V</option><option>Ôn thi cấp tốc</option></select></label>
-            <label for="dk-hinh">Hình thức<select id="dk-hinh"><option>Cơ sở Bình Phú</option><option>Cơ sở Kim Quan</option><option>Học online</option></select></label>
+            <label for="dk-hinh">Hình thức<select id="dk-hinh"><option value="">Chưa chọn cơ sở</option><option>Cơ sở Bình Phú</option><option>Cơ sở Kim Quan</option><option>Học online</option></select></label>
             <label for="dk-ranh">Lúc rảnh để học thử<select id="dk-ranh"><option value="">Lúc nào cũng được</option><option>Tối trong tuần</option><option>Cuối tuần (sáng/chiều)</option><option>Cuối tuần (tối)</option></select></label>
             <label for="dk-truong">Trường muốn thi<select id="dk-truong"><option value="">Chưa chọn (tính kỳ thi gần nhất)</option></select></label>
           </div>
           <label for="dk-ghichu">Câu hỏi thêm<textarea id="dk-ghichu"></textarea></label>
+          </details>
           <div class="copyline"><button class="btn primary big" type="submit" id="dk-btn">Gửi đăng ký cho anh chị</button><span class="status" id="dk-send" role="status" aria-live="polite"></span></div>
           <p class="muted dk-rieng">Thông tin chỉ dùng để lớp gọi lại tư vấn và xếp lịch học thử, không chia sẻ cho ai khác.</p>
         </form>

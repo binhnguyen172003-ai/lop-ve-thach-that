@@ -28,6 +28,7 @@ for (const width of [320,375,430,768,1366]) for (const theme of ['light','dark']
 
 test('đổi trường và lớp cập nhật đồng hồ, trở lại sau khi ẩn',async({page})=>{
   await page.goto('/#dang-ky');
+  await expect(page.locator('#dk-truong')).toBeHidden(); await page.locator('#dk-them summary').click();
   await page.locator('#dk-truong').selectOption({label:'ĐH Mỹ thuật Công nghiệp'});
   await expect(page.locator('#dk-cd-t')).toContainText('Mỹ thuật Công nghiệp');
   await page.locator('#dk-lop').selectOption('Người lớn học vẽ');
