@@ -9,18 +9,26 @@ const mo = async (page, them) => {
 };
 test("vinh danh: báo khi chưa tải được, quản lý thêm thành tích, cán sự, bớt XP; khách không thấy nút", async ({ page }) => {
   const loi = await mo(page, `
-    window.ghi = []; window.nap = ds => apXepHang(ds); window.hong = () => { xhLoi = true; veVinhDanh(); };
+    window.ghi = []; window.nap = ds => apXepHang(ds); window.xem = i => ({ id: "x" + i, ...window.ghi[i] }); window.hong = () => { xhLoi = true; veVinhDanh(); };
     window.ql = () => { user = { displayName: "Bình" }; mail = "b@x"; isAdmin = isTeacher = true; db = {}; collection = (_, c) => c; doc = c => c;
       writeBatch = () => { const o = []; return { set: (_, d) => o.push(d), commit: async () => { window.ghi.push(...o); apXepHang([...xhDS, ...o.map((d, i) => ({ id: "n" + window.ghi.length + i, ...d }))]); } }; }; veVinhDanh(); };`);
   await page.goto("/"); await page.waitForFunction(() => window.ql); const b = page.locator("#vd-body");
   await expect(b).toContainText("Đang tải"); await page.evaluate(() => window.hong()); await expect(b).toContainText("Chưa tải được");
   await page.evaluate(() => window.nap([])); await expect(b).toContainText("chưa có vinh danh"); await expect(page.locator("#vd-them")).toHaveCount(0);
   await page.evaluate(() => window.ql());
-  await page.locator("#vd-them").click(); await page.locator("#vd-ten").fill("An <b>"); await page.locator("#vd-gc").fill("Thủ khoa thi thử"); await page.locator("#vd-xp").selectOption("-20"); await page.locator("#f-vd [type=submit]").click();
-  await expect(page.locator(".vd-list")).toContainText("An <b>"); await page.waitForTimeout(800);
-  await page.locator("#vd-cs").click(); await page.locator("#vd-ten").fill("Chi"); await page.locator("#f-vd [type=submit]").click();
-  await expect(page.locator(".vd-cs")).toContainText("Lớp trưởng");
-  expect((await page.evaluate(() => window.ghi)).map(d => [d.loai, d.xp, d.chucVu])).toEqual([["vinhdanh", undefined, undefined], ["xp", -20, undefined], ["cansu", undefined, "Lớp trưởng"]].map(x => x));
+  const ho = "assets/img/giao-vien/";
+  const them = async (nut, dien, anh) => { await page.locator(nut).click(); await dien(); if (anh) { await page.locator("#vd-file").setInputFiles(ho + anh); await expect(page.locator("#vd-xem img")).toBeVisible(); }
+    await page.locator("#f-vd [type=submit]").click(); await expect(page.locator("#f-vd")).toHaveCount(0); await page.waitForTimeout(800); };
+  const vd = (t, gc, hang, xp = "0") => async () => { await page.locator("#vd-ten").fill(t); await page.locator("#vd-gc").fill(gc); await page.locator("#vd-hang").selectOption(hang); await page.locator("#vd-xp").selectOption(xp); };
+  await them("#vd-them", vd("Nguyễn Văn Mẫu", "Thủ khoa thi thử 20/12 · 8,5 điểm", "1"), "do-huu-truong-chan-dung.webp");
+  await them("#vd-them", vd("An <b>", "Đi học đủ 16 buổi", "0", "-20"));
+  const cs = async () => { await page.locator("#vd-ten").fill("Chi"); }; await them("#vd-cs", cs, "kieu-huyen-linh-chan-dung.webp");
+  await expect(page.locator(".vd-pod .c1")).toContainText("Giải Nhất"); await expect(page.locator(".vd-rows")).toContainText("An <b>"); await expect(page.locator(".vd-cs")).toContainText("Lớp trưởng");
+  const g = await page.evaluate(() => window.ghi); expect(g.map(d => [d.loai, d.xp, d.hang, d.chucVu])).toEqual([["vinhdanh", undefined, 1, undefined], ["vinhdanh", undefined, undefined, undefined], ["xp", -20, undefined, undefined], ["cansu", undefined, undefined, "Lớp trưởng"]]);
+  expect(g[0].anh).toMatch(/^data:image\/(webp|jpeg);base64,/); expect(g[0].anh.length).toBeLessThan(150000);
+  await page.locator('.vd-pod [data-vds]').click(); await expect(page.locator("#vd-hang")).toHaveValue("1"); await expect(page.locator("#vd-xem img")).toBeVisible(); await page.locator(".hop-x").click();
+  await page.evaluate(() => { const a = xem(0), b = xem(3); nap([a, { ...a, id: "2", hang: 2, hocVien: "Trần Thị Ví Dụ", anh: b.anh }, { ...a, id: "3", hang: 3, hocVien: "Lê Minh Thử", anh: "" }, ...[4, 5].map(i => ({ ...a, id: "r" + i, hang: 0, hocVien: "Học viên " + i, ghiChu: "Bài màu xuất sắc tuần 3" })), ...["Lớp trưởng", "Lớp phó", "Lớp phó học tập"].map((c, i) => ({ ...b, id: "c" + i, chucVu: c, hocVien: "Cán sự " + (i + 1) }))]); });
+  await page.waitForTimeout(4500);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   await page.locator("#vinh-danh").screenshot({ path: test.info().outputPath("vd.png") });
   expect(loi).toEqual([]);

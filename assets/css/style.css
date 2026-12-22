@@ -5002,22 +5002,42 @@ details.tbuoi-doc summary{cursor:pointer;font-weight:600}
 .tbuoi-tom{flex-wrap:wrap;gap:8px}
 .tbuoi-nut a.btn{text-decoration:none}
 .tbuoi-chung{margin-top:10px;font-size:.9rem}.tbuoi-chung summary{cursor:pointer;color:var(--graphite)}.tbuoi-chung ul{margin:6px 0 0}
-/* Vinh danh (thay Top rank) */
+/* Vinh danh: khung của Bảng vàng, nhưng ảnh thật phủ kín thẻ và màu vàng – bạc – đồng */
 .vd-ql{margin:0 0 16px}
-.vd-cs{margin:0 0 18px}
-.vd-cs h3{font-size:1rem;margin:0 0 8px}
-.vd-cs ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
-.vd-cs li{display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--rule);border-radius:999px;background:var(--sheet)}
-.vd-cs li span{color:var(--graphite);font-size:.9em}
-.vd-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
-.vd-list li{position:relative;padding:14px 16px;border:1px solid var(--rule);border-radius:12px;background:var(--sheet)}
-.vd-list .vd-loai{display:block;font-size:.8rem;color:var(--graphite);margin-bottom:4px}
-.vd-list b{display:block;font-size:1.05rem}
-.vd-list p{margin:6px 0 4px}
-.vd-list small{color:var(--graphite)}
-.vd-xoa{margin-left:6px}
-.vd-list .vd-xoa{position:absolute;top:10px;right:12px}
-.vd-f label{display:block;margin:0 0 12px}
+.vd-board .mg-title{font-size:clamp(1.3rem,4vw,2.1rem);text-transform:uppercase}
+.vd-cu{text-align:center;margin:0 0 14px}
+.vd-pod{margin-top:26px}
+.vd-pod .mg-card{grid-row:1;min-width:0}
+.vd-pod .c1{grid-column:2;--bg:#4a3a12;--vien:#e3b341}.vd-pod .c2{grid-column:1;--bg:#2f343b;--vien:#b9c2cc}.vd-pod .c3{grid-column:3;--bg:#40291a;--vien:#c98a5b}
+.vd-pod .mg-top{-webkit-mask-image:none;mask-image:none;aspect-ratio:4/5;border-top:4px solid var(--vien)}
+.vd-pod .c1 .mg-top{aspect-ratio:4/5.6}
+.vd-pod .mg-top::before{display:none}
+.vd-pod .mg-top::after{content:"";position:absolute;inset:55% 0 0;z-index:2;background:linear-gradient(transparent,rgba(0,0,0,.72))}
+.vd-pod .mg-top img{inset:0;width:100%;height:100%;object-position:50% 22%;-webkit-mask-image:none;mask-image:none;filter:none}
+.vd-pod .mg-card .mg-big{left:10px;bottom:8px;font-size:clamp(2.4rem,6vw,4rem);letter-spacing:0;color:var(--vien);text-shadow:0 2px 10px rgba(0,0,0,.6)}
+.vd-pod .mg-yr{color:var(--vien)}
+.vd-pod .mg-name{align-content:start}.vd-pod .mg-name b{overflow-wrap:anywhere}
+.vd-ini{display:grid;place-items:center;width:100%;height:100%;font:800 1.6rem var(--f-display);color:rgba(255,255,255,.55)}
+.vd-pod .vd-ini{font-size:clamp(2rem,7vw,3.6rem)}
+.vd-rows{list-style:none;margin:10px auto 0;padding:0;max-width:760px;display:grid;gap:5px}
+.vd-rows li{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:2px 14px;align-items:center;padding:10px 14px;background:#0b0b0d;color:#fff}
+.vd-rows .vd-hinh{width:56px;height:56px;overflow:hidden;border-radius:8px;background:#23272e}
+.vd-hinh img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 22%}
+.vd-rows .vd-ini{font-size:1rem}
+.vd-rows p{margin:2px 0 0;font-size:.86rem;color:rgba(255,255,255,.72);overflow-wrap:anywhere}
+.vd-rows small{color:rgba(255,255,255,.6)}
+.vd-nut{display:flex;gap:14px}.vd-rows .vd-nut{grid-column:2/-1}
+.vd-nut .linkish{min-height:36px}.vd-board .vd-nut .linkish{color:#aab6ff}
+.vd-cs{margin:26px 0 0}
+.vd-cs h3{font-size:1.1rem;margin:0 0 12px}
+.vd-cs ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.vd-cs li{display:grid;gap:2px;align-content:start;min-width:0}
+.vd-cs .vd-hinh{aspect-ratio:4/5;overflow:hidden;border-radius:12px;background:#23272e;margin-bottom:6px}
+.vd-cs li b{overflow-wrap:anywhere}.vd-cs .vd-cv{color:var(--graphite);font-size:.9rem}
+.vd-f label{display:block;margin:0 0 12px}.vd-f small{display:block;margin-top:4px}
+.vd-xem{display:flex;align-items:end;gap:12px;margin:0 0 12px}.vd-xem img{width:120px;aspect-ratio:4/5;object-fit:cover;object-position:50% 22%;border-radius:10px}
+.vd-pod .mg-name{line-height:1.3}
+@media (max-width:640px){.vd-cs ul{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 10px}.vd-cs li b{font-size:.92rem;line-height:1.3}.vd-cs .vd-cv{font-size:.8rem}.vd-ql .btn{flex:1 1 auto;justify-content:center}.vd-rows small{display:none}.vd-pod .vd-nut{flex-wrap:wrap;gap:0 10px}}
 /* Thanh trên: ba phần trang chủ thay cho 4 menu thả xuống; bỏ nút ☰ */
 nav .burger{display:none!important}
 .nav-phan{display:flex;align-items:center;gap:2px;margin-left:auto}
