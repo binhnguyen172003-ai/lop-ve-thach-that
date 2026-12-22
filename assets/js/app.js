@@ -1415,7 +1415,7 @@ const GHI_CHU = {
     // Khoá so sánh nhẹ: không ghép cả chuỗi ảnh base64 (rất nặng) mỗi lần tải lại, chỉ dùng độ dài + thời điểm đăng
     const k = [ky, !!user && isTeacher, isAdmin, XP_DONG.length, TT_DONG.length, ...ds.map(b => [b.id || "", b.luc || 0, b.anh ? b.anh.length : 0, b.top, b.hocVien, b.loai, b.ghiChu, b.chucVu, b.biDanh, biDanhCua(b), b.mau, b.hang].join("~"))].join("|");
     if (k === sig) return; sig = k;
-    if (!ds.length && !coThem()) { box.__vongCleanup?.(); box.innerHTML = `<p class="nb-rong">Chưa có bài nổi bật ${TEN[ky]}. ${ky === "tuan" ? "Anh chị sẽ cập nhật bài đẹp mỗi tuần." : `Bài tuần trước tự chuyển sang đây khi ${ky === "thang" ? "qua 1 tuần" : "qua 1 tháng"}.`}</p>`; return; }
+    if (!ds.length && !coThem()) { box.__vongCleanup?.(); box.innerHTML = `<p class="nb-rong">Chưa có Top 5 ${TEN[ky]} này. Xem bài mới đăng ngay bên dưới.</p>`; return; }
     const soThe = ds.length + (coThem() ? 1 : 0);
     box.innerHTML = `<div class="gv-stage nb-stage">${ds.map((b, i) => `<figure class="nb-card nb-tran${b.nv ? " nb-nv nv-" + nhanVienLop(b) : ""}" data-i="${i}">
         ${b.nv ? `<span class="nb-nv-tag">${esc(nhanVienTen(b))}</span>` : ""}
@@ -1468,7 +1468,7 @@ const GHI_CHU = {
     if (!pinBox || !pins || !pins.ghim.length) return;
     const ds = pins.ghim.filter(g => g.ngay && Date.now() - Date.parse(g.ngay) <= SO_NGAY[ky] * 864e5), link = pins.link || PINTEREST;
     pinBox.hidden = false;
-    pinBox.innerHTML = `<div class="nb-pin-dau"><h3>Mới đăng trên Pinterest ${TEN[ky] === "năm" ? "trong năm" : TEN[ky] + " này"}${ds.length ? ` <span class="muted">· ${ds.length}${ds.length === pins.ghim.length ? "+" : ""} bài</span>` : ""}</h3><a class="btn small" href="${esc(link)}" target="_blank" rel="noopener">Xem trên Pinterest ↗</a></div>
+    pinBox.innerHTML = `<div class="nb-pin-dau"><h3>Mới đăng trên Pinterest ${TEN[ky] === "năm" ? "trong năm" : TEN[ky] + " này"}${ds.length ? ` <span class="muted">· ${ds.length}${ds.length === pins.ghim.length ? "+" : ""} bài</span>` : ""}</h3><a class="btn small" href="${esc(link)}" target="_blank" rel="noopener">Xem tất cả${pins.tong ? " " + pins.tong : ""} bài ↗</a></div>
       ${ds.length ? `<ul class="pin-ds nb-pin-ds">${ds.slice(0, 12).map(g => `<li><a href="https://www.pinterest.com/pin/${esc(g.id)}/" target="_blank" rel="noopener"><img src="${esc(g.anh)}" alt="${esc("Bài vẽ " + (g.bang || "của lớp"))}" loading="lazy" decoding="async" width="237" height="300"><span>${esc([g.bang, new Date(g.ngay).toLocaleDateString("vi-VN", { day: "numeric", month: "numeric", timeZone: "Asia/Ho_Chi_Minh" })].filter(Boolean).join(" · "))}</span></a></li>`).join("")}</ul>`
         : `<p class="muted">${TEN[ky] === "năm" ? "Năm nay" : TEN[ky][0].toUpperCase() + TEN[ky].slice(1) + " này"} chưa có bài mới trên Pinterest.</p>`}`;
   }
@@ -4141,7 +4141,7 @@ function renderDash(show) {
             <a class="dash-them" href="#bai-tap" data-dcham>Xem bài đã chữa →</a>` : `<p class="muted">Chưa có nhận xét. Nộp bài để anh chị chữa cho em nhé.</p>`}</section>
         ${mon.length ? `<section class="dash-o dash-lt"><h2>Lộ trình của em</h2><div class="dash-mons">${mon.map(m => `<button type="button" class="dash-monb${m === dang ? " on" : ""}" data-dmon="${esc(m.ten)}"><b>${esc(m.ten)}</b><small class="num">${m.xong}/${m.tong}</small></button>`).join("")}</div></section>` : ""}
       </div>
-      <div class="dash-nhanh" role="navigation" aria-label="Truy cập nhanh">${[["#bai-tap", "📝", "Bài tập"], ["#giao-trinh", "📚", "Giáo trình"], [PINTEREST, "📌", "Bài mẫu Pinterest"], ["#thi-thu", "⏱️", "Thi thử"], ["#bai-ve", "🖼️", "Bài vẽ"], ["#xep-hang", "🏆", "Xếp hạng"]].map(([h, i, t]) => `<a href="${esc(h)}"${h.startsWith("#") ? "" : ` target="_blank" rel="noopener"`}><i aria-hidden="true">${i}</i>${t}</a>`).join("")}</div>`;
+      <div class="dash-nhanh" role="navigation" aria-label="Truy cập nhanh">${[["#bai-tap", "📝", "Bài tập"], ["#giao-trinh", "📚", "Giáo trình"], [PINTEREST, "📌", "Bài mẫu Pinterest"], ["#thi-thu", "⏱️", "Thi thử"], ["#noi-bat", "🖼️", "Bài vẽ"], ["#xep-hang", "🏆", "Xếp hạng"]].map(([h, i, t]) => `<a href="${esc(h)}"${h.startsWith("#") ? "" : ` target="_blank" rel="noopener"`}><i aria-hidden="true">${i}</i>${t}</a>`).join("")}</div>`;
     ganHomNay(box);
     $$("#dash [data-dbt]").forEach(x => x.onclick = () => { location.hash = "#bai-tap"; requestAnimationFrame(() => setTimeout(() => { const c = $(`#hw-list [data-nhac-id="bt-${CSS.escape(x.dataset.dbt)}"]`); if (c) { c.scrollIntoView({ block: "center", behavior: "smooth" }); c.classList.add("dash-sang"); setTimeout(() => c.classList.remove("dash-sang"), 2200); } }, 80)); });
     $$("#dash [data-dtiep]").forEach(x => x.onclick = () => { const l = lessons.find(y => y.id === x.dataset.dtiep); if (!l) return; khoaMuon = goc(l.khoa); lessonId = null; location.hash = "#giao-trinh"; requestAnimationFrame(() => { renderLessons(); moBai(l.id); }); });
@@ -4221,7 +4221,7 @@ function renderTiles() {
     { href: "#khoa-hoc", t: "Khóa học, eBook", d: "Video tham khảo, sách và tài liệu" },
     { href: "#goc-nghe-thuat", t: "Góc nghệ thuật", d: "Kiến thức, phim ảnh và tài liệu miễn phí" },
     { href: "#giao-trinh", t: isTeacher ? "Xem giáo trình" : "Giáo trình", d: isTeacher ? `${lessons.length} bài, kèm bài theo buổi` : `Đã học ${daHoc}/${lessons.length} bài` },
-    isTeacher && { href: "#bai-ve", t: "Đăng bài vẽ học viên", d: "Chụp bài, chọn loại bài, đăng lên web" },
+    isTeacher && { href: "#noi-bat", t: "Đăng bài vẽ học viên", d: "Chụp bài, chọn loại bài, đăng lên web" },
     isTeacher && { href: "#ban-tin", t: "Đăng bản tin", d: "Tin nổi bật tuần, hoạ cụ, lý thuyết" },
   ].filter(x => x && (isTeacher || !["#bai-tap", "#giao-trinh"].includes(x.href)));   // học viên đã có 2 mục này ở lối đi nhanh phía trên
   box.innerHTML = (!isTeacher ? theRank(tinhRank(myDiemdanh, myProgress, myFeedback, (myHv && myHv.ten) || (user && user.displayName))) + theThanhTuu(tinhThanhTuu(myDiemdanh, myProgress, myFeedback, (myHv && myHv.ten) || (user && user.displayName), homework)) : "") + tiles.map(x => `<a class="acc-tile" href="${x.href}"><b>${x.t}${x.n ? ` <span class="nbadge num">${x.n}</span>` : ""}</b><span class="muted">${esc(x.d)}</span><i aria-hidden="true">→</i></a>`).join("");
