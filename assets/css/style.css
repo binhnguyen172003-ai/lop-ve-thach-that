@@ -5036,3 +5036,5 @@ nav .wrap{position:relative}
 .acct-p a{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 12px;border-radius:10px;color:var(--ink);text-decoration:none;font-weight:500}
 .acct-p a:hover,.acct-p a:focus-visible{background:color-mix(in srgb,var(--ink) 8%,transparent)}
 .acct-p a i{font-style:normal;width:22px;text-align:center}
+/* Nút dùng cùng phông với trang (trước đây một số nút rơi về Arial/system-ui) */
+button,input,select,textarea{font-family:inherit}
