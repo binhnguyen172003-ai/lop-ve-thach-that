@@ -52,3 +52,22 @@ test("trang chủ chia phần: chỉ hiện phần đang chọn, link tới mụ
   await page.evaluate(() => { location.hash = "#khoi"; }); await page.locator(".dt-hang summary").first().click(); await expect(page.locator(".dt-hang[open] .dt-bang")).toBeVisible(); await expect(page.locator("#ban-tin")).toBeHidden();
   await page.locator('#tc-phan [data-p="noi"], #nav-phan [data-p="noi"]').filter({visible:true}).click(); await expect(page.locator("#bang-vang")).toBeVisible();
 });
+test("vòng xoay giáo viên: người nghỉ và thẻ thêm chỉ quản lý thấy", async ({ page }, info) => {
+  await page.route("https://**/*", r => r.abort());
+  const them = `;window.__gv=ad=>{ isAdmin=ad; GIAO_VIEN.forEach((g,i)=>g.nghi=i===1); renderGiaoVien(); datPhan("lop"); };`;
+  await page.route("**/assets/js/app.js?*", r => r.fulfill({ contentType: "text/javascript", body: app + gia + them }));
+  await page.goto("/"); await page.waitForFunction(() => window.__gv);
+  await page.evaluate(() => __gv(false)); await expect(page.locator(".gv.da-nghi, .gv-them")).toHaveCount(0);
+  await page.evaluate(() => __gv(true)); await expect(page.locator(".gv.da-nghi [data-gv-lai]")).toHaveCount(1); await expect(page.locator("#gv-manage")).toHaveCount(0);
+  await page.locator("#gv-dots button").last().click(); await expect(page.locator(".gv-them")).toHaveClass(/\bon\b/); await page.waitForTimeout(700);
+  await page.locator("#giao-vien").screenshot({ path: info.outputPath("them.png") });
+  await page.locator("#gv-dots button").nth(-2).click(); await expect(page.locator(".gv.da-nghi")).toHaveClass(/\bon\b/); await page.waitForTimeout(700);
+  await page.locator("#giao-vien").screenshot({ path: info.outputPath("nghi.png") });
+  await page.locator("#gv-dots button").last().click(); await page.waitForTimeout(700); await page.locator("#gv-add").click(); await expect(page.locator("#gv-profile")).toBeVisible();
+});
+test("đã đăng nhập: bấm Tài khoản hiện bảng gọn, Khoá học và eBook nằm trong Bài tập", async ({ page }, info) => {
+  await mo(page, "", false); await page.evaluate(() => document.querySelector("#nav-acct").classList.add("has-ka")); await page.locator("#nav-acct").click();
+  await expect(page.locator('#acct-p a[href="#bai-tap"]')).toBeVisible(); await expect(page.locator('#acct-p a[href="#khoa-hoc"]')).toHaveCount(0);
+  await page.screenshot({ path: info.outputPath("acct.png") });
+  await page.locator('#acct-p a[href="#bai-tap"]').click(); await page.locator('#v-bai-tap .tabs.gom a[href="#ebook"]').click(); await expect(page.locator("#v-ebook")).toBeVisible();
+});

@@ -361,7 +361,9 @@ addEventListener("scroll", () => { if (khoaCuon) viTriCuon[khoaCuon] = scrollY; 
 function cuonToi(el, block = "start") {
   if (!el) return; hienPhan(el);
   const lech = () => { let h = 0; document.querySelectorAll("body > nav, .acc-nav").forEach(n => { const st = getComputedStyle(n).position, b = n.getBoundingClientRect();
-    if ((st === "sticky" || st === "fixed") && b.bottom > 0 && b.top < innerHeight / 4 && b.height < innerHeight / 3) h = Math.max(h, b.bottom); }); return h + 12; };
+    if ((st === "sticky" || st === "fixed") && b.bottom > 0 && b.top < innerHeight / 4 && b.height < innerHeight / 3) h = Math.max(h, b.bottom); });
+    const tc = $("#tc-phan"); if (tc && tc.offsetHeight && el.closest("#v-home > section[data-phan]")) h += tc.offsetHeight;   // điện thoại: thanh ba phần cũng dính ở đầu
+    return h + 12; };
   const dich = () => { const b = el.getBoundingClientRect(); return block === "center" ? b.top + b.height / 2 - (innerHeight + lech()) / 2 : b.top - lech(); };
   const ac = new AbortController(); ["touchstart", "wheel", "keydown"].forEach(t => addEventListener(t, () => ac.abort(), { passive: true, signal: ac.signal }));
   // Cuộn sau khi bố cục vẽ xong; ảnh / bảng phía trên tải xong làm trang dài ra thì canh lại khi trang đã đứng yên
@@ -399,12 +401,14 @@ $$("[data-tr]").forEach(e => e.style.setProperty("--c", (TRUONG[e.dataset.tr] ||
 gapMuc($("#xep-hang"), false); gapMuc($("#kho"), false);
 function hienPhan(el) { el.closest?.(".gap-duoc")?.moGap(); const s = el.closest?.("#v-home > section[data-phan]"); if (s && s.classList.contains("phan-an")) datPhan(s.dataset.phan); }
 $("#tc-phan").innerHTML = PHAN.map(([k, t]) => `<button type="button" class="tab" data-p="${k}" aria-pressed="${k === "noi"}">${t}</button>`).join("");
-$$("#tc-phan [data-p]").forEach(b => b.onclick = () => { datPhan(b.dataset.p); const y = $("#tc-phan").offsetTop - 70; if (scrollY > y) scrollTo(0, y); });
+$$("#tc-phan [data-p]").forEach(b => b.onclick = () => { datPhan(b.dataset.p); veDauPhan(b.dataset.p); });
+// Đổi phần là về đầu phần đó (thanh ba phần đang dính nên không đo theo thanh được)
+function veDauPhan(p) { $(`#v-home > section[data-phan="${p}"]:not([hidden])`)?.scrollIntoView({ block: "start" }); }
 // Thanh trên cùng (máy tính): ba phần trang chủ. Đang ở trang khác thì về trang chủ rồi mở đúng phần.
 $("#nav-phan").innerHTML = PHAN.map(([k, t]) => `<button type="button" class="link solo nav-p" data-p="${k}" aria-pressed="${k === "noi"}">${t}</button>`).join("");
 $$("#nav-phan [data-p]").forEach(b => b.onclick = () => {
   if ($("#v-home").hidden) location.hash = "#gioi-thieu";
-  requestAnimationFrame(() => { datPhan(b.dataset.p); const y = $("#tt-lop").getBoundingClientRect().top + scrollY - 80; scrollTo({ top: Math.max(0, y), behavior: "smooth" }); });
+  requestAnimationFrame(() => { datPhan(b.dataset.p); veDauPhan(b.dataset.p); });
 });
 // Tài khoản: đã đăng nhập thì bấm vào hiện bảng các mục của mình; chưa đăng nhập thì vào trang đăng nhập như cũ
 { const na = $("#nav-acct"), p = $("#acct-p");
@@ -1572,16 +1576,13 @@ function hoSoGiaoVien(g, xong) {
 function renderGiaoVien() {
   const box = $("#gv-grid"); if (!box) return;
   $("#giao-vien").hidden = false;
-  $("#gv-manage")?.remove();
-  if (isAdmin) { box.insertAdjacentHTML("beforebegin", '<div id="gv-manage" class="ctas"><button type="button" class="btn primary" id="gv-add">+ Thêm giáo viên</button></div>'); $("#gv-add").onclick = () => suaTheGiaoVien(); }
-  const dangDay = GIAO_VIEN.map((g, i) => [g, i]).filter(([g]) => !g.nghi), daNghi = GIAO_VIEN.map((g, i) => [g, i]).filter(([g]) => g.nghi);
-  if (isAdmin && daNghi.length) $("#gv-manage").insertAdjacentHTML("beforeend", `<div class="gv-nghi"><p class="gv-nghi-t">Giáo viên đã nghỉ <span class="muted">(không hiện trên web)</span></p><ul>${daNghi.map(([g, i]) => `<li><span>${esc(g.ten)}</span><button type="button" class="btn small" data-gv-lai="${i}">Cho dạy lại</button></li>`).join("")}</ul></div>`);
-  $$("#gv-manage [data-gv-lai]").forEach(b => b.onclick = () => luuDoiNgu(GIAO_VIEN.map((g, i) => i === Number(b.dataset.gvLai) ? { ...g, nghi: false } : g)).then(() => toast("Đã đưa lại lên đội ngũ.")).catch(() => toast("Chưa lưu được, thử lại.", "err")));
-  if (!dangDay.length) { box.innerHTML = '<p class="muted">Chưa có giáo viên trong đội ngũ.</p>'; return; }
-  const IMG = "assets/img/giao-vien/", n = dangDay.length;
+  // Quản lý thấy thêm trong vòng xoay: giáo viên đã nghỉ (thẻ mờ) và thẻ Thêm giáo viên ở cuối. Người xem chỉ thấy đội ngũ đang dạy.
+  const coSTT = GIAO_VIEN.map((g, i) => [g, i]), dangDay = coSTT.filter(([g]) => !g.nghi).concat(isAdmin ? coSTT.filter(([g]) => g.nghi) : []);
+  if (!dangDay.length && !isAdmin) { box.innerHTML = '<p class="muted">Chưa có giáo viên trong đội ngũ.</p>'; return; }
+  const IMG = "assets/img/giao-vien/", n = dangDay.length + (isAdmin ? 1 : 0);
   box.innerHTML = `<div class="gv-stage" id="gv-stage">${dangDay.map(([g, i], vt) => {
     const t = g.truong ? TRUONG[g.truong] : null;
-    return `<article class="gv${g.chinh ? " chinh" : ""}" data-i="${i}" aria-roledescription="thẻ" aria-label="${vt + 1} / ${n}: ${esc(g.ten)}">
+    return `<article class="gv${g.chinh ? " chinh" : ""}${g.nghi ? " da-nghi" : ""}" data-i="${i}" aria-roledescription="thẻ" aria-label="${vt + 1} / ${n}: ${esc(g.ten)}">
       <button type="button" class="gv-in" data-i="${i}" tabindex="-1">
         ${anhCD(g) ? `<img class="gv-bai gv-cd" src="${esc(anhCD(g))}" alt="Ảnh ${esc(g.ten)}" loading="lazy" decoding="async" width="480" height="480" draggable="false">`
           : g.anh ? `<img class="gv-bai${g.bai ? " gv-art-full" : ""}" src="${esc(g.bai || IMG + g.anh + "-bai.jpg")}" alt="Bài vẽ của ${esc(g.ten)}" loading="lazy" decoding="async" width="348" height="234" draggable="false">`
@@ -1589,22 +1590,24 @@ function renderGiaoVien() {
           : `<span class="gv-bai gv-bai-trong alt"><b>${esc(String(g.khoi || "").replace("Khối ", ""))}</b><small>${esc(g.vaiTro)} ${esc(g.khoi)}</small></span>`}
         ${anhCD(g) ? "" : `<span class="gv-ava">${g.anh ? `<img src="${esc(g.avatar || IMG + g.anh + ".jpg")}" alt="" loading="lazy" decoding="async" width="96" height="96" draggable="false">` : `<i>${esc(initials(g.ten))}</i>`}</span>`}
         <span class="gv-txt">
-          <span class="gv-vt">${esc(g.vaiTro)} · ${esc(g.khoi)}</span>
+          <span class="gv-vt">${g.nghi ? "Đã nghỉ · chỉ quản lý thấy" : `${esc(g.vaiTro)} · ${esc(g.khoi)}`}</span>
           <b class="gv-ten">${esc(g.ten)}</b>
           <span class="gv-ng">${t ? `<i class="gv-tr" style="--c:${esc(t.mau)}" title="${esc(t.ten)}">${esc(g.truong)}</i>` : ""}${esc(g.nganh)}</span>
         </span>
-      </button>${isAdmin ? `<div class="gv-edit-tools"><button type="button" class="btn small" data-gv-edit="${i}">Sửa</button><button type="button" class="btn small" data-gv-remove="${i}" aria-label="Cho ${esc(g.ten)} nghỉ">Cho nghỉ</button></div>` : ""}</article>`;
-  }).join("")}</div>
+      </button>${isAdmin ? `<div class="gv-edit-tools"><button type="button" class="btn small" data-gv-edit="${i}">Sửa</button>${g.nghi ? `<button type="button" class="btn small" data-gv-lai="${i}">Cho dạy lại</button>` : `<button type="button" class="btn small" data-gv-remove="${i}" aria-label="Cho ${esc(g.ten)} nghỉ">Cho nghỉ</button>`}</div>` : ""}</article>`;
+  }).join("")}${isAdmin ? `<article class="gv gv-them" data-them aria-roledescription="thẻ" aria-label="${n} / ${n}: Thêm giáo viên"><button type="button" class="gv-in" id="gv-add" tabindex="-1"><span class="gv-cong" aria-hidden="true">+</span><b>Thêm giáo viên</b></button></article>` : ""}</div>
   <div class="gv-ctl">
     <button type="button" class="gv-nav" id="gv-prev" aria-label="Anh chị trước">‹</button>
-    <div class="gv-dots" id="gv-dots">${dangDay.map(([g, i]) => `<button type="button" data-i="${i}" aria-label="${esc(g.ten)}"></button>`).join("")}</div>
+    <div class="gv-dots" id="gv-dots">${dangDay.map(([g]) => g.ten).concat(isAdmin ? ["Thêm giáo viên"] : []).map((ten, vt) => `<button type="button" data-i="${vt}" aria-label="${esc(ten)}"></button>`).join("")}</div>
     <button type="button" class="gv-nav" id="gv-next" aria-label="Anh chị sau">›</button>
   </div>`;
 
   $$("#gv-grid .gv-edit-tools").forEach(t => t.addEventListener("click", e => e.stopPropagation()));   // bấm Sửa / Cho nghỉ không mở ảnh to của thẻ
   $$("#gv-grid [data-gv-edit]").forEach(b => b.onclick = e => { e.stopPropagation(); suaTheGiaoVien(Number(b.dataset.gvEdit)); });
+  $$("#gv-grid [data-gv-lai]").forEach(b => b.onclick = () => luuDoiNgu(GIAO_VIEN.map((g, i) => i === Number(b.dataset.gvLai) ? { ...g, nghi: false } : g)).then(() => toast("Đã đưa lại lên đội ngũ.")).catch(() => toast("Chưa lưu được, thử lại.", "err")));
   $$("#gv-grid [data-gv-remove]").forEach(b => confirmButton(b, () => luuDoiNgu(GIAO_VIEN.map((g, i) => i === Number(b.dataset.gvRemove) ? { ...g, nghi: true } : g)), "Chắc chắn?"));
   const vx = vongXoay(box, $("#gv-stage"), $$("#gv-stage .gv"), $$("#gv-dots button"), $("#gv-prev"), $("#gv-next"), (c) => {
+    if ("them" in c.dataset) return suaTheGiaoVien();
     vx.pause(true); hoSoGiaoVien(GIAO_VIEN[Number(c.dataset.i)], () => vx.pause(false));   // bấm thẻ giữa: xem hồ sơ
   });
   $("#lb-close").addEventListener("click", () => vx.pause(false));
@@ -1882,33 +1885,6 @@ $("#dk-zalo").href = ZALO_LINK;
   }
   const sap = LICH_THI.map(e => ({ ...e, n: daysUntil(e.ngay) })).filter(e => e.n >= 0).sort((a, b) => a.n - b.n)[0];
   if (sap && !store.get("lvkv-moc-thi", null)) datBadgeThi(sap, "đầu tiên");
-
-  // Hiệu ứng rê chuột kiểu Apple (chỉ máy có chuột): ô sáng trượt theo mục đang rê + vệt sáng chạy theo chuột dọc mép menu
-  if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
-    const wrap = nav.querySelector(".wrap"), pill = document.createElement("span");
-    pill.className = "nav-pill"; pill.setAttribute("aria-hidden", "true"); wrap.prepend(pill);
-    const muc = () => [...wrap.querySelectorAll(".dd-t, .link.solo, .nav-search")].filter(x => x.offsetParent);
-    let hovered = null;
-    const dat = el => {
-      hovered = el;
-      const r = el.getBoundingClientRect(), w = wrap.getBoundingClientRect();
-      const pad = el.classList.contains("nav-search") ? 2 : 8;
-      const left = Math.max(wrap.scrollLeft + 2, r.left - w.left + wrap.scrollLeft - pad);
-      const right = Math.min(wrap.scrollLeft + wrap.clientWidth - 2, r.right - w.left + wrap.scrollLeft + pad);
-      const height = r.height + 4;
-      const lift = 2;
-      pill.style.cssText = `left:${left}px;top:${r.top - w.top - lift}px;width:${Math.max(0, right - left)}px;height:${height}px`;
-      pill.classList.add("on");
-    };
-    const alignPill = () => { if (hovered && pill.classList.contains("on")) dat(hovered); };
-    addEventListener("resize", alignPill, { passive: true });
-    wrap.addEventListener("scroll", alignPill, { passive: true });
-    if (document.fonts) document.fonts.ready.then(alignPill);
-    wrap.addEventListener("pointerover", e => { const el = muc().find(x => x.contains(e.target)); if (el) dat(el); });
-    wrap.addEventListener("pointerleave", () => { hovered = null; pill.classList.remove("on"); });
-    nav.addEventListener("pointermove", e => { const r = nav.getBoundingClientRect(); nav.style.setProperty("--mx", (e.clientX - r.left) + "px"); nav.classList.add("roi"); }, { passive: true });
-    nav.addEventListener("pointerleave", () => nav.classList.remove("roi"));
-  }
 
   // Menu trong suốt khi nằm trên hero, có nền khi cuộn xuống
   const setNavH = () => root.style.setProperty("--nav-h", nav.offsetHeight + "px");
@@ -3992,7 +3968,8 @@ function ddNgay(ngay) {
 /* ================= Khu Tài khoản: thanh công cụ + ô đi nhanh ================= */
 const canLearnNow = () => !!user && !needVerify && (approved || isTeacher);
 function renderAccNav() {
-  const can = { learn: canLearnNow(), teacher: canLearnNow() && isTeacher, admin: canLearnNow() && isAdmin };
+  const can = { learn: canLearnNow(), teacher: canLearnNow() && isTeacher, admin: canLearnNow() && isAdmin, khach: !canLearnNow() };   // khach: chưa vào học thì Khoá học đứng riêng; vào học rồi thì nằm trong Bài tập, giáo trình
+  $$(".tabs.gom [data-hoc]").forEach(x => x.hidden = !can.learn);
   let shown = 0;
   $$("#acc-nav [data-acc]").forEach(a => { const ok = !a.dataset.can || can[a.dataset.can]; a.hidden = !ok; if (ok) shown++; });
   const page = $("#acc-nav").dataset.page || "home";
