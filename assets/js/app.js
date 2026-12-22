@@ -628,41 +628,26 @@ batPin();
 /* ---------- Fanpage: điền link trang trong noi-dung.js là bài mới trên Facebook tự hiện ở mục Bản tin ---------- */
 { const o = $("#fb-trang"), u = LIEN_HE.fanpage || "";
   if (o && /^https:\/\/www\.facebook\.com\//.test(u)) { o.hidden = false; o.innerHTML = `<summary>Bài mới trên trang Facebook của lớp</summary><iframe title="Trang Facebook của lớp" loading="lazy" src="${esc("https://www.facebook.com/plugins/page.php?" + new URLSearchParams({ href: u, tabs: "timeline", width: "340", height: "600", small_header: "true" }))}"></iframe>`; } }
-/* ---------- Băng thẻ mạng xã hội: tự xoay, dừng khi người xem chạm/rê chuột, vuốt tay được ---------- */
+/* ---------- Kênh của lớp: mỗi tab nhúng thẳng giao diện nền tảng (TikTok, Instagram, Pinterest). Chỉ tải khi người xem cuộn tới. ---------- */
 function batMxh() {
-  const box = $("#mxh"), tr = $("#mxh-track"); if (!box || !tr) return;
+  const box = $("#mxh"), tab = $("#mxh-tab"), khung = $("#mxh-khung"); if (!box) return;
   if (!MXH.length) { box.hidden = true; return; }
-  const ICON = {
-    tiktok: '<path d="M14 4v10.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M14 4c.4 2.4 2 4 4.5 4.3"/>',
-    facebook: '<path d="M14 8h2.5V4.5H14a3.5 3.5 0 0 0-3.5 3.5v2.5H8V14h2.5v6.5H14V14h2.5l.5-3.5h-3V8.5c0-.3.2-.5.5-.5z"/>',
-    instagram: '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".8"/>',
-    pinterest: '<circle cx="12" cy="12" r="9"/><path d="M11 8.5c2.5-1 5 .5 4.5 3s-3 3.5-4.5 2.5M11.5 10l-2 10"/>',
-    youtube: '<rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="M10 9.5v5l4.5-2.5z"/>' };
-  tr.innerHTML = MXH.map((m, i) => `<a class="mxh-the mxh-${esc(m.loai)}" href="${esc(m.link)}" target="_blank" rel="noopener" data-i="${i}" aria-label="${esc(m.ten)} ${esc(m.tk || "")} (mở tab mới)">
-    <span class="mxh-ico"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[m.loai] || ICON.instagram}</svg></span>
-    <span class="mxh-chu"><b>${esc(m.ten)}</b><small>${esc(m.tk || "")}</small><span class="muted">${esc(m.moTa || "")}</span></span>
-    <span class="go">${esc(m.nut || "Xem")} ↗</span></a>`).join("");
-  const the = [...tr.children], dots = $("#mxh-dots"), ctl = $("#mxh .mxh-ctl");
-  let cur = 0, dung = false, hen = 0, vt = [];
-  const giam = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  // Các vị trí cuộn được (thẻ cuối có thể không cuộn tới mép trái được → gộp lại)
-  const tinhVT = () => { const max = tr.scrollWidth - tr.clientWidth; vt = [...new Set(the.map(t => Math.round(Math.min(t.offsetLeft - tr.offsetLeft, max))))].filter(x => x >= 0);
-    if (max <= 4) vt = [0]; ctl.hidden = vt.length < 2;
-    dots.innerHTML = vt.map((_, k) => `<button type="button" aria-label="Nhóm kênh ${k + 1}"></button>`).join("");
-    [...dots.children].forEach((d, k) => d.onclick = () => den(k)); cur = Math.min(cur, vt.length - 1); danh(); };
-  const danh = () => [...dots.children].forEach((d, k) => d.setAttribute("aria-current", k === cur));
-  const den = k => { if (vt.length < 2) return; cur = (k + vt.length) % vt.length; tr.scrollTo({ left: vt[cur], behavior: giam ? "auto" : "smooth" }); danh(); };
-  tr.addEventListener("scroll", () => { clearTimeout(tr._h); tr._h = setTimeout(() => { const x = tr.scrollLeft; let g = 0; vt.forEach((v, k) => { if (Math.abs(v - x) < Math.abs(vt[g] - x)) g = k; }); cur = g; danh(); }, 90); }, { passive: true });
-  const chay = () => { clearInterval(hen); if (giam) return; hen = setInterval(() => { if (!dung && !document.hidden && vt.length > 1) den(cur + 1); }, 4000); };
-  // Dừng xoay khi người xem đang chạm, rê chuột hoặc dùng bàn phím trong khối
-  box.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") dung = true; });
-  box.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") dung = false; });
-  box.addEventListener("pointerdown", () => { dung = true; clearTimeout(box._h); box._h = setTimeout(() => dung = false, 6000); });
-  box.addEventListener("focusin", () => dung = true); box.addEventListener("focusout", () => dung = false);
-  $("#mxh-prev").onclick = () => den(cur - 1); $("#mxh-next").onclick = () => den(cur + 1);
-  addEventListener("resize", () => { clearTimeout(box._r); box._r = setTimeout(tinhVT, 150); });
-  tinhVT();
-  chay();
+  const ten = u => (u.match(/(?:tiktok|instagram|pinterest)\.com\/@?([^/?#]+)/) || [])[1] || "";
+  const nap = (src, cu) => { document.querySelector(`script[data-mxh="${cu}"]`)?.remove(); const sc = document.createElement("script"); sc.src = src; sc.async = true; sc.dataset.mxh = cu; document.body.append(sc); };
+  const mo = m => `<a class="btn mxh-mo" href="${esc(m.link)}" target="_blank" rel="noopener">${esc(m.nut || "Xem")} trên ${esc(m.ten.replace("Nhóm ", ""))} ↗</a>`;
+  const ve = i => {
+    const m = MXH[i], u = ten(m.link);
+    $$("#mxh-tab .tab").forEach((b, k) => b.setAttribute("aria-selected", k === i));
+    if (m.loai === "tiktok" && u) { khung.innerHTML = `<blockquote class="tiktok-embed" cite="https://www.tiktok.com/@${esc(u)}" data-unique-id="${esc(u)}" data-embed-type="creator" style="max-width:780px;min-width:288px;margin:0 auto"><section><a target="_blank" rel="noopener" href="${esc(m.link)}">@${esc(u)}</a> đang tải video mới…</section></blockquote>` + mo(m); nap("https://www.tiktok.com/embed.js", "tt"); }
+    else if (m.loai === "instagram" && u) khung.innerHTML = `<iframe class="mxh-nhung" src="https://www.instagram.com/${esc(u)}/embed" title="Bài mới trên Instagram của lớp" loading="lazy" scrolling="no"></iframe>` + mo(m);
+    else if (m.loai === "pinterest") { khung.innerHTML = `<div class="mxh-pin"><a data-pin-do="embedUser" data-pin-board-width="${Math.min(khung.clientWidth || 360, 900)}" data-pin-scale-height="520" data-pin-scale-width="${khung.clientWidth < 500 ? 80 : 120}" href="${esc(m.link)}">Bộ sưu tập Pinterest của lớp</a></div>` + mo(m); window.PinUtils ? PinUtils.build() : nap("https://assets.pinterest.com/js/pinit.js", "pin"); }
+    else khung.innerHTML = `<div class="mxh-nhom"><b>${esc(m.ten)}</b><p class="muted">${esc(m.moTa || "")}. Nhóm riêng của lớp nên Facebook không cho hiện bài ra ngoài, bấm vào để xem trong nhóm.</p>${mo(m)}</div>`;
+  };
+  tab.innerHTML = MXH.map((m, i) => `<button type="button" class="tab" role="tab" aria-selected="false" data-i="${i}">${esc(m.ten)}</button>`).join("");
+  $$("#mxh-tab .tab").forEach(b => b.onclick = () => ve(+b.dataset.i));
+  khung.innerHTML = `<p class="muted mxh-cho">Kéo xuống để xem bài mới trên kênh của lớp.</p>`;
+  const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); ve(0); } }, { rootMargin: "300px" });
+  io.observe(box);
 }
 batMxh();
 

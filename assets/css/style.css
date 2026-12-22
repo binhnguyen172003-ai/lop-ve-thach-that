@@ -4894,3 +4894,12 @@ i.tr{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-rad
 .dd-so{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 10px}
 .dd-so b{font-size:2rem;line-height:1}
 .dd-cong{margin:12px 0 0;font-size:.9rem}
+/* Kênh của lớp: tab + khung nhúng của nền tảng */
+.mxh-tab{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:12px}
+.mxh-tab .tab{flex:0 0 auto}
+.mxh-tab .tab[aria-selected="true"]{background:var(--ink);color:var(--paper)}
+.mxh-khung{display:grid;gap:12px;justify-items:center;min-height:200px;padding:12px;border:1px solid var(--rule);border-radius:14px;background:var(--sheet)}
+.mxh-khung blockquote,.mxh-pin{width:100%}
+.mxh-nhung{width:100%;max-width:540px;height:620px;border:0;border-radius:10px;background:#fff}
+.mxh-nhom{max-width:520px;text-align:center;display:grid;gap:8px;justify-items:center;padding:20px 8px}
+.mxh-cho{align-self:center}
