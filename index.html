@@ -661,16 +661,29 @@
           <p class="muted compose-note">Một đề bài rõ ràng giúp học viên bắt đầu đúng hướng.</p>
           <form id="f-bt">
             <fieldset id="bt-fields">
-              <label for="bt-ten">Tên bài tập *<input id="bt-ten" required maxlength="180" placeholder="VD: Dựng hình và lên bóng khối hộp"></label>
+              <label for="bt-ten">Tiêu đề bài tập *<input id="bt-ten" required maxlength="180" placeholder="VD: Di sản văn hoá Việt Nam"></label>
               <div class="fgrid">
-                <label for="bt-khoa">Khóa học<select id="bt-khoa" required></select></label>
+                <label for="bt-khoa">Môn học<select id="bt-khoa" required></select></label>
                 <label for="bt-han">Hạn nộp *<input id="bt-han" type="date" required></label>
               </div>
               <label for="bt-loai">Loại bài<select id="bt-loai"><option value="nha">Bài về nhà</option><option value="lop">Bài trên lớp</option></select></label>
-              <label for="bt-lop">Lớp / nhóm<input id="bt-lop" maxlength="120" placeholder="VD: 2k9 khối H · Kim Quan"></label>
-              <label for="bt-cho">Giao cho<select id="bt-cho"><option value="tatca">Cả lớp (mọi học viên)</option><option value="Bình Phú">Học viên cơ sở Bình Phú</option><option value="Kim Quan">Học viên cơ sở Kim Quan</option><option value="chon">Chọn học viên cụ thể…</option></select></label>
+              <fieldset class="bt-khoa-hv" id="bt-khoa-hv"><legend>Giao cho khoá</legend><div class="bk-ds" id="bk-ds"></div><small class="muted" id="bk-so" role="status"></small></fieldset>
+              <label for="bt-cho">Phạm vi<select id="bt-cho"><option value="tatca">Cả hai cơ sở</option><option value="Bình Phú">Chỉ cơ sở Bình Phú</option><option value="Kim Quan">Chỉ cơ sở Kim Quan</option><option value="chon">Chọn học viên cụ thể…</option></select></label>
               <div class="bt-chon" id="bt-chon" hidden><input id="bt-chon-tim" type="search" placeholder="Tìm tên học viên" aria-label="Tìm học viên để giao bài" autocomplete="off"><div class="bt-chon-ds" id="bt-chon-ds"></div><small class="muted" id="bt-chon-so" role="status"></small></div>
-              <label for="bt-mota">Yêu cầu bài tập<textarea id="bt-mota" rows="5" maxlength="5000" placeholder="Khổ giấy, chất liệu, nội dung cần làm và tiêu chí hoàn thành…"></textarea></label>
+              <div class="bt-de" id="bt-de">
+                <div class="attachment-label"><b>Ảnh đề</b><span>Hiện ngay trên bài của học viên</span></div>
+                <div class="bd-nut"><button type="button" class="btn small" data-de-kieu="mau" aria-pressed="false">Tạo theo mẫu đề thi</button><label class="btn small bd-tai">Tải ảnh đề có sẵn<input type="file" id="bd-anh" accept="image/*"></label></div>
+                <div class="bd-form" id="bd-form" hidden>
+                  <label for="bd-mau">Mẫu đề<select id="bd-mau"></select></label>
+                  <label for="bd-de">Đề bài<textarea id="bd-de" rows="4" maxlength="1200" placeholder="VD: Anh (chị) hãy sáng tạo một bài trang trí màu với chủ đề…"></textarea></label>
+                  <div class="fgrid"><label for="bd-khung">Khung hình / khổ giấy<input id="bd-khung" maxlength="80"></label><label for="bd-phut">Thời gian (phút)<input id="bd-phut" type="number" inputmode="numeric" min="0" max="2000"></label></div>
+                  <label for="bd-cl">Chất liệu<input id="bd-cl" maxlength="120"></label>
+                  <label for="bd-yc">Yêu cầu in trên đề (mỗi dòng một ý)<textarea id="bd-yc" rows="4" maxlength="800"></textarea></label>
+                  <label class="btn small bd-tai">Thêm ảnh mẫu vào đề<input type="file" id="bd-anh-mau" accept="image/*"></label>
+                </div>
+                <div class="bd-xem" id="bd-xem" hidden><img id="bd-hinh" alt="Xem trước ảnh đề"><button type="button" class="btn small" id="bd-bo">Bỏ ảnh đề</button></div>
+              </div>
+              <label for="bt-mota">Lời dặn thêm<textarea id="bt-mota" rows="3" maxlength="5000" placeholder="Không bắt buộc. VD: Phác 3 bố cục nhỏ trước khi lên màu…"></textarea></label>
               <div class="attachment-label"><b>Tài liệu đính kèm</b><span>Không bắt buộc</span></div>
               <ul class="file-queue" id="bt-file-existing" aria-label="Tệp đang có của bài" hidden></ul>
               <label class="file-drop" id="bt-drop" for="bt-files">

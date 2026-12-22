@@ -1,4 +1,6 @@
 import { createSessionData } from "./session-data.js?v=20261014audit1";
+import { giaoCho, khoaCua, tenKhoa, nhanKhoa, KHOA_CHINH } from "./giao-bai.js?v=20261221khoa";
+import { MAU_DE, veDe, xuatDe } from "./de-thi.js?v=20261221khoa";
 import { DRIVE_BAI_TAP, NOP_DRIVE_URL, NOP_DRIVE_THU_MUC, la2K9, driveURL } from "./drive-bai-tap.js?v=20261021drive";
 import { taoKiemBai, theTienDoEm, gomBai, loaiBai, LOAI_BAI as TEN_LOAI_BT, baiMoiNop, ngayVNCua } from "./kiem-bai.js?v=20261221kiembai";
 import { buoiCuaLop, buoiHomNay, maBuoi, veRoi, nhacHoc, bayNgay, suKienLich, linkGoogleLich, tepLich, tuDonHocThu } from "./nhac-hoc.js?v=20261221";
@@ -2040,8 +2042,6 @@ let needRedraw = false;
 // Khi giáo viên gõ xong (rời ô nhập), vẽ lại nếu trong lúc gõ có dữ liệu mới.
 document.addEventListener("focusout", () => setTimeout(() => { if (needRedraw) renderHomework(); }, 0));
 let lessons = [], homework = [], roster = [], requests = [], progressAll = {};
-// Bài giao cho cả lớp (choHv trống) hoặc cho từng học viên; có thể giới hạn theo cơ sở
-const giaoCho = (h, r) => (!Array.isArray(h.choHv) || !h.choHv.length || h.choHv.includes(r.id)) && (!h.coSo || String(r.coso || "").includes(h.coSo));
 let myProgress = { bai: {}, baitap: {} };
 let course = null, lessonId = null, hwView = "open";
 let hinhBai = null, hinhBaiDang = false;
@@ -2683,6 +2683,7 @@ function nopLai(id) {
   renderHomework(); if (typeof capNhatNhac === "function") capNhatNhac();
 }
 function renderHomework() {
+  if (isTeacher) veKhoaHV();
   renderDriveBaiTap();
   try { capNhatNhac(); } catch (e) {}
   // Không vẽ lại khi giáo viên đang gõ điểm/nhận xét, tránh mất chữ đang gõ.
@@ -2721,12 +2722,12 @@ function renderHomework() {
     if ($("#hw-clear")) $("#hw-clear").onclick = () => { $("#hw-search").value = ""; courseSelect.value = ""; renderHomework(); };
     return;
   }
-  const students = roster.length;
   $("#hw-list").innerHTML = list.map(h => {
     const n = ngayConLai(h.han); const [, m, d] = String(h.han).split("-");
     const due = !h.han ? "Chưa đặt hạn nộp" : n < 0 ? `Hết hạn ${d}/${m}` : n === 0 ? "Hạn nộp hôm nay" : `Hạn ${d}/${m} · còn ${n} ngày`;
-    const submitted = roster.filter(r => (progressAll[r.id] || {}).baitap && progressAll[r.id].baitap[h.id]).length;
-    const graded = roster.filter(r => (feedbackAll[r.id] || {})[h.id]).length;
+    const nhan = roster.filter(r => giaoCho(h, r)), students = nhan.length;
+    const submitted = nhan.filter(r => (progressAll[r.id] || {}).baitap && progressAll[r.id].baitap[h.id]).length;
+    const graded = nhan.filter(r => (feedbackAll[r.id] || {})[h.id]).length;
     const fb = myFeedback[h.id];
     const staffBar = `<div class="hw-stats"><span class="chip ok">${submitted}/${students} đã nộp</span><span class="chip">${graded} đã chấm</span></div>
         <button class="btn small primary" data-grade="${esc(h.id)}">${gradeOpen.has(h.id) ? "Đóng chấm bài" : "Chấm bài"}</button>
@@ -2738,8 +2739,8 @@ function renderHomework() {
     // Yêu cầu nhiều dòng → gạch đầu dòng cho dễ đọc
     const dong = String(h.mota || "").split("\n").map(x => x.replace(/^\s*[-•*+]\s*/, "").trim()).filter(Boolean);
     const moTa = dong.length > 1 ? `<ul class="desc">${dong.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : h.mota ? `<p class="desc">${esc(h.mota)}</p>` : "";
-    return `<div class="hw" data-nhac-id="${esc("bt-" + h.id)}"><div>${tt ? `<span class="hw-tt tt-${tt[0]}">${tt[1]}</span>` : ""}<p class="eyebrow">${TEN_LOAI_BT[loaiBai(h)]} · ${esc(h.khoa)}${h.lop ? " · " + esc(h.lop) : ""}</p><h3>${esc(h.ten)}</h3></div>
-      <p class="due ${n <= 1 ? "late" : ""}">${due}</p>${moTa}
+    return `<div class="hw" data-nhac-id="${esc("bt-" + h.id)}"><div>${tt ? `<span class="hw-tt tt-${tt[0]}">${tt[1]}</span>` : ""}<p class="eyebrow">${TEN_LOAI_BT[loaiBai(h)]} · ${esc(h.khoa)}${nhanKhoa(h) ? " · " + esc(nhanKhoa(h)) : ""}${h.lop ? " · " + esc(h.lop) : ""}</p><h3>${esc(h.ten)}</h3></div>
+      <p class="due ${n <= 1 ? "late" : ""}">${due}</p>${h.coDe ? `<button type="button" class="hw-de" data-de="${esc(h.id)}" aria-label="Phóng to ảnh đề ${esc(h.ten)}"><span class="muted">Đang tải ảnh đề…</span></button>` : ""}${moTa}
       ${homeworkFilesHTML(h)}
       ${!isTeacher && fb ? `<p class="fb ${fb.trangThai === "lamlai" ? "lamlai" : fb.trangThai === "dat" ? "dat" : ""}"><b>Anh chị nhận xét${fb.diem ? ` · Điểm ${esc(fb.diem)}` : ""}:</b> ${esc(fb.nhanXet || "")}${fb.tieuChi ? `<span class="tc-ket">${TIEU_CHI.map(([k, t]) => `<i class="${fb.tieuChi[k] === false ? "chua" : "ok"}">${fb.tieuChi[k] === false ? "✗" : "✓"} ${t}</i>`).join("")}</span>` : ""}<br><span class="muted">${esc(fb.nguoiCham || "")} · ${fmtDate(fb.luc)}</span></p>` : ""}
       ${!isTeacher && canLamLai(fb, myProgress.baitap[h.id]) ? `<div class="lamlai-box"><b>⚠ Bài này cần làm lại</b><span>Chưa đạt: ${esc(chuaDat(fb).join(", ") || "theo nhận xét của anh chị")}.${fb.hanLamLai ? ` Hạn nộp lại: <b>${ngayVN(fb.hanLamLai)}</b>` : ""} Làm lại sớm để không bị chậm tiến độ cả lớp nhé.</span>${nopDrive() ? "" : `<button class="btn small primary" data-nl="${esc(h.id)}">Em đã làm lại · Nộp lại</button>`}</div>` : ""}
@@ -2748,6 +2749,7 @@ function renderHomework() {
       <div class="acts${isTeacher ? " hw-staff-actions" : ""}">${isTeacher ? staffBar : studentBar}</div>
       ${isTeacher && gradeOpen.has(h.id) ? gradeTable(h) : ""}</div>`;
   }).join("");
+  $$("#hw-list [data-de]").forEach(napAnhDe);
   // Nộp: bấm 1 lần. Huỷ nộp: phải bấm 2 lần, và bỏ qua cú chạm trong 0,9 giây đầu (chạm đúp không vô tình huỷ)
   const veLuc = Date.now();
   $$("#hw-list [data-hw]").forEach(b => { const id = b.dataset.hw;
@@ -2956,20 +2958,75 @@ function moSuaBaiTap(h, nhanBan) {
   $("#bt-ten").value = nhanBan ? `${h.ten} (bản sao)`.slice(0, 180) : (h.ten || "");
   if ([...$("#bt-khoa").options].some(o => o.value === h.khoa)) $("#bt-khoa").value = h.khoa;
   $("#bt-han").value = nhanBan ? "" : (h.han || "");
-  if ($("#bt-loai")) $("#bt-loai").value = loaiBai(h); $("#bt-lop").value = h.lop || ""; $("#bt-mota").value = h.mota || ""; datGiaoChoForm(h);
+  if ($("#bt-loai")) $("#bt-loai").value = loaiBai(h); $("#bt-mota").value = h.mota || ""; datGiaoChoForm(h);
   // Tệp đính kèm gắn với mã bài gốc nên bản sao không mang theo tệp; anh chị đính kèm lại nếu cần.
   editingHomeworkId = nhanBan ? null : h.id;
   editingHomeworkKept = nhanBan ? [] : (Array.isArray(h.tepDinhKem) ? h.tepDinhKem.filter(f => validAttachmentPath(f.path,h.id)) : []);
+  datLaiDe();
+  deGiu = nhanBan ? 0 : (h.coDe || 0);
+  if (h.coDe) layAnhDe(h).then(a => { if (a && !deKieu && $("#bt-ten").value.startsWith(h.ten)) { deTai = a; deKieu = "tai"; veXemDe(); } }).catch(() => toast("Chưa tải được ảnh đề cũ. Đợi có mạng rồi mở lại để không mất ảnh.", "err"));
   renderKeptFiles(); datCheDoSoanBai(nhanBan ? "saochep" : "sua");
   $("#hw-composer").open = true;
   $("#hw-composer").scrollIntoView({block:"start", behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"});
   $("#bt-ten").focus({preventScroll:true});
 }
-/* ----- Ô "Giao cho": cả lớp / theo cơ sở / chọn học viên cụ thể ----- */
-let btChon = new Set();
-function giaoChoForm() { const k = $("#bt-cho").value; return { choHv: k === "chon" ? [...btChon] : [], coSo: k === "Bình Phú" || k === "Kim Quan" ? k : "" }; }
-function datGiaoChoForm(h) { btChon = new Set(h && Array.isArray(h.choHv) ? h.choHv : []); $("#bt-cho").value = btChon.size ? "chon" : (h && h.coSo) || "tatca"; veChonHv(); }
+/* ----- Ảnh đề: lưu ở baitap/_de-<mã bài>, tách khỏi bài để danh sách bài vẫn nhẹ.
+   Tài liệu này không có trường "han" nên truy vấn danh sách bài (orderBy han) không kéo nó về. ----- */
+const refDe = id => doc(db, "baitap", "_de-" + id), khoDe = new Map();
+function layAnhDe(h) {
+  const k = `${h.id}|${h.coDe}`;
+  if (!khoDe.has(k)) khoDe.set(k, getDoc(refDe(h.id)).then(d => (d.exists() && d.data().anh) || "").catch(e => { khoDe.delete(k); throw e; }));
+  return khoDe.get(k);
+}
+async function napAnhDe(o) {
+  const h = homework.find(x => x.id === o.dataset.de); if (!h) return;
+  try {
+    const src = await layAnhDe(h); if (!o.isConnected) return;
+    if (!/^data:image\/(webp|jpeg|png);base64,/.test(src)) { o.innerHTML = '<span class="muted">Không tìm thấy ảnh đề. Nhờ anh chị gửi lại.</span>'; return; }
+    const i = new Image(); i.src = src; i.alt = "Ảnh đề: " + h.ten; o.replaceChildren(i);
+    o.onclick = () => { const p = moHop(`<h3>${esc(h.ten)}</h3><div class="hw-de-to"><img alt="${esc("Ảnh đề: " + h.ten)}"></div><a class="btn small" download="${esc(tenTep(h.ten))}">Tải ảnh đề về máy</a>`, "Ảnh đề");
+      p.el.querySelector("img").src = src; p.el.querySelector("a[download]").href = src; };
+  } catch (e) { if (o.isConnected) { o.innerHTML = '<span class="muted">Chưa tải được ảnh đề. Chạm để thử lại.</span>'; o.onclick = () => napAnhDe(o); } }
+}
+const tenTep = t => "De " + String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").replace(/[^\w -]/g, "").trim().slice(0, 60) + ".webp";
+let deKieu = "", deTai = "", deMau = null, deGiu = 0;   // deGiu: đang sửa bài đã có ảnh đề và chưa bấm bỏ
+// deKieu: "" không có · "mau" vẽ theo mẫu · "tai" ảnh có sẵn (hoặc ảnh đang có của bài)
+const deCv = document.createElement("canvas");
+$("#bd-mau").innerHTML = MAU_DE.map(m => `<option value="${m.ma}">${esc(m.ten)}</option>`).join("");
+const dienMau = () => { const m = MAU_DE.find(x => x.ma === $("#bd-mau").value) || MAU_DE[0]; $("#bd-khung").value = m.khung; $("#bd-cl").value = m.cl; $("#bd-phut").value = m.phut; $("#bd-yc").value = m.yc; };
+const soLieuDe = () => ({ mau: $("#bd-mau").value, ten: $("#bt-ten").value.trim(), de: $("#bd-de").value, khung: $("#bd-khung").value, cl: $("#bd-cl").value, phut: Number($("#bd-phut").value) || 0, yc: $("#bd-yc").value, loai: $("#bt-loai").value, han: $("#bt-han").value });
+function veXemDe() {
+  $("#bd-form").hidden = deKieu !== "mau"; $("[data-de-kieu]").setAttribute("aria-pressed", deKieu === "mau"); $("#bd-xem").hidden = !deKieu;
+  if (deKieu === "mau") { veDe(deCv, soLieuDe(), deMau); $("#bd-hinh").src = deCv.toDataURL("image/jpeg", .8); } else if (deKieu) $("#bd-hinh").src = deTai; else $("#bd-hinh").removeAttribute("src");
+}
+function datLaiDe() { deGiu = 0; deKieu = ""; deTai = ""; deMau = null; veXemDe(); }
+$("[data-de-kieu]").onclick = () => { if (deKieu !== "mau") { deKieu = "mau"; if (!$("#bd-khung").value && !$("#bd-yc").value) dienMau(); } veXemDe(); };
+$("#bd-mau").onchange = () => { dienMau(); veXemDe(); };
+$("#bd-bo").onclick = datLaiDe;
+{ let hen; const ve = () => { clearTimeout(hen); hen = setTimeout(() => { if (deKieu === "mau") veXemDe(); }, 200); };
+  ["#bt-ten", "#bt-han", "#bt-loai", "#bd-de", "#bd-khung", "#bd-cl", "#bd-phut", "#bd-yc"].forEach(i => $(i).addEventListener("input", ve)); }
+$("#bd-anh").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  try { deTai = await nenAnh(f, 1800, 600000); deKieu = "tai"; veXemDe(); } catch (x) { toast(x.message, "err"); } };
+$("#bd-anh-mau").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  try { const i = new Image(); i.src = await nenAnh(f, 1400, 900000); await i.decode(); deMau = i; veXemDe(); } catch (x) { toast(x.message || "Không mở được ảnh này.", "err"); } };
+/* ----- "Giao cho khoá": tích một, nhiều khoá hoặc tất cả ----- */
+let btKhoa = new Set(), btChon = new Set();   // btKhoa trống = tất cả
+const hvLop = () => roster.filter(r => !["giaovien", "trogiang"].includes(r.vaiTro) && !teachers.some(t => t.id === r.id));
+function veKhoaHV() {
+  const ds = hvLop(), nam = [...new Set([...KHOA_CHINH, ...btKhoa, ...ds.map(khoaCua).filter(n => n > 1950)])].sort((a, b) => a - b);
+  const dem = n => ds.filter(r => khoaCua(r) === n).length;
+  $("#bk-ds").innerHTML = `<label class="bk"><input type="checkbox" value="0"${btKhoa.size ? "" : " checked"}><span>Tất cả</span></label>`
+    + nam.filter(n => KHOA_CHINH.includes(n) || btKhoa.has(n) || dem(n) > 1).map(n => `<label class="bk"><input type="checkbox" value="${n}"${btKhoa.has(n) ? " checked" : ""}><span>${tenKhoa(n)}${ds.length ? ` <small>${dem(n)}</small>` : ""}</span></label>`).join("");
+  $("#bt-khoa-hv").hidden = $("#bt-cho").value === "chon";
+  const nhan = ds.filter(r => giaoCho({ khoaHV: [...btKhoa], coSo: giaoChoForm().coSo }, r)).length, thieu = ds.filter(r => !khoaCua(r));
+  $("#bk-so").textContent = !ds.length ? "" : `${nhan} học viên sẽ nhận bài.` + (btKhoa.size && thieu.length ? ` ${thieu.length} bạn chưa có năm sinh nên không nhận: ${thieu.slice(0, 4).map(r => r.ten || r.id).join(", ")}${thieu.length > 4 ? "…" : ""}. Bổ sung ở Quản lý.` : "");
+}
+$("#bk-ds").onchange = e => { const n = Number(e.target.value); if (!n) btKhoa.clear(); else if (e.target.checked) btKhoa.add(n); else btKhoa.delete(n); veKhoaHV(); };
+/* ----- Phạm vi: cả hai cơ sở / một cơ sở / chọn học viên cụ thể ----- */
+function giaoChoForm() { const k = $("#bt-cho").value; return { choHv: k === "chon" ? [...btChon] : [], khoaHV: k === "chon" ? [] : [...btKhoa].sort((a, b) => a - b), coSo: k === "Bình Phú" || k === "Kim Quan" ? k : "" }; }
+function datGiaoChoForm(h) { btChon = new Set(h && Array.isArray(h.choHv) ? h.choHv : []); btKhoa = new Set(h && Array.isArray(h.khoaHV) ? h.khoaHV.map(Number) : []); $("#bt-cho").value = btChon.size ? "chon" : (h && h.coSo) || "tatca"; veChonHv(); }
 function veChonHv() {
+  veKhoaHV();
   const o = $("#bt-chon"), mo = $("#bt-cho").value === "chon"; o.hidden = !mo; if (!mo) return;
   const q = timTen($("#bt-chon-tim").value), ds = roster.filter(r => r.vaiTro !== "giaovien" && (!q || timTen(r.ten).includes(q) || String(r.gmail || r.id).includes(q)));
   $("#bt-chon-ds").innerHTML = ds.slice(0, 200).map(r => `<label class="tv-chk"><input type="checkbox" value="${esc(r.id)}"${btChon.has(r.id) ? " checked" : ""}> <span>${esc(r.ten || r.id)}${r.coso ? ` <small class="muted">${esc(r.coso)}</small>` : ""}</span></label>`).join("") || '<p class="muted">Không tìm thấy học viên.</p>';
@@ -2983,7 +3040,7 @@ $("#bt-cho").onchange = veChonHv; $("#bt-chon-tim").oninput = veChonHv;
 $("#bt-chon-ds").onchange = e => { const c = e.target.closest("input[type=checkbox]"); if (!c) return; if (c.checked) btChon.add(c.value); else btChon.delete(c.value); $("#bt-chon-so").textContent = btChon.size ? `Đã chọn ${btChon.size} học viên` : "Chưa chọn ai"; };
 function thoatSuaBaiTap(xoaForm) {
   editingHomeworkId = null; editingHomeworkKept = []; renderKeptFiles(); datCheDoSoanBai("moi");
-  if (xoaForm) { $("#f-bt").reset(); clearHomeworkFiles(); dropDraft(homeworkDraftKey()); $("#bt-file-error").textContent = ""; $("#bt-status").textContent = ""; }
+  if (xoaForm) { $("#f-bt").reset(); datGiaoChoForm(null); datLaiDe(); clearHomeworkFiles(); dropDraft(homeworkDraftKey()); $("#bt-file-error").textContent = ""; $("#bt-status").textContent = ""; }
 }
 if ($("#bt-huy-sua")) $("#bt-huy-sua").onclick = () => { if (!homeworkBusy) thoatSuaBaiTap(true); };
 function clearHomeworkFiles() {
@@ -3044,6 +3101,7 @@ async function downloadHomeworkFile(b) {
 async function deleteHomework(id) {
   const h = homework.find(x => x.id === id);
   await deleteDoc(doc(db,"baitap",id));
+  if (h?.coDe) deleteDoc(refDe(id)).catch(() => {});
   const files = (h?.tepDinhKem || []).filter(f => validAttachmentPath(f.path,id));
   if (!files.length) return;
   try {
@@ -3067,8 +3125,13 @@ $("#f-bt").addEventListener("submit", async ev => {
   const kept = goc ? [...editingHomeworkKept] : [];
   if (kept.length + files.length > FILE_LIMITS.count) { $("#bt-file-error").textContent = `Mỗi bài tối đa ${FILE_LIMITS.count} tệp (đang có ${kept.length} tệp cũ). Bỏ bớt tệp rồi lưu lại.`; return; }
   const boDi = goc ? (goc.tepDinhKem || []).filter(f => validAttachmentPath(f.path,goc.id) && !kept.some(k => k.path === f.path)) : [];
-  const data = {ten:$("#bt-ten").value.trim(),khoa:$("#bt-khoa").value,loai:$("#bt-loai")?.value === "lop" ? "lop" : "nha",han:$("#bt-han").value,lop:$("#bt-lop").value.trim(),mota:$("#bt-mota").value.trim(),...giaoChoForm(),taoLuc:goc ? (goc.taoLuc || Date.now()) : Date.now()};
+  const data = {ten:$("#bt-ten").value.trim(),khoa:$("#bt-khoa").value,loai:$("#bt-loai")?.value === "lop" ? "lop" : "nha",han:$("#bt-han").value,lop:goc ? (goc.lop || "") : "",mota:$("#bt-mota").value.trim(),...giaoChoForm(),taoLuc:goc ? (goc.taoLuc || Date.now()) : Date.now()};
   if (goc) data.suaLuc = Date.now();
+  let anhDe = "";
+  try { if (deKieu === "mau") { veDe(deCv, soLieuDe(), deMau); anhDe = xuatDe(deCv); } else if (deKieu) anhDe = deTai; }
+  catch (e) { st.textContent = e.message || "Chưa tạo được ảnh đề."; st.classList.add("err"); return; }
+  if (deKieu === "mau" && !$("#bd-de").value.trim()) { st.textContent = "Ảnh đề chưa có phần Đề bài."; st.classList.add("err"); $("#bd-de").focus(); return; }
+  if (anhDe) data.coDe = Date.now(); else if (goc && deGiu) data.coDe = deGiu;   // ảnh cũ chưa kịp tải về thì giữ nguyên, không xoá nhầm
   if (!data.ten) { st.textContent = "Vui lòng nhập tên bài tập."; st.classList.add("err"); $("#bt-ten").focus(); return; }
   if ($("#bt-cho").value === "chon" && !data.choHv.length) { st.textContent = "Chọn ít nhất một học viên, hoặc đổi “Giao cho” thành Cả lớp."; st.classList.add("err"); return; }
   homeworkBusy = true; homeworkCanceled = false;
@@ -3096,11 +3159,15 @@ $("#f-bt").addEventListener("submit", async ev => {
     assertSession(); homeworkUpload = null; $("#bt-cancel").disabled = true;
     $("#bt-upload-label").textContent = "Đang lưu bài tập…"; st.textContent = "Đang lưu bài tập. Chờ xác nhận trước khi đóng trang.";
     // Await the real Firestore result: no optimistic reset or success message.
-    await setDoc(assignment,{...data,tepDinhKem:[...kept,...uploaded]});
+    {
+      const b = writeBatch(db); b.set(assignment,{...data,tepDinhKem:[...kept,...uploaded]});
+      if (anhDe) b.set(refDe(assignment.id), { anh: anhDe, luc: data.coDe }); else if (goc?.coDe && !data.coDe) b.delete(refDe(assignment.id));
+      await b.commit();
+    }
     // Tệp cũ đã bị bỏ khỏi bài: dọn khỏi kho sau khi bài lưu xong (dọn lỗi cũng không ảnh hưởng bài).
     if (boDi.length) { try { const s = sdk || await attachmentStorage(app); await Promise.allSettled(boDi.map(f => s.deleteObject(s.ref(s.storage,f.path)))); } catch {} }
     if (user?.uid === owner) {
-      form.reset(); clearHomeworkFiles(); dropDraft(draftKey); thoatSuaBaiTap(false); datGiaoChoForm(null);
+      form.reset(); clearHomeworkFiles(); dropDraft(draftKey); thoatSuaBaiTap(false); datGiaoChoForm(null); datLaiDe();
       st.textContent = goc ? "Đã lưu thay đổi của bài tập." : `Đã giao bài${uploaded.length ? ` cùng ${uploaded.length} tệp đính kèm` : ""}.`; toast(st.textContent);
       hwView = "open"; $("#hw-search").value = ""; $("#hw-course").value = "";
       $$("#hw-filter .tab").forEach(x => x.setAttribute("aria-selected",x.dataset.h === "open"));
@@ -5009,7 +5076,7 @@ async function onUser(u) {
   if (prevMail !== mail) {
     homeworkCanceled = true; homeworkUpload?.cancel(); clearHomeworkFiles();
     $("#f-bt").reset(); $("#bt-status").textContent = ""; $("#bt-file-error").textContent = "";
-    fillForm($("#f-bt"), store.get(homeworkDraftKey(), null));
+    fillForm($("#f-bt"), store.get(homeworkDraftKey(), null)); datGiaoChoForm(null); datLaiDe();
     $("#f-reg").reset(); $("#rg-status").textContent = ""; applyRoleFields(); editingReq = false; regDraftFor = null;
     gradeOpen.clear(); Object.keys(gradeDraft).forEach(k => delete gradeDraft[k]);
   }
@@ -5163,7 +5230,7 @@ async function onUser(u) {
     renderLessons(); renderResources(); if (isAdmin) { renderRoster(); } saveData(); renderTiles();
   });
   listen(query(collection(db, "baitap"), orderBy("han")), snap => {
-    troLyDaTai.bai = true; homework = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(h => isTeacher || giaoCho(h, { id: mail, coso: (myHv && myHv.coso) || "" })); renderHomework(); saveData(); renderTiles(); if (isAdmin) renderQL();
+    troLyDaTai.bai = true; homework = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(h => isTeacher || giaoCho(h, { ...(myHv || {}), id: mail })); renderHomework(); saveData(); renderTiles(); if (isAdmin) renderQL();
   });
   if (isTeacher) {
     window.__rosterReady = staffReady.has("roster");
