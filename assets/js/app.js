@@ -1,5 +1,7 @@
 import { createSessionData } from "./session-data.js?v=20261014audit1";
-import { giaoCho, khoaCua, tenKhoa, nhanKhoa, KHOA_CHINH } from "./giao-bai.js?v=20261221khoa";
+import { giaoCho, khoaCua, tenKhoa, nhanKhoa, KHOA_CHINH, namThiCua, ngayThiKhoa } from "./giao-bai.js?v=20261222thi";
+// Mốc thi của một học viên: ngày chung, năm theo khoá (2K9 → 2027, 2K10 → 2028…)
+const ngayThiHV = hv => ngayThiKhoa(hv, (MUC_TIEU.ngayThi[khoiOf(hv)] || MUC_TIEU.ngayThi["Khối H"]).slice(5), NAM_THI);
 import { MAU_DE, veDe, xuatDe } from "./de-thi.js?v=20261221khoa";
 import { DRIVE_BAI_TAP, NOP_DRIVE_URL, NOP_DRIVE_THU_MUC, la2K9, driveURL } from "./drive-bai-tap.js?v=20261021drive";
 import { taoTinhDiem } from "./diem-do.js?v=20261222sis";
@@ -3403,7 +3405,7 @@ let doiTen = [], doiTenCuaToi = null, doiTenDaTai = "";
 // Trường Khác hoặc chưa chọn → null, dùng mốc chung theo khối.
 function mocThiCuaToi() {
   const tt = myHv && !isTeacher && myHv.truongThi;
-  if (!tt) return null;
+  if (!tt || namThiCua(myHv, NAM_THI) !== NAM_THI) return null;   // khoá sau: chưa có lịch trường, dùng mốc chung
   const kh = khoiOf(myHv);
   const maTruong = ({ HUCE: "XD", SIS: "QG", NUAE: "SP" })[tt] || tt;
   const ds = LICH_THI.map(e => ({ ...e, n: daysUntil(e.ngay) }))
@@ -3418,6 +3420,7 @@ function capNhatBadgeThi() {
   if (mail && !isTeacher && !hvTuMayChu) return;
   const m = mocThiCuaToi();
   if (m) { datBadgeThi(m, m.truong); return; }
+  if (mail && !isTeacher && myHv && namThiCua(myHv, NAM_THI) !== NAM_THI) { const ng = ngayThiHV(myHv); datBadgeThi({ ngay: ng, n: daysUntil(ng) }, "năm " + ng.slice(0, 4)); return; }
   const sap = LICH_THI.map(e => ({ ...e, n: daysUntil(e.ngay) })).filter(e => e.n >= 0).sort((a, b) => a.n - b.n)[0];
   if (sap) datBadgeThi(sap, "đầu tiên");
 }
@@ -3620,7 +3623,7 @@ function thongKe(dd, hv, fb) {
   const perWeek = co28 / (span / 7);
   const c30 = dem(k30, "co"), v30 = dem(k30, "vang"), att = c30 + v30 ? c30 / (c30 + v30) : null;
   let streak = 0; for (let i = keys.length - 1; i >= 0; i--) { if (dd[keys[i]] === "vang") streak++; else if (dd[keys[i]] === "phep") continue; else break; }
-  const khoi = khoiOf(hv), gioCan = MUC_TIEU.gioCan[khoi] || 300, ngayThi = MUC_TIEU.ngayThi[khoi];
+  const khoi = khoiOf(hv), gioCan = MUC_TIEU.gioCan[khoi] || 300, ngayThi = ngayThiHV(hv);
   const daysLeft = Math.max(0, daysUntil(ngayThi)), weeksLeft = Math.max(daysLeft / 7, 0.5);
   const gio = co * MUC_TIEU.gioMoiBuoi;
   const need = Math.max(0, (gioCan - gio) / MUC_TIEU.gioMoiBuoi / weeksLeft);
@@ -4643,7 +4646,7 @@ function capNhatNhac() {
     // Mỗi ngày một nhắc: còn bao nhiêu ngày đến kỳ thi (theo khối của học viên)
     if (!isTeacher && myHv) {
       const mocTT = mocThiCuaToi();
-      const khoiHv = khoiOf(myHv), ngayThi = mocTT ? mocTT.ngay : (MUC_TIEU.ngayThi[khoiHv] || MUC_TIEU.ngayThi["Khối H"]), conNgay = mocTT ? mocTT.n : daysUntil(ngayThi);
+      const khoiHv = khoiOf(myHv), ngayThi = mocTT ? mocTT.ngay : ngayThiHV(myHv), conNgay = mocTT ? mocTT.n : daysUntil(ngayThi);
       if (conNgay > 0) {
         const ndNhac = mocTT ? `Trường ${mocTT.truong} (${mocTT.dot}) dự kiến thi ${mocTT.hienThi}/${mocTT.ngay.slice(0, 4)}. Đây không phải lịch thi chính thức.` : `Mốc ôn luyện dự kiến ${ngayVN(ngayThi)}. Đây không phải lịch thi chính thức.`;
         ds.push({ id: "ngaythi-" + hom, icon: "🗓", muc: "", tieuDe: `Còn ${conNgay} ngày đến kỳ thi`, nd: ndNhac, link: "#giao-trinh", dich: "#my-prog" });
