@@ -5006,3 +5006,19 @@ p.hv-day{margin:10px 0;padding:8px 12px}
 .tk-box .tk-in input#tk-q{border:0!important;box-shadow:none!important;background:transparent!important;padding:0 4px!important;min-height:50px;border-radius:0}
 .tk-box .tk-in:focus-within{border-color:var(--accent)}
 .tbuoi-chung{margin-top:10px;font-size:.9rem}.tbuoi-chung summary{cursor:pointer;color:var(--graphite)}.tbuoi-chung ul{margin:6px 0 0}
+/* Vinh danh (thay Top rank) */
+.vd-ql{margin:0 0 16px}
+.vd-cs{margin:0 0 18px}
+.vd-cs h3{font-size:1rem;margin:0 0 8px}
+.vd-cs ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.vd-cs li{display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--rule);border-radius:999px;background:var(--sheet)}
+.vd-cs li span{color:var(--graphite);font-size:.9em}
+.vd-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.vd-list li{position:relative;padding:14px 16px;border:1px solid var(--rule);border-radius:12px;background:var(--sheet)}
+.vd-list .vd-loai{display:block;font-size:.8rem;color:var(--graphite);margin-bottom:4px}
+.vd-list b{display:block;font-size:1.05rem}
+.vd-list p{margin:6px 0 4px}
+.vd-list small{color:var(--graphite)}
+.vd-xoa{margin-left:6px}
+.vd-list .vd-xoa{position:absolute;top:10px;right:12px}
+.vd-f label{display:block;margin:0 0 12px}

@@ -272,11 +272,11 @@ service cloud.firestore {
     match /xephang/{id} {
       allow read: if true;
       allow create: if isAdmin()
-        && request.resource.data.keys().hasOnly(['hocVien', 'loai', 'xp', 'ma', 'ghiChu', 'luc', 'nguoi'])
+        && request.resource.data.keys().hasOnly(['hocVien', 'loai', 'xp', 'ma', 'ghiChu', 'luc', 'nguoi', 'chucVu'])
         && request.resource.data.hocVien is string && request.resource.data.hocVien.size() > 0 && request.resource.data.hocVien.size() <= 80
-        && request.resource.data.loai in ['xp', 'thanhtuu']
-        && (!('xp' in request.resource.data) || (request.resource.data.xp is int && request.resource.data.xp > 0 && request.resource.data.xp <= 2000))
-        && shortText(request.resource.data, 'ghiChu', 120);
+        && request.resource.data.loai in ['xp', 'thanhtuu', 'vinhdanh', 'cansu']
+        && (!('xp' in request.resource.data) || (request.resource.data.xp is int && request.resource.data.xp != 0 && request.resource.data.xp >= -2000 && request.resource.data.xp <= 2000))
+        && shortText(request.resource.data, 'ghiChu', 120) && shortText(request.resource.data, 'chucVu', 40);
       allow delete: if isAdmin();
     }
 

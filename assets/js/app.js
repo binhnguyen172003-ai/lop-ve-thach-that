@@ -1293,7 +1293,7 @@ function veTopRank() {
     <span class="tr-ten"><b>${esc(t)}</b><small>Hạng ${k.r.ma} · ${k.r.kim} · ${k.r.ten}</small></span><span class="tr-xp num">${k.xp} XP</span></li>`).join("");
   $("#top-rank").hidden = !ds.length;
 }
-veTopRank();
+veTopRank(); try { veVinhDanh(); } catch (e) {}
 /* ================= Lộ trình học: từng môn, theo tuần (lấy từ giáo trình có sẵn) ================= */
 (function loTrinh() {
   const tabs = $("#lt-tabs"), body = $("#lt-body"); if (!tabs || !body) return;
@@ -4335,12 +4335,61 @@ function docCongKhai(song) {
     () => { banTinLoi = true; });
 }
 let xhDS = [], xhLoi = false;
+
+/* ===== Vinh danh trên trang chủ: thành tích trong tháng + ban cán sự lớp (thay cho Top rank) =====
+   Lưu ở bảng xephang: loai "vinhdanh" (thành tích), "cansu" (lớp trưởng, lớp phó…), "thanhtuu" (huy hiệu anh chị trao).
+   Quản lý thêm / xoá ngay trên trang chủ; kèm cộng hoặc bớt XP nếu cần. */
+const CAN_SU = ["Lớp trưởng", "Lớp phó", "Lớp phó học tập", "Tổ trưởng"];
+function veVinhDanh() {
+  const box = $("#vd-body"); if (!box) return;
+  const now = new Date(Date.now() + (new Date().getTimezoneOffset() + 420) * 6e4), thang = now.getMonth(), nam = now.getFullYear();
+  const cungThang = t => { const d = new Date(t + 7 * 36e5); return d.getUTCMonth() === thang && d.getUTCFullYear() === nam; };
+  $("#vd-thang") && ($("#vd-thang").textContent = `tháng ${thang + 1}/${nam}`);
+  const tenTT = x => x.loai === "thanhtuu" ? "🏆 " + ((THANH_TUU.find(a => a.ma === x.ma) || {}).ten || "Thành tựu") : "⭐ Thành tích";
+  const vinh = xhDS.filter(x => (x.loai === "vinhdanh" || x.loai === "thanhtuu") && x.hocVien);
+  let ds = vinh.filter(x => cungThang(x.luc || 0)), cu = false;
+  if (!ds.length) { ds = vinh.slice(0, 6); cu = !!ds.length; }
+  const cs = []; xhDS.filter(x => x.loai === "cansu" && x.hocVien).forEach(x => { if (!cs.some(y => y.chucVu === x.chucVu && y.hocVien === x.hocVien)) cs.push(x); });
+  cs.sort((a, b) => CAN_SU.indexOf(a.chucVu) - CAN_SU.indexOf(b.chucVu));
+  const xoa = x => isAdmin ? `<button type="button" class="linkish vd-xoa" data-vdx="${esc(x.id)}">Xoá</button>` : "";
+  box.innerHTML = `
+    ${isAdmin ? `<div class="ctas vd-ql"><button class="btn primary small" type="button" id="vd-them">+ Vinh danh</button><button class="btn small" type="button" id="vd-cs">+ Ban cán sự</button><a class="btn small" href="#xep-hang">Cộng / bớt XP</a></div>` : ""}
+    ${cs.length ? `<div class="vd-cs"><h3>Ban cán sự lớp</h3><ul>${cs.map(x => `<li><b>${esc(x.hocVien)}</b><span>${esc(x.chucVu || "")}</span>${xoa(x)}</li>`).join("")}</ul></div>` : ""}
+    ${ds.length ? `${cu ? `<p class="muted vd-cu">Tháng này chưa có vinh danh mới. Gần đây nhất:</p>` : ""}<ul class="vd-list">${ds.map(x => `<li><span class="vd-loai">${tenTT(x)}</span><b>${esc(x.hocVien)}</b><p>${esc(x.ghiChu || "")}</p><small>${fmtDate(x.luc)}</small>${xoa(x)}</li>`).join("")}</ul>`
+      : `<p class="muted">Tháng này chưa có vinh danh. Anh chị sẽ cập nhật khi có bạn đạt thành tích.</p>`}`;
+  $("#vd-them") && ($("#vd-them").onclick = () => moVinhDanh("vinhdanh"));
+  $("#vd-cs") && ($("#vd-cs").onclick = () => moVinhDanh("cansu"));
+  box.querySelectorAll("[data-vdx]").forEach(b => confirmButton(b, () => deleteDoc(doc(db, "xephang", b.dataset.vdx)).then(() => toast("Đã xoá."))));
+}
+function moVinhDanh(loai) {
+  const ten = [...new Set(roster.map(r => r.ten).filter(Boolean))].sort((a, b) => a.localeCompare(b, "vi"));
+  const h = moHop(`<form class="vd-f" id="f-vd"><h3>${loai === "cansu" ? "Thêm ban cán sự" : "Vinh danh học viên"}</h3>
+    <label>Học viên<input id="vd-ten" list="vd-ds-ten" required maxlength="80" placeholder="Gõ tên học viên"></label>
+    <datalist id="vd-ds-ten">${ten.map(t => `<option value="${esc(t)}">`).join("")}</datalist>
+    ${loai === "cansu" ? `<label>Chức vụ<select id="vd-cv">${CAN_SU.map(c => `<option>${c}</option>`).join("")}</select></label>`
+      : `<label>Thành tích<input id="vd-gc" required maxlength="120" placeholder="VD: Thủ khoa thi thử 20/12 · 8,5 điểm"></label>
+         <label>Kèm XP<select id="vd-xp">${[0, 20, 50, 100, 200, -20, -50, -100].map(n => `<option value="${n}">${n ? (n > 0 ? "+" : "") + n + " XP" : "Không cộng XP"}</option>`).join("")}</select></label>`}
+    <div><button class="btn primary" type="submit">Lưu</button> <span class="status" id="vd-st" role="status"></span></div></form>`, "Vinh danh");
+  $("#f-vd").onsubmit = async e => {
+    e.preventDefault();
+    const hv = $("#vd-ten").value.trim(); if (!hv) return;
+    const d = { hocVien: hv, loai, luc: Date.now(), nguoi: tenToi() };
+    if (loai === "cansu") { d.chucVu = $("#vd-cv").value; d.ghiChu = d.chucVu; } else d.ghiChu = $("#vd-gc").value.trim();
+    const xp = loai === "cansu" ? 0 : Number($("#vd-xp").value);
+    $("#vd-st").textContent = "Đang lưu…";
+    try {
+      const b = writeBatch(db); b.set(doc(collection(db, "xephang")), d);
+      if (xp) b.set(doc(collection(db, "xephang")), { hocVien: hv, loai: "xp", xp, ghiChu: d.ghiChu, luc: d.luc, nguoi: d.nguoi });
+      await timed("Lưu vinh danh", b.commit()); toast("Đã lưu vinh danh."); h.dong();
+    } catch (err) { $("#vd-st").textContent = err && err.code === "permission-denied" ? "Máy chủ chưa nhận luật mới, thử lại sau ít phút." : "Chưa lưu được, kiểm tra mạng."; }
+  };
+}
 function apXepHang(all) {
   XP_DONG = all.filter(x => x.loai === "xp").map(x => ({ ...x, xp: Number(x.xp) || 0 }));
   TT_DONG = all.filter(x => x.loai === "thanhtuu");
   xhDS = all.slice().sort((a, b) => (b.luc || 0) - (a.luc || 0));
   veTopRank(); dispatchEvent(new Event("xephang-doi"));
-  try { renderTiles(); renderMyProg(); renderXHQL(); } catch (e) {}
+  try { veVinhDanh(); renderTiles(); renderMyProg(); renderXHQL(); } catch (e) {}
 }
 function renderXHQL() {
   const box = $("#xh-ql"); if (!box) return;
@@ -4350,14 +4399,14 @@ function renderXHQL() {
   const dangGo = document.activeElement && box.contains(document.activeElement);
   if (dangGo && box.dataset.ve) { veDSXH(); return; }
   box.dataset.ve = 1;
-  box.innerHTML = `<h3>⭐ Cộng XP · trao thành tựu</h3>
+  box.innerHTML = `<h3>⭐ Cộng / bớt XP · trao thành tựu</h3>
     <p class="muted">Dùng khi học viên có bài xuất sắc, chăm chỉ, đạt thủ khoa thi thử… Hạng và thành tựu cập nhật ngay cho cả lớp thấy.</p>
     ${xhLoi ? `<p class="xh-loi">Máy chủ chưa cho lưu mục này. Quản lý cần dán luật bảo mật mới (firestore.rules) một lần.</p>` : ""}
     <form id="f-xh" class="xh-f">
       <label>Học viên<input id="xh-ten" list="xh-ds-ten" required maxlength="80" placeholder="Gõ tên học viên"></label>
       <datalist id="xh-ds-ten">${ten.map(t => `<option value="${esc(t)}">`).join("")}</datalist>
       <div class="seg xh-loai" role="group" aria-label="Loại"><button type="button" data-l="xp" aria-pressed="true">+ XP</button><button type="button" data-l="thanhtuu" aria-pressed="false">🏆 Thành tựu</button></div>
-      <label class="xh-xp">Số XP<select id="xh-xp">${[20, 50, 100, 200, 500].map(n => `<option value="${n}">+${n} XP</option>`).join("")}</select></label>
+      <label class="xh-xp">Số XP<select id="xh-xp">${[20, 50, 100, 200, 500, -20, -50, -100, -200].map(n => `<option value="${n}">${n > 0 ? "+" : ""}${n} XP</option>`).join("")}</select></label>
       <label class="xh-tt" hidden>Thành tựu<select id="xh-tt">${THANH_TUU.map(a => `<option value="${a.ma}">${esc(a.ten)}${a.trao ? " (anh chị trao)" : ""}</option>`).join("")}</select></label>
       <label class="xh-gc">Lý do<input id="xh-gc" maxlength="120" required placeholder="VD: Bài màu tuần 3 xuất sắc"></label>
       <button class="btn primary" type="submit">Lưu</button><span class="status" id="xh-st"></span>
@@ -4374,7 +4423,7 @@ function renderXHQL() {
     if (loai === "xp") d.xp = Number($("#xh-xp").value); else d.ma = $("#xh-tt").value;
     if (!d.hocVien) return;
     $("#xh-st").textContent = "Đang lưu…";
-    try { await timed("Lưu XP", addDoc(collection(db, "xephang"), d)); $("#xh-st").textContent = "Đã lưu ✓"; $("#xh-gc").value = ""; toast(loai === "xp" ? `Đã cộng ${d.xp} XP cho ${d.hocVien}` : `Đã trao thành tựu cho ${d.hocVien}`); }
+    try { await timed("Lưu XP", addDoc(collection(db, "xephang"), d)); $("#xh-st").textContent = "Đã lưu ✓"; $("#xh-gc").value = ""; toast(loai === "xp" ? `Đã ${d.xp > 0 ? "cộng" : "bớt"} ${Math.abs(d.xp)} XP cho ${d.hocVien}` : `Đã trao thành tựu cho ${d.hocVien}`); }
     catch (err) { $("#xh-st").textContent = err && err.code === "permission-denied" ? "Chưa lưu được: cần dán luật bảo mật mới." : "Chưa lưu được, kiểm tra mạng."; }
   };
   veDSXH();
@@ -4382,7 +4431,7 @@ function renderXHQL() {
 function veDSXH() {
   const el = $("#xh-ds"); if (!el) return;
   el.innerHTML = xhDS.length ? `<h4>Đã trao gần đây</h4><ul class="xh-ds">${xhDS.slice(0, 20).map(x => `<li><b>${esc(x.hocVien)}</b>
-    <span>${x.loai === "xp" ? `+${Number(x.xp) || 0} XP` : "🏆 " + esc((THANH_TUU.find(a => a.ma === x.ma) || {}).ten || x.ma)}</span>
+    <span>${x.loai === "xp" ? `${Number(x.xp) > 0 ? "+" : ""}${Number(x.xp) || 0} XP` : x.loai === "vinhdanh" ? "⭐ Vinh danh" : x.loai === "cansu" ? "👑 " + esc(x.chucVu || "Cán sự") : "🏆 " + esc((THANH_TUU.find(a => a.ma === x.ma) || {}).ten || x.ma)}</span>
     <small>${esc(x.ghiChu || "")} · ${esc(x.nguoi || "")} · ${fmtDate(x.luc)}</small>${isAdmin ? `<button type="button" class="linkish" data-xxh="${esc(x.id)}">Xoá</button>` : ""}</li>`).join("")}</ul>` : "";
   el.querySelectorAll("[data-xxh]").forEach(b => confirmButton(b, () => deleteDoc(doc(db, "xephang", b.dataset.xxh))));
 }
