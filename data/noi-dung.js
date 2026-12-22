@@ -21,20 +21,19 @@ export const LIEN_HE = {
     { ten: "Cơ sở 1 · Bình Phú", diaChi: "Nủa, Bình Phú, Thạch Thất, Hà Nội", map: "https://maps.app.goo.gl/LVNWnV9cfMog7m438" },
     { ten: "Cơ sở 2 · Kim Quan", diaChi: "162 đường 84, Kim Quan, Thạch Thất, Hà Nội", map: "https://maps.app.goo.gl/2ZH4yuAM7piMcgRS7" },
   ],
-  fanpage: "",   // dán link TRANG Facebook của lớp (https://www.facebook.com/ten-trang) để bài mới trên trang tự hiện ở web. Nhóm và trang cá nhân không dùng được.
+  fanpage: "https://www.facebook.com/dreamersthachthat",   // dán link TRANG Facebook của lớp (https://www.facebook.com/ten-trang) để bài mới trên trang tự hiện ở web. Nhóm và trang cá nhân không dùng được.
   instagram: { ten: "@lop_ve_thach_that", link: "https://www.instagram.com/lop_ve_thach_that/" },
   pinterest: { link: "https://www.pinterest.com/LOVE_OF_B1/" },
 };
 
 // ---------- MẠNG XÃ HỘI (băng thẻ tự xoay ở mục Bài vẽ học viên + dòng liên hệ cuối trang) ----------
 // loai: tiktok | facebook | instagram | pinterest | youtube (để chọn biểu tượng). Để trống link = ẩn thẻ đó.
-// Thêm fanpage: bỏ // ở dòng "Fanpage Facebook" rồi dán link fanpage (dạng https://www.facebook.com/ten-trang).
 export const MANG_XA_HOI = [
   { loai: "tiktok",    ten: "TikTok",        tk: "@vekhongvui17",        moTa: "Video vẽ, mẹo luyện thi mỗi tuần", nut: "Xem video",       link: "https://www.tiktok.com/@vekhongvui17" },
+  { loai: "facebook",  ten: "Trang Facebook", tk: "Dreamers - Lớp vẽ Thạch Thất", moTa: "Tin tuyển sinh, lịch khai giảng", nut: "Theo dõi", link: "https://www.facebook.com/dreamersthachthat" },
   { loai: "facebook",  ten: "Nhóm Facebook", tk: "Cộng đồng lớp vẽ",     moTa: "Hỏi đáp, đăng bài, nhận nhận xét", nut: "Vào nhóm",        link: "https://www.facebook.com/groups/2675650145948124" },
   { loai: "instagram", ten: "Instagram",     tk: "@lop_ve_thach_that",   moTa: "Bài vẽ học viên mới nhất",         nut: "Xem bài vẽ",      link: "https://www.instagram.com/lop_ve_thach_that/" },
   { loai: "pinterest", ten: "Pinterest",     tk: "Lớp Vẽ Thạch Thất",    moTa: "Bộ sưu tập bài mẫu theo chủ đề",   nut: "Xem bộ sưu tập",  link: "https://www.pinterest.com/LOVE_OF_B1/" },
-  // { loai: "facebook", ten: "Fanpage Facebook", tk: "Dreamers", moTa: "Tin tuyển sinh, lịch khai giảng", nut: "Theo dõi", link: "" },
 ];
 
 // ---------- SẢN PHẨM THÊM (hiện trong menu ☰ trên điện thoại) ----------
