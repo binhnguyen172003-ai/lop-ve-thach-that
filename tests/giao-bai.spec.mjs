@@ -1,4 +1,4 @@
-import { test, expect } from "playwright/test";
+import { test, expect } from "./khong-mang-that.mjs";
 import { readFile } from "node:fs/promises";
 test("giao bài theo khoá kèm ảnh đề, học viên đúng khoá mới thấy", async ({ page }) => {
   const loi = []; page.on("pageerror", e => loi.push(e.message));

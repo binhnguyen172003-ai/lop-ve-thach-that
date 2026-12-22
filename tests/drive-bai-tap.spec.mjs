@@ -1,4 +1,4 @@
-import { test, expect } from 'playwright/test';
+import { test, expect } from "./khong-mang-that.mjs";
 import { readFile } from 'node:fs/promises';
 
 test('2K9 nộp link Drive, lưu lỗi không đổi tiến độ; 2K10 và trợ giảng không có luồng nộp', async ({ page }) => {

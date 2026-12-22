@@ -1,4 +1,4 @@
-import { test, expect } from 'playwright/test';
+import { test, expect } from "./khong-mang-that.mjs";
 import { readFile } from 'node:fs/promises';
 
 test('Quản lý mở được bảng học viên từ phiên đã lưu khi máy chủ chưa trả lời', async ({ page }) => {

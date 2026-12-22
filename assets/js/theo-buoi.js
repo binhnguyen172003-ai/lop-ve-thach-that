@@ -40,7 +40,7 @@ export function taoTheoBuoi(box, { danhDauLam, danhDauDang, cuonToi }) {
     $(".tbuoi-tom").innerHTML = giaoVien ? `<p class="muted">Anh chị đang xem như học viên. Tiến độ cả lớp ở cuối trang.</p>` : `<div class="tbuoi-so"><b>Đã làm ${t.lam}/${t.tong} buổi${t.lamMR ? ` · ${t.lamMR} khối mở rộng` : ""}</b>
       <div class="tbuoi-thanh" role="progressbar" aria-label="Bài về nhà đã làm" aria-valuemin="0" aria-valuemax="${t.tong}" aria-valuenow="${t.lam}"><i style="width:${pt}%"></i></div></div>
       <button class="btn small" type="button" data-tbuoi="${esc(t.dang.id)}">Học tiếp: ${esc(t.dang.nhan)} – ${esc(t.dang.ten)}</button>`;
-    $(".tbuoi-ds-trong").innerHTML = PHAN_BUOI.map(p => `<h3>${esc(p.phan)}${p.ghiChu ? ` <small>${esc(p.ghiChu)}</small>` : ""}</h3><div class="lesson-nav">${ds.filter(x => x.phan === p.phan).map(x =>
+    $(".tbuoi-ds-trong").innerHTML = PHAN_BUOI.map(p => `<h3>${esc(p.phan)} <small class="num">${p.buoi.length} buổi${p.ghiChu ? ` · ${esc(p.ghiChu)}` : ""}</small></h3><div class="lesson-nav">${ds.filter(x => x.phan === p.phan).map(x =>
       `<button type="button" data-tbuoi="${esc(x.id)}"${x.id === b.id ? ' aria-current="true"' : ""}><span class="tick${xong[x.id] ? " done" : ""}"></span><span class="num tbuoi-stt">${x.so}</span><span>${esc(x.ten)}${xong[x.id] ? '<span class="tbuoi-an"> (đã làm)</span>' : ""}</span>${tienDo.buoiDang === x.id ? '<span class="tbuoi-dang">Đang học</span>' : ""}</button>`).join("")}</div>`).join("");
     $(".tbuoi-ds-trong").scrollTop = cu;
     $(".tbuoi-bai").innerHTML = `<p class="eyebrow">${esc(b.phan)}${b.ghiChu ? ` · ${esc(b.ghiChu)}` : ""}</p><h2>${esc(b.nhan)}: ${esc(b.ten)}</h2>
