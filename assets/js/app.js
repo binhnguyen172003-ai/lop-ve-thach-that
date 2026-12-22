@@ -30,7 +30,7 @@ import { LIEN_HE, NAM_THI, LICH_THI, BO_LOC_TRUONG, CA_HOC, THOI_GIAN_BIEU, BAI_
 // Firebase được tải riêng, để phần giới thiệu vẫn chạy kể cả khi mạng chậm hoặc chưa cấu hình.
 const FB = "https://www.gstatic.com/firebasejs/10.12.2/";
 let initializeApp, getAuth, onAuthStateChanged, signOut;
-let createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, updateProfile;
+let createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, updateProfile, GoogleAuthProvider, signInWithPopup;
 let getDocsFromServer, getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, getDoc, getDocFromCache, setDoc, addDoc, deleteDoc, writeBatch, onSnapshot, query, orderBy, where, runTransaction, limit, deleteField, increment;
 // Vai trò: isAdmin = quản lý (toàn quyền); isTeacher = giáo viên hoặc quản lý; approved = học viên đã duyệt.
 // Khai báo ở đầu file để các phần trang chủ (bài vẽ, bản tin) biết ai đang xem ngay từ đầu.
@@ -46,7 +46,7 @@ async function loadFirebase() {
   const [a, au, fs] = await Promise.all([import(FB + "firebase-app.js"), import(FB + "firebase-auth.js"), import(FB + "firebase-firestore.js")]);
   ({ initializeApp } = a);
   ({ getAuth, onAuthStateChanged, signOut,
-     createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, updateProfile } = au);
+     createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, updateProfile, GoogleAuthProvider, signInWithPopup } = au);
   ({ getDocsFromServer, getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, getDoc, getDocFromCache, setDoc, addDoc, deleteDoc, writeBatch, onSnapshot, query, orderBy, where, runTransaction, limit, deleteField, increment } = fs);
   bocNhatKy();
 }
@@ -430,6 +430,7 @@ function route() {
   const kCu = khoaCuon, k = khoaLichSu(), yCu = kCu !== k ? viTriCuon[k] : undefined; khoaCuon = k;
   const h = location.hash.replace("#", "");
   // Bài theo buổi đã gộp vào Giáo trình: link cũ mở Giáo trình, phần Theo buổi
+  if (h === "nop-bai") { window.__nopNhanh = true; history.replaceState(history.state, "", "#tong-quan"); return route(); }   // biểu tượng app "Nộp bài"
   if (h === "theo-buoi") { window.__gtChe = "buoi"; window.__gtMoBuoi = true; history.replaceState(history.state, "", "#giao-trinh"); return route(); }
   if (h && !PAGES.includes(h)) {
     // Hash không phải trang cấp cao nhất: có thể là link "đi nhanh" tới một mục trong trang đang mở
@@ -2732,6 +2733,54 @@ async function ghiNopDrive(hid, url) {
   delete choGhiDrive[hid]; myProgress.driveBai = { ...myProgress.driveBai, [hid]: url }; myProgress.baitap[hid] = luc; saveData();
   baoNop(lanDau);
 }
+/* ---------- Nộp nhanh: chụp → chọn bài → gửi, mở được từ Tổng quan, thanh nhắc và biểu tượng app ---------- */
+const baiCanNop = () => { const hom = todayVN(); return homework.filter(h => canLamLai(myFeedback[h.id], myProgress.baitap[h.id]) || (!myProgress.baitap[h.id] && (!h.han || h.han >= hom)))
+  .sort((a, b) => String(a.han || "9999").localeCompare(String(b.han || "9999"))); };
+function moNopNhanh(hid = "") {
+  if (!user || isTeacher || !approved) { location.hash = "#tai-khoan"; return; }
+  if (!nopDrive()) { location.hash = "#bai-tap"; return; }
+  const can = baiCanNop(), tre = homework.filter(h => !can.includes(h) && !myProgress.baitap[h.id]).reverse(), da = homework.filter(h => !can.includes(h) && myProgress.baitap[h.id]);
+  if (!homework.length) return toast("Anh chị chưa giao bài nào cho em.");
+  const o = (ds, nhan) => ds.length ? `<optgroup label="${nhan}">${ds.map(h => `<option value="${esc(h.id)}"${h.id === hid ? " selected" : ""}>${esc(h.ten)}${h.han ? ` · hạn ${h.han.split("-").reverse().slice(0, 2).map(Number).join("/")}` : ""}</option>`).join("")}</optgroup>` : "";
+  let anh = [], gui = false, moi = false; const urls = [];   // moi: vừa chọn ảnh, chưa gửi lần nào
+  const h = moHop(`<form class="nn" id="f-nn"><h3>Nộp bài</h3>
+    <label>Bài nào<select id="nn-bai">${o(can, "Cần nộp")}${o(tre, "Quá hạn, vẫn nộp được")}${o(da, "Đã nộp, gửi thêm ảnh")}</select></label>
+    <label class="nn-chup" for="nn-anh"><b>📷 Chụp hoặc chọn ảnh</b><span class="muted">Tối đa 3 ảnh. Chụp thẳng, đủ sáng, thấy hết tờ giấy.</span></label><input type="file" id="nn-anh" accept="image/*" multiple class="nn-an">
+    <div class="nn-xem" id="nn-xem"></div>
+    <button class="btn primary big" type="submit" id="nn-gui" disabled>Gửi bài</button><p class="status" id="nn-st" role="status"></p></form>`, "Nộp bài");
+  const st = $("#nn-st"), nut = $("#nn-gui"), bai = $("#nn-bai");
+  h.khiDong = () => urls.forEach(u => URL.revokeObjectURL(u)); h.chanDong = () => gui ? "Ảnh đang gửi." : "";
+  $("#nn-anh").onchange = e => { const f = [...e.target.files]; if (!f.length) return; st.textContent = f.length > 3 ? "Mỗi lần gửi tối đa 3 ảnh, web lấy 3 ảnh đầu." : ""; anh = f.slice(0, 3); moi = true;
+    $("#nn-xem").innerHTML = anh.map((x, i) => { const u = URL.createObjectURL(x); urls.push(u); return `<img src="${u}" alt="Ảnh ${i + 1}">`; }).join(""); nut.disabled = false; $(".nn-chup b").textContent = "📷 Đổi ảnh khác"; };
+  $("#f-nn").onsubmit = async e => {
+    e.preventDefault(); if (gui || !anh.length) return; const id = bai.value, truoc = nopLuc(myProgress.baitap[id]);
+    if (dangNopDrive.has(id)) { st.textContent = "Bài này đang gửi dở, chờ một chút nhé."; return; }
+    gui = true; nut.disabled = bai.disabled = $("#nn-anh").disabled = true; const hen = setInterval(() => { if (st.isConnected && buocNop[id]) st.textContent = buocNop[id]; }, 250);
+    const lai = !moi; moi = false;
+    try { if (lai && choGhiDrive[id]) await ghiNopDrive(id, choGhiDrive[id]); else await nopAnhDrive(id, lai && anhCho[id] ? null : anh); } catch (x) {} finally { clearInterval(hen); gui = false; }
+    if (nopLuc(myProgress.baitap[id]) > truoc) { if (h.el.isConnected) h.dong(); renderTiles(); return; }
+    if (!st.isConnected) return; nut.disabled = $("#nn-anh").disabled = false; nut.textContent = "Gửi lại"; st.textContent = choGhiDrive[id] ? "Ảnh đã lên Drive nhưng chưa ghi nhận được. Bấm Gửi lại, không cần chụp lại." : "Chưa gửi được. Ảnh vẫn giữ ở đây, có mạng thì bấm Gửi lại.";
+  };
+}
+/* ---------- Chữa bài trên ảnh + album tiến bộ (chỉ tải mã khi bấm) ---------- */
+let chuaBaiM = null;
+const layChuaBai = async () => chuaBaiM ||= (await import("./chua-bai.js?v=20261222b")).taoChuaBai({ esc, toast, moHop, tieuChi: TIEU_CHI,
+  goi: async o => { const cat = new AbortController(), hen = setTimeout(() => cat.abort(), 60000); try { return await (await fetch(nopDriveUrl, { method: "POST", body: JSON.stringify({ ...o, token: await user.getIdToken() }), signal: cat.signal })).json(); } finally { clearTimeout(hen); } },
+  luu: (hid, uid, d) => luuDuyetBai(hid, uid, d) });
+const luuDuyetBai = (hid, uid, d) => timed("Duyệt bài", setDoc(doc(db, "nhanxet", uid), { [hid]: { ...d, hanLamLai: d.trangThai === "dat" ? "" : new Date(Date.now() + 3 * 864e5 + 7 * 36e5).toISOString().slice(0, 10), nguoiCham: tenToi(), luc: Date.now() } }, { merge: true }));
+const nutChua = (uid, hid) => nopDrive() && driveURL(progressAll[uid]?.driveBai?.[hid]) ? `<button type="button" class="btn small" data-chua="${esc(hid)}|${esc(uid)}">🖍 Chữa trên ảnh</button>` : "";
+const coVe = fb => Object.values((fb && fb.ve) || {}).some(Boolean);
+document.addEventListener("click", async e => {
+  const b = e.target.closest?.("[data-chua],[data-xem-chua],[data-album],[data-nop-nhanh]"); if (!b) return;
+  if (b.dataset.nopNhanh !== undefined) return moNopNhanh(b.dataset.nopNhanh);
+  if (!user) return; b.disabled = true;
+  try {
+    const m = await layChuaBai();
+    if (b.dataset.chua) { const i = b.dataset.chua.indexOf("|"), hid = b.dataset.chua.slice(0, i), uid = b.dataset.chua.slice(i + 1); m.chua(hid, uid, homework.find(h => h.id === hid)?.ten || "Bài tập", roster.find(r => r.id === uid)?.ten || uid, (feedbackAll[uid] || {})[hid]); }
+    else if (b.dataset.xemChua) m.xem(b.dataset.xemChua, mail, homework.find(h => h.id === b.dataset.xemChua)?.ten || "Bài tập", myFeedback[b.dataset.xemChua] || {});
+    else m.album(mail);
+  } catch (x) { toast("Chưa mở được. Kiểm tra mạng rồi thử lại.", "err"); } finally { b.disabled = false; }
+});
 // files rỗng = gửi lại ảnh đang chờ
 async function nopAnhDrive(hid, files) {
   if (dangNopDrive.has(hid) || !(files && files.length || anhCho[hid]) || !user) return;
@@ -2828,7 +2877,7 @@ function renderHomework() {
     return `<div class="hw" data-nhac-id="${esc("bt-" + h.id)}"><div>${tt ? `<span class="hw-tt tt-${tt[0]}">${tt[1]}</span>` : ""}<p class="eyebrow">${TEN_LOAI_BT[loaiBai(h)]} · ${esc(h.khoa)}${nhanKhoa(h) ? " · " + esc(nhanKhoa(h)) : ""}${h.lop ? " · " + esc(h.lop) : ""}</p><h3>${esc(h.ten)}</h3></div>
       <p class="due ${n <= 1 ? "late" : ""}">${due}</p>${h.coDe ? `<button type="button" class="hw-de" data-de="${esc(h.id)}" aria-label="Phóng to ảnh đề ${esc(h.ten)}"><span class="muted">Đang tải ảnh đề…</span></button>` : ""}${moTa}
       ${homeworkFilesHTML(h)}
-      ${!isTeacher && fb ? `<p class="fb ${fb.trangThai === "lamlai" ? "lamlai" : fb.trangThai === "dat" ? "dat" : ""}"><b>Anh chị nhận xét${fb.diem ? ` · Điểm ${esc(fb.diem)}` : ""}:</b> ${esc(fb.nhanXet || "")}${fb.tieuChi ? `<span class="tc-ket">${TIEU_CHI.map(([k, t]) => `<i class="${fb.tieuChi[k] === false ? "chua" : "ok"}">${fb.tieuChi[k] === false ? "✗" : "✓"} ${t}</i>`).join("")}</span>` : ""}<br><span class="muted">${esc(fb.nguoiCham || "")} · ${fmtDate(fb.luc)}</span></p>` : ""}
+      ${!isTeacher && fb ? `<p class="fb ${fb.trangThai === "lamlai" ? "lamlai" : fb.trangThai === "dat" ? "dat" : ""}"><b>Anh chị nhận xét${fb.diem ? ` · Điểm ${esc(fb.diem)}` : ""}:</b> ${esc(fb.nhanXet || "")}${fb.tieuChi ? `<span class="tc-ket">${TIEU_CHI.map(([k, t]) => `<i class="${fb.tieuChi[k] === false ? "chua" : "ok"}">${fb.tieuChi[k] === false ? "✗" : "✓"} ${t}</i>`).join("")}</span>` : ""}<br><span class="muted">${esc(fb.nguoiCham || "")} · ${fmtDate(fb.luc)}</span></p>${coVe(fb) ? `<button type="button" class="btn small primary" data-xem-chua="${esc(h.id)}">🖍 Xem anh chị chữa trên ảnh</button>` : ""}` : ""}
       ${!isTeacher && canLamLai(fb, myProgress.baitap[h.id]) ? `<div class="lamlai-box"><b>⚠ Bài này cần làm lại</b><span>Chưa đạt: ${esc(chuaDat(fb).join(", ") || "theo nhận xét của anh chị")}.${fb.hanLamLai ? ` Hạn nộp lại: <b>${ngayVN(fb.hanLamLai)}</b>` : ""} Làm lại sớm để không bị chậm tiến độ cả lớp nhé.</span>${nopDrive() ? "" : `<button class="btn small primary" data-nl="${esc(h.id)}">Em đã làm lại · Nộp lại</button>`}</div>` : ""}
       ${!isTeacher && daNopLai(fb, myProgress.baitap[h.id]) ? `<p class="nl-cho">✓ Đã nộp lại, chờ anh chị chấm lại.</p>` : ""}
       ${isTeacher ? "" : anhHocVien(h)}
@@ -2931,8 +2980,8 @@ function veKiemBai() {
   if (box.previousElementSibling !== $("#hw-overview")) $("#hw-overview").after(box);
   kiemBaiM ||= taoKiemBai({ esc, toast,
     lay: () => { const hs = roster.filter(r => r.vaiTro !== "giaovien" && !teachers.some(t => t.id === r.id)); return { homework, roster: hs, progress: progressAll, feedback: feedbackAll, homNay: ngayVietNam(), giaoCho, kip: dsKipBai(hs), sat: dsTheoSat(hs) }; },
-    linkAnh: (uid, hid) => driveBaiLink(progressAll[uid], hid) || anhTrongBai(uid, hid),
-    luuDuyet: (hid, uid, d) => timed("Duyệt bài", setDoc(doc(db, "nhanxet", uid), { [hid]: { ...d, hanLamLai: d.trangThai === "dat" ? "" : new Date(Date.now() + 3 * 864e5 + 7 * 36e5).toISOString().slice(0, 10), nguoiCham: tenToi(), luc: Date.now() } }, { merge: true })),
+    linkAnh: (uid, hid) => (nutChua(uid, hid) + driveBaiLink(progressAll[uid], hid)) || anhTrongBai(uid, hid),
+    luuDuyet: luuDuyetBai,
     guiTin: async (uid, nd) => {
       const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7), luc = Date.now(), b = writeBatch(db);
       b.set(doc(db, "traodoi", uid), { vaiTro: "hocvien", cuoi: nd.slice(0, 80), cuoiTu: mail, capNhat: luc, xemLop: luc, ...(metaKenh(uid) ? {} : { ten: tenKenh(uid) }) }, { merge: true });
@@ -2984,7 +3033,7 @@ function gradeTable(h) {
     const nopLaiRoi = daNopLai(fb, done);
     return `<div class="g-row ${nopLaiRoi ? "nop-lai" : ""}">
       <div class="g-who"><b>${esc(r.ten)}</b> ${nopLaiRoi ? '<span class="chip warn">Đã nộp lại · chấm lại</span>' : fb.trangThai === "lamlai" ? '<span class="chip bad">Đang phải làm lại</span>' : done ? '<span class="chip ok">Đã nộp</span>' : '<span class="chip line">Chưa nộp</span>'}
-        <span class="muted">${esc(r.chuongTrinh || r.lop || "")}</span>${driveBaiLink(progressAll[r.id], h.id)}${anhTrongBai(r.id, h.id)}</div>
+        <span class="muted">${esc(r.chuongTrinh || r.lop || "")}</span>${nutChua(r.id, h.id)}${driveBaiLink(progressAll[r.id], h.id)}${anhTrongBai(r.id, h.id)}</div>
       <div class="g-in">
         <label>Điểm<input class="g-diem" data-key="${esc(k1)}" value="${esc(d)}" maxlength="6" inputmode="decimal" placeholder="VD: 8"></label>
         <label class="g-nx-l">Nhận xét<input class="g-nx" data-key="${esc(k2)}" value="${esc(nx)}" maxlength="300" placeholder="Nhận xét ngắn"></label>
@@ -4199,7 +4248,7 @@ function renderDash(show) {
       .sort((a, b) => String(a.han || "9999").localeCompare(String(b.han || "9999")));
     const bai = can.slice(0, 3).map(h => { const n = h.han ? ngayConLai(h.han) : null, [, m, d] = String(h.han || "").split("-"), ll = canLamLai(myFeedback[h.id], myProgress.baitap[h.id]);
       return `<li><div><b>${esc(h.ten)}</b><span class="dash-meta"><i class="chip">${esc(goc(h.khoa) || "Bài tập")}</i>${h.han ? `<span class="num">Hạn ${+d}/${+m}</span>` : ""}${ll ? `<i class="chip dash-ll">Cần làm lại</i>` : n !== null && n <= 2 ? `<i class="chip dash-gap">${n === 0 ? "Hạn hôm nay" : `Còn ${n} ngày`}</i>` : ""}</span></div>
-        <button class="btn small ${n !== null && n <= 2 || ll ? "primary" : ""}" type="button" data-dbt="${esc(h.id)}">${ll ? "Nộp lại" : "Nộp bài"}</button></li>`; }).join("");
+        <button class="btn small ${n !== null && n <= 2 || ll ? "primary" : ""}" type="button" data-nop-nhanh="${esc(h.id)}">${ll ? "Nộp lại" : "Nộp bài"}</button></li>`; }).join("");
     // Nhận xét mới nhất
     const nx = Object.entries(myFeedback || {}).filter(([, f]) => f && f.nhanXet).sort((a, b) => (b[1].luc || 0) - (a[1].luc || 0))[0];
     const nxBai = nx && homework.find(h => h.id === nx[0]);
@@ -4210,7 +4259,7 @@ function renderDash(show) {
     const dang = mon.find(m => m.tiep), tiep = dang && dang.tiep;
     const tuan = Object.values(myProgress.bai || {}).filter(v => v > 1e12 && v > Date.now() - 7 * 864e5).length;
     const b = buoiToi(myHv && myHv.coso, myProgress.lichEm);
-    box.innerHTML = `<div class="dash-dau"><div><p class="eyebrow">Chào mừng trở lại</p><h1>${esc(ten ? ten.split(/\s+/).slice(-2).join(" ") : "em")}!</h1><p class="muted">Hôm nay em cần làm gì? Bài cần nộp, lịch học và nhận xét mới ở ngay dưới đây.</p></div></div>
+    box.innerHTML = `<div class="dash-dau"><div><p class="eyebrow">Chào mừng trở lại</p><h1>${esc(ten ? ten.split(/\s+/).slice(-2).join(" ") : "em")}!</h1><p class="muted">Hôm nay em cần làm gì? Bài cần nộp, lịch học và nhận xét mới ở ngay dưới đây.</p></div>${homework.length ? `<div class="dash-nop"><button type="button" class="btn primary big" data-nop-nhanh="${esc(can[0]?.id || "")}">📷 Nộp bài</button><button type="button" class="btn" data-album>Album tiến bộ</button></div>` : ""}</div>
       <div class="dash-luoi">
         ${theHomNay()}
         <section class="dash-o dash-bai"><h2>Bài cần hoàn thành <span class="muted num">${can.length} bài</span></h2>
@@ -4232,10 +4281,10 @@ function renderDash(show) {
       </div>
       <div class="dash-nhanh" role="navigation" aria-label="Truy cập nhanh">${[["#bai-tap", "📝", "Bài tập"], ["#giao-trinh", "📚", "Giáo trình"], [PINTEREST, "📌", "Bài mẫu Pinterest"], ["#thi-thu", "⏱️", "Thi thử"], ["#noi-bat", "🖼️", "Bài vẽ"], ["#xep-hang", "🏆", "Xếp hạng"]].map(([h, i, t]) => `<a href="${esc(h)}"${h.startsWith("#") ? "" : ` target="_blank" rel="noopener"`}><i aria-hidden="true">${i}</i>${t}</a>`).join("")}</div>`;
     ganHomNay(box);
-    $$("#dash [data-dbt]").forEach(x => x.onclick = () => { location.hash = "#bai-tap"; requestAnimationFrame(() => setTimeout(() => { const c = $(`#hw-list [data-nhac-id="bt-${CSS.escape(x.dataset.dbt)}"]`); if (c) { c.scrollIntoView({ block: "center", behavior: "smooth" }); c.classList.add("dash-sang"); setTimeout(() => c.classList.remove("dash-sang"), 2200); } }, 80)); });
     $$("#dash [data-dtiep]").forEach(x => x.onclick = () => { const l = lessons.find(y => y.id === x.dataset.dtiep); if (!l) return; khoaMuon = goc(l.khoa); lessonId = null; location.hash = "#giao-trinh"; requestAnimationFrame(() => { renderLessons(); moBai(l.id); }); });
     $$("#dash [data-dmon]").forEach(x => x.onclick = () => { khoaMuon = x.dataset.dmon; if (lessonId) dongBai(true); lessonId = null; gtLoc = "tat"; location.hash = "#giao-trinh"; requestAnimationFrame(() => { renderLessons(); $("#gt-wrap")?.scrollIntoView({ block: "start" }); }); });
     $$("#dash [data-dcham]").forEach(x => x.onclick = () => requestAnimationFrame(() => $('#hw-filter [data-h="cham"]')?.click()));
+    if (window.__nopNhanh && homework.length) { window.__nopNhanh = false; setTimeout(() => moNopNhanh(), 0); }
     tab.innerHTML = nut("#tong-quan", "tq", "Tổng quan") + nut("#bai-tap", "bt", "Bài tập", can.length) + nut("#giao-trinh", "gt", "Giáo trình") + nut("#lam-viec", "td", "Trao đổi", tin);
   }
   const h = location.hash.slice(1); $$("#tab-duoi a").forEach(x => { if (x.getAttribute("href") === "#" + h) x.setAttribute("aria-current", "page"); });
@@ -5647,6 +5696,7 @@ async function startFirebase() {
     const prev = mail;
     vanTay.tat(); // đăng xuất thì bỏ khoá vân tay của người này trên máy
     fastData.clear();
+    try { await (chuaBaiM ? chuaBaiM.donSach() : caches.delete("lvkv-anh-nho")); } catch (e) {}   // máy dùng chung: không để lại ảnh bài
     await signOut(auth);
     // Máy dùng chung: xoá bản nháp, phiếu chưa gửi, ghi chú bàn giao, giỏ hàng, ảnh đại diện của người vừa đăng xuất
     try { Object.keys(localStorage).filter(k => /^(nhap-|phieu-chua-gui-|vh-bg-nhap-|lvtt-gio|lvtt-avatar:|lvkv-dulieu-|lvkv-moc-thi)/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) {}
@@ -5674,7 +5724,11 @@ function pwError(e) {
     "auth/operation-not-allowed": "Đăng nhập bằng mật khẩu chưa được bật. Anh chị vào Firebase → Authentication → Sign-in method → Email/Password → Enable → Save.",
     "auth/configuration-not-found": "Firebase Authentication chưa được bật. Anh chị vào Firebase → Authentication → Get started → bật Email/Password.",
     "auth/invalid-api-key": "Mã kết nối Firebase không đúng. Kiểm tra lại file config/firebase-config.js.",
-    "auth/internal-error": "Lỗi tạm thời từ máy chủ. Thử lại sau ít phút."
+    "auth/internal-error": "Lỗi tạm thời từ máy chủ. Thử lại sau ít phút.",
+    "auth/popup-closed-by-user": "Em vừa đóng cửa sổ Google. Bấm lại để đăng nhập nhé.",
+    "auth/cancelled-popup-request": "Em vừa đóng cửa sổ Google. Bấm lại để đăng nhập nhé.",
+    "auth/popup-blocked": "Trình duyệt đang chặn cửa sổ Google. Cho phép cửa sổ bật lên rồi bấm lại, hoặc dùng Gmail và mật khẩu bên dưới.",
+    "auth/unauthorized-domain": "Địa chỉ web này chưa được phép đăng nhập Google. Em dùng Gmail và mật khẩu bên dưới nhé."
   })[c] || `Chưa làm được (mã lỗi: ${c || "không rõ"}). Thử lại sau ít phút.`;
 }
 function pwCheck(needPass) {
@@ -5702,6 +5756,11 @@ $("#f-pw").addEventListener("submit", ev => {
   pwSay("");
   pwBusy($("#pw-in"), "Đang đăng nhập…", async () => { await signInWithEmailAndPassword(auth, v.m, v.p); store.set(LAST_MAIL, v.m); });
 });
+// Đăng nhập Google một chạm. Google chặn khi web mở bên trong Zalo, Facebook…, và app đã cài trên iPhone không nhận được kết quả: ẩn nút ở đó, dùng Gmail + mật khẩu.
+const chanGoogle = (ua = navigator.userAgent) => /FBAN|FBAV|FB_IAB|Instagram|Zalo|Messenger|Line\/|MicroMessenger|musical_ly|TikTok|; wv\)/i.test(ua) || navigator.standalone === true;
+$("#gg-khu").hidden = chanGoogle();
+$("#gg-vao").onclick = () => { const say = (t, loi) => { const st = $("#gg-status"); st.textContent = t; st.classList.toggle("err", !!loi); }; say("");
+  pwBusy($("#gg-vao"), "Đang mở Google…", async () => { const gg = new GoogleAuthProvider(); gg.setCustomParameters({ prompt: "select_account" }); const kq = await signInWithPopup(auth, gg); store.set(LAST_MAIL, (kq.user.email || "").toLowerCase()); }, say); };
 // Hai mục rõ ràng: "Lần đầu: Tạo tài khoản" và "Đã có tài khoản: Đăng nhập".
 const LAST_MAIL = "lvkv-gmail";
 function showTab(which) {

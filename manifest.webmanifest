@@ -29,6 +29,17 @@
   ],
   "shortcuts": [
     {
+      "name": "Nộp bài",
+      "url": "./?app=1#nop-bai",
+      "icons": [
+        {
+          "src": "assets/img/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
       "name": "Giáo trình",
       "url": "./?app=1#giao-trinh",
       "icons": [

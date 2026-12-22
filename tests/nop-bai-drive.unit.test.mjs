@@ -139,3 +139,34 @@ test("nhắc điểm danh: đúng giờ mới đọc, ca đã điểm danh thì 
   assert.deepEqual([m.thu[1].to, m.thu[1].bcc], ["gv2@x.vn", "thay@example.com"]);
   m.pr["DD-2026-12-22"] = "{}"; ca[0].ddXong = { integerValue: "5" }; x.nhacDiemDanh(); assert.equal(m.thu.length, 2);   // đã bấm Xong điểm danh
 });
+
+test("xem lại ảnh: học viên chỉ thấy ảnh của mình, giáo viên thấy của lớp, mã ảnh của bạn khác bị bỏ qua", () => {
+  const m = may({ mail: "an@x.com" }), nho = {}; m.ctx.CacheService = { getScriptCache: () => ({ get: k => nho[k], put: (k, v) => { nho[k] = v; } }) };
+  m.ctx.ScriptApp = { getOAuthToken: () => "chu" }; m.ctx.Utilities.base64Encode = b => Buffer.from(b).toString("base64");
+  let ai = "an@x.com", gv = false; const cu = m.ctx.UrlFetchApp.fetch, tai = [];
+  m.ctx.UrlFetchApp.fetch = (u, o) => {
+    if (u.includes("accounts:lookup")) return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ users: [{ email: ai }] }) };
+    if (/giaovien|admins/.test(u)) return { getResponseCode: () => gv ? 200 : 404, getContentText: () => '{"fields":{}}' };
+    if (u.includes("alt=media")) { tai.push(u); return { getResponseCode: () => 200, getBlob: () => ({ getBytes: () => [1, 2, 3] }) }; }
+    return cu(u, o); };
+  m.gui({ anh: [jpg, jpg] }); ai = "binh@x.com"; m.gui(); 
+  // danh sách giả lập: hiểu "in parents" nhiều thư mục
+  m.ctx.Drive.Files.list = ({ q }) => { const cha = [...q.matchAll(/'([\w-]+)' in parents/g)].map(x => x[1]), a = q.match(/key='(\w+)' and value='([^']+)'/), tm = q.includes("apps.folder"), an = q.includes("image/jpeg");
+    return { files: m.tep.filter(t => cha.includes(t.parents?.[0]) && (!a || t.appProperties?.[a[1]] === a[2]) && (!tm || !t.blob) && (!an || t.blob)).map(t => ({ ...t, createdTime: "2026-12-22T03:00:00Z" })) }; };
+  const goi = o => m.ctx.doPost({ postData: { contents: JSON.stringify({ token: "that", ...o }) } });
+  const cuaBinh = goi({ viec: "ds-anh" }).ds; assert.equal(cuaBinh.length, 1); assert.deepEqual([cuaBinh[0].bai, cuaBinh[0].mon], ["Tĩnh vật", "Khác"]);
+  assert.equal(goi({ viec: "ds-anh", uid: "an@x.com" }).ok, false);
+  gv = true; const cuaAn = goi({ viec: "ds-anh", uid: "an@x.com" }).ds; assert.equal(cuaAn.length, 2); assert.equal(goi({ viec: "ds-anh", uid: "an@x.com", hid: "khac" }).ds.length, 0);
+  assert.equal(nho["gv-binh@x.com"], "1"); delete nho["gv-binh@x.com"]; gv = false;
+  // mã thật dài hơn 10 ký tự; bỏ kiểm tra độ dài bằng cách đổi mã
+  m.tep.forEach(t => { const c = t.id; t.id = "ma-dai-du-" + c; m.tep.forEach(x => { if (x.parents?.[0] === c) x.parents[0] = t.id; }); }); m.pr.GOC = "ma-dai-du-" + m.pr.GOC;
+  const cuaMinh = m.tep.filter(t => t.blob).at(-1).id, banKhac = m.tep.find(t => t.blob).id;
+  assert.deepEqual(Object.keys(goi({ viec: "anh", nho: 1, ids: [cuaMinh, banKhac] }).anh), [cuaMinh]); assert.equal(tai.length, 1);
+  assert.equal(goi({ viec: "anh", uid: "an@x.com", ids: [banKhac] }).ok, false);
+  // bản đã chữa: học viên không ghi được, giáo viên ghi cạnh ảnh gốc, chữa lại thì ghi đè, không lẫn vào album
+  const chua = o => goi({ viec: "luu-chua", uid: "an@x.com", id: banKhac, anh: jpg, ...o }), so = m.tep.length;
+  assert.equal(chua({ uid: "binh@x.com", id: cuaMinh }).ok, false); assert.equal(chua().ok, false); assert.equal(m.tep.length, so);
+  gv = true; m.ctx.Drive.Files.update = (r, id, b) => { m.tep.find(t => t.id === id).blob = b; };
+  assert.equal(chua().ok, true); assert.equal(chua().ok, true); assert.equal(m.tep.length, so + 1); assert.match(m.tep.at(-1).name, /Tĩnh vật - 1 - ĐÃ CHỮA\.jpg$/); assert.equal(m.tep.at(-1).parents[0], m.tep.find(t => t.id === banKhac).parents[0]);
+  assert.equal(chua({ id: cuaMinh }).ok, false); assert.equal(goi({ viec: "ds-anh", uid: "an@x.com" }).ds.length, 2);
+});

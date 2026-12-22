@@ -18,6 +18,9 @@ function doPost(e) {
   try {
     const d = JSON.parse(e.postData.contents);
     if (d.viec === "tao-thu-muc") return taoThuMucTatCa(String(d.token || ""));
+    if (d.viec === "ds-anh") return dsAnh(d);
+    if (d.viec === "anh") return layAnh(d);
+    if (d.viec === "luu-chua") return luuChua(d);
     const hid = String(d.hid || ""), anh = Array.isArray(d.anh) ? d.anh : [];
     if (!/^[\w-]{1,128}$/.test(hid)) return loi("Không rõ bài tập.");
     if (!anh.length || anh.length > TOI_DA_MOI_LAN) return loi("Mỗi lần gửi từ 1 đến " + TOI_DA_MOI_LAN + " ảnh.");
@@ -56,6 +59,57 @@ function nguoiGui(token) {
   if (r.getResponseCode() !== 200) return "";
   const u = (JSON.parse(r.getContentText()).users || [])[0];
   return u && !u.disabled && u.email ? String(u.email).toLowerCase() : "";
+}
+/* ---------- Xem lại ảnh bài (chữa bài trên ảnh, album tiến bộ) ----------
+   Học viên chỉ xem được ảnh của chính mình; giáo viên, quản lý xem được của mọi học viên. Ảnh không công khai, không lưu thêm bản nào. */
+function chuAlbum(d) {   // trả về Gmail của album được phép xem, hoặc "" nếu không có quyền
+  const mail = nguoiGui(String(d.token || "")); if (!mail) return "";
+  const uid = String(d.uid || mail).toLowerCase(); if (uid === mail) return uid;
+  const nho = CacheService.getScriptCache(), k = "gv-" + mail; let gv = mail === "binhnguyen172003@gmail.com" || nho.get(k) === "1";
+  if (!gv && (docWeb("giaovien/" + encodeURIComponent(mail), d.token) || docWeb("admins/" + encodeURIComponent(mail), d.token))) { gv = true; nho.put(k, "1", 600); }
+  return gv ? uid : "";
+}
+const maBam = t => Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, t)).slice(0, 40);
+const timHv = uid => { const f = (Drive.Files.list({ q: "'" + thuMucGoc() + "' in parents and trashed=false and appProperties has { key='hv' and value='" + maBam(uid) + "' }", pageSize: 1, fields: "files(id)" }).files || [])[0]; return f ? f.id : ""; };
+// Danh sách ảnh, mới nhất trước: chỉ mã, ngày, tên bài, môn (không kèm ảnh nên rất nhẹ)
+function dsAnh(d) {
+  const uid = chuAlbum(d); if (!uid) return loi("Em không xem được album này.");
+  const hv = timHv(uid); if (!hv) return tra({ ok: true, ds: [] });
+  const mon = {}; (Drive.Files.list({ q: "'" + hv + "' in parents and trashed=false and mimeType='application/vnd.google-apps.folder'", pageSize: 20, fields: "files(id,name)" }).files || []).forEach(f => { mon[f.id] = f.name.replace(/ · .*$/, ""); });
+  if (!Object.keys(mon).length) return tra({ ok: true, ds: [] });
+  const loc = d.hid && /^[\w-]{1,128}$/.test(d.hid) ? " and appProperties has { key='bai' and value='" + maBam(d.hid) + "' }" : "";
+  const fs = Drive.Files.list({ q: "(" + Object.keys(mon).map(i => "'" + i + "' in parents").join(" or ") + ") and trashed=false and mimeType='image/jpeg'" + loc, orderBy: "createdTime desc", pageSize: 200, fields: "files(id,name,createdTime,parents,appProperties)" }).files || [];
+  return tra({ ok: true, ds: fs.filter(f => !(f.appProperties && f.appProperties.chua)).map(f => ({ id: f.id, t: Date.parse(f.createdTime), mon: mon[f.parents[0]] || "", bai: (f.name.match(/ - \d\d-\d\d-\d{4} \d\dh\d\d - (.*) - \d+\.jpg$/) || [])[1] || "Bài vẽ" })) });
+}
+// Giáo viên chữa xong: lưu bản đã khoanh vào cạnh ảnh gốc trong thư mục của em. Chữa lại thì ghi đè bản chữa cũ, ảnh gốc giữ nguyên.
+function luuChua(d) {
+  const uid = chuAlbum(d), ai = nguoiGui(String(d.token || "")); if (!uid || (uid === ai && ai !== "binhnguyen172003@gmail.com")) return loi("Chỉ giáo viên lưu được bài chữa.");
+  const id = String(d.id || ""), anh = giaiAnh(d.anh), hv = timHv(uid); if (!/^[\w-]{10,80}$/.test(id) || !anh || !hv) return loi("Không lưu được bản chữa.");
+  const f = Drive.Files.get(id, { fields: "id,name,parents,trashed" }), m = (f.parents || [])[0];
+  if (f.trashed || !m || (Drive.Files.get(m, { fields: "id,parents" }).parents || [])[0] !== hv) return loi("Ảnh này không thuộc thư mục của em.");
+  const blob = Utilities.newBlob(anh, "image/jpeg"), khoa = LockService.getScriptLock(); khoa.waitLock(20000);
+  try {
+    const cu = (Drive.Files.list({ q: "'" + m + "' in parents and trashed=false and appProperties has { key='chua' and value='" + id + "' }", pageSize: 1, fields: "files(id)" }).files || [])[0];
+    if (cu) Drive.Files.update({}, cu.id, blob); else Drive.Files.create({ name: f.name.replace(/\.jpg$/i, "") + " - ĐÃ CHỮA.jpg", parents: [m], appProperties: { chua: id } }, blob, { fields: "id" });
+  } finally { khoa.releaseLock(); }
+  return tra({ ok: true });
+}
+// Lấy ảnh theo mã: nho = ảnh thu nhỏ (tối đa 6 ảnh một lượt), không thì ảnh gốc (1 ảnh)
+function layAnh(d) {
+  const uid = chuAlbum(d); if (!uid) return loi("Em không xem được ảnh này.");
+  const hv = timHv(uid), ids = (Array.isArray(d.ids) ? d.ids : []).filter(i => /^[\w-]{10,80}$/.test(i)).slice(0, d.nho ? 6 : 1), anh = {}, cha = {}; if (!hv || !ids.length) return loi("Không tìm thấy ảnh.");
+  const dau = { headers: { Authorization: "Bearer " + ScriptApp.getOAuthToken() }, muteHttpExceptions: true };
+  ids.forEach(id => {
+    try {
+      const f = Drive.Files.get(id, { fields: "id,parents,thumbnailLink,trashed" }), m = (f.parents || [])[0]; if (f.trashed || !m) return;
+      if (cha[m] === undefined) cha[m] = (Drive.Files.get(m, { fields: "id,parents" }).parents || [])[0];
+      if (cha[m] !== hv) return;                                    // ảnh không thuộc thư mục của em này
+      let r = d.nho && f.thumbnailLink ? UrlFetchApp.fetch(f.thumbnailLink.replace(/=s\d+$/, "=s360"), dau) : null;
+      if (!r || r.getResponseCode() !== 200) r = UrlFetchApp.fetch("https://www.googleapis.com/drive/v3/files/" + id + "?alt=media", dau);
+      if (r.getResponseCode() === 200) anh[id] = Utilities.base64Encode(r.getBlob().getBytes());
+    } catch (e) { console.error(e); }
+  });
+  return tra({ ok: true, anh });
 }
 // Đọc dữ liệu web bằng chính quyền của học viên, nên luật bảo mật của web vẫn áp dụng.
 function docWeb(duong, token) {
