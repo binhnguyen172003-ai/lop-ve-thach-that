@@ -4847,3 +4847,28 @@ i.tr{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-rad
 #tc-phan .tab[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
 @media (max-width:1100px){.tt-lop{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:640px){.tt-lop{grid-template-columns:1fr 1fr;gap:8px;margin-block:16px 0}.tt-lop a{padding:10px 12px;min-height:58px}#tc-phan .tab{font-size:.82rem;padding-inline:6px}}
+/* Cách tính điểm: thẻ gọn 2 cột */
+.td-luoi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
+.tinh-diem .td-luoi article{border:1px solid var(--rule);border-radius:14px;padding:16px 18px;background:var(--sheet);display:grid;gap:6px;align-content:start;margin:0}
+.tinh-diem .td-luoi h4{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0;font-size:1rem}
+.tinh-diem .td-luoi h4 span{font-size:.75rem;font-weight:600;padding:3px 10px;border-radius:999px;border:1px solid var(--rule);color:var(--graphite);white-space:nowrap}
+.tinh-diem .td-luoi p{margin:0;font-size:.9rem;line-height:1.5;color:var(--graphite)}
+.tinh-diem .td-luoi .ct{font-size:1rem!important;color:var(--accent);line-height:1.4}
+.tinh-diem .n27{color:#e8c25a!important;font-size:.85rem!important}
+.tinh-diem .n27 a{color:inherit}
+.tinh-diem details summary{cursor:pointer;font-size:.82rem;color:var(--graphite);list-style:none}
+.tinh-diem details summary::before{content:"+ "}.tinh-diem details[open] summary::before{content:"– "}
+.tinh-diem details p{margin-top:4px}
+:root[data-theme="light"] .tinh-diem .n27{color:#8a5a00!important}
+@media (max-width:700px){.td-luoi{grid-template-columns:1fr}}
+/* Bài vẽ của lớp: ảnh lấy từ Pinterest, web không phải tải ảnh của mình */
+.pin-cta{display:grid;gap:4px;padding:22px 24px;border:1px solid var(--rule);border-radius:16px;background:var(--sheet);color:var(--ink);text-decoration:none}
+.pin-cta b{font-size:1.05rem}.pin-cta span{color:var(--graphite);font-size:.9rem}.pin-cta:hover{border-color:var(--accent)}
+#pin-moi .pin-dau{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+#pin-moi .pin-dau h3{margin:0;font-size:1rem}
+#pin-moi .pin-ds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;list-style:none;margin:0;padding:0}
+#pin-moi .pin-ds a{display:block;position:relative;border-radius:12px;overflow:hidden;background:var(--sheet);aspect-ratio:3/4}
+#pin-moi .pin-ds img{width:100%;height:100%;object-fit:cover;display:block}
+#pin-moi .pin-ds span{position:absolute;left:0;right:0;bottom:0;padding:18px 10px 8px;font-size:.78rem;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.7))}
+@media (max-width:640px){#pin-moi .pin-ds{grid-template-columns:repeat(2,minmax(0,1fr))}#pin-moi .pin-ds li:nth-child(n+9){display:none}}
+#pin-moi{margin-top:8px}#pin-moi .pin-ds li{min-width:0}

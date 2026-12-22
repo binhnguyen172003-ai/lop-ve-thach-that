@@ -611,16 +611,16 @@ $("#lien-he").innerHTML =
 
 /* ---------- Ghim mới nhất trên Pinterest: tự cập nhật, chỉ tải khi cuộn gần tới ---------- */
 function batPin() {
-  const box = $("#pin-moi"), ten = /pinterest\.[a-z.]+\/([\w-]+)\/?$/.exec(PINTEREST)?.[1]; if (!box || !ten || !("IntersectionObserver" in window)) return;
+  const box = $("#pin-moi"), ten = /pinterest\.[a-z.]+\/([\w-]+)\/?$/.exec(PINTEREST)?.[1]; if ($("#pin-cta")) $("#pin-cta").href = PINTEREST; if (!box || !ten || !("IntersectionObserver" in window)) return;
   const chu = t => { const e = document.createElement("textarea"); e.innerHTML = t || ""; return e.value; };
   new IntersectionObserver(async (es, ob) => { if (!es.some(e => e.isIntersecting)) return; ob.disconnect();
     try {
-      const d = (await (await fetch(`https://widgets.pinterest.com/v3/pidgets/users/${ten}/pins/`)).json()).data, ds = d.pins.filter(p => /^\d+$/.test(p.id) && /^https:\/\/i\.pinimg\.com\//.test(p.images?.["237x"]?.url || "")).slice(0, 12);
+      const d = (await (await fetch(`https://widgets.pinterest.com/v3/pidgets/users/${ten}/pins/`)).json()).data, ds = d.pins.filter(p => /^\d+$/.test(p.id) && /^https:\/\/i\.pinimg\.com\//.test(p.images?.["237x"]?.url || "")).slice(0, 16);
       if (!ds.length) return;
-      box.innerHTML = `<div class="pin-dau"><h3>Mới trên Pinterest của lớp</h3><a href="${esc(PINTEREST)}" target="_blank" rel="noopener">Xem cả ${Number(d.user?.pin_count) || ""} bài mẫu ↗</a></div>
+      box.innerHTML = `<div class="pin-dau"><h3>Mới đăng</h3><a class="btn small" href="${esc(PINTEREST)}" target="_blank" rel="noopener">Xem tất cả ${Number(d.user?.pin_count) || ""} bài trên Pinterest ↗</a></div>
         <ul class="pin-ds">${ds.map(p => { const b = chu(p.board?.name), n = /ghim của bạn/i.test(b) ? "" : b; return `<li><a href="https://www.pinterest.com/pin/${p.id}/" target="_blank" rel="noopener"><img src="${esc(p.images["237x"].url)}" alt="${esc("Bài mẫu " + n)}" loading="lazy" decoding="async" width="237" height="300">${n ? `<span>${esc(n)}</span>` : ""}</a></li>`; }).join("")}</ul>`; box.hidden = false;
     } catch (e) { /* Pinterest không trả lời thì thôi, lối vào Pinterest vẫn còn ở đầu trang */ }
-  }, { rootMargin: "600px" }).observe($("#mxh"));
+  }, { rootMargin: "600px" }).observe(box);
 }
 batPin();
 /* ---------- Fanpage: điền link trang trong noi-dung.js là bài mới trên Facebook tự hiện ở mục Bản tin ---------- */
