@@ -21,9 +21,12 @@ jobs:
     env:
       SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
     steps:
-      - name: Chưa có khoá Firebase thì bỏ qua
+      - name: Chưa có khoá Firebase thì báo lỗi
         if: env.SA == ''
-        run: echo "::warning::Chưa có secret FIREBASE_SERVICE_ACCOUNT nên chưa đưa luật lên Firebase. Xem HUONG-DAN.md mục Tự đưa luật bảo mật."
+        # Báo đỏ, không báo xanh: luật CHƯA lên máy chủ, phải dán tay trong Firebase Console → Firestore → Rules → Publish.
+        run: |
+          echo "::error::Luật CHƯA lên Firebase vì thiếu secret FIREBASE_SERVICE_ACCOUNT. Dán tay trong Console, hoặc thêm khoá (HUONG-DAN.md)."
+          exit 1
       - uses: actions/checkout@v4
         if: env.SA != ''
       - name: Ghi khoá tạm

@@ -4362,8 +4362,8 @@ async function docCongKhai(song) {
 }
 let xhDS = [], xhLoi = false, xhTai = false;
 
-/* ===== Vinh danh trên trang chủ: học viên tiêu biểu trong tháng (bục Nhất – Nhì – Ba có ảnh thật) + ban cán sự lớp =====
-   Lưu ở bảng xephang: loai "vinhdanh" (hang 1–3 nếu lên bục), "cansu" (chucVu), "thanhtuu" (huy hiệu anh chị trao). anh: ảnh đã nén.
+/* ===== Vinh danh trên trang chủ: học viên tiêu biểu trong tháng (danh sách gọn kiểu Top rank cũ, ảnh thật) + một dải ban cán sự lớp =====
+   Lưu ở bảng xephang: loai "vinhdanh" (hang 1–3 nếu xếp Nhất, Nhì, Ba), "cansu" (chucVu), "thanhtuu" (huy hiệu anh chị trao). anh: ảnh đã nén.
    Quản lý thêm / sửa / xoá ngay trên trang chủ; kèm cộng hoặc bớt XP nếu cần. */
 const CAN_SU = ["Lớp trưởng", "Lớp phó", "Lớp phó học tập", "Tổ trưởng"], VD_HANG = { 1: "Nhất", 2: "Nhì", 3: "Ba" };
 const vdAnh = x => /^data:image\/(webp|jpeg|png);base64,/.test(x.anh || "") ? x.anh : AVATAR[x.hocVien] || "";
@@ -4376,21 +4376,22 @@ function veVinhDanh() {
   const vinh = xhDS.filter(x => (x.loai === "vinhdanh" || x.loai === "thanhtuu") && x.hocVien);
   let ds = vinh.filter(x => cungThang(x.luc || 0)), cu = false;
   if (!ds.length) { ds = vinh.slice(0, 6); cu = !!ds.length; }
-  const buc = [1, 2, 3].map(h => ds.find(x => x.loai === "vinhdanh" && Number(x.hang) === h)).filter(Boolean), conLai = ds.filter(x => !buc.includes(x));
+  // Nhất, Nhì, Ba lên đầu (trùng hạng thì lấy bạn mới nhất), còn lại theo ngày
+  const hang = new Map(); [1, 2, 3].forEach(h => { const x = ds.find(y => y.loai === "vinhdanh" && Number(y.hang) === h); if (x) hang.set(x, h); });
+  ds = [...hang.keys(), ...ds.filter(x => !hang.has(x))];
   const cs = []; xhDS.filter(x => x.loai === "cansu" && x.hocVien).forEach(x => { if (!cs.some(y => y.chucVu === x.chucVu && y.hocVien === x.hocVien)) cs.push(x); });
   cs.sort((a, b) => CAN_SU.indexOf(a.chucVu) - CAN_SU.indexOf(b.chucVu));
   const sua = x => isAdmin ? `<span class="vd-nut">${x.loai === "thanhtuu" ? "" : `<button type="button" class="linkish" data-vds="${esc(x.id)}">Sửa</button>`}<button type="button" class="linkish" data-vdx="${esc(x.id)}">Xoá</button></span>` : "";
-  const the = x => { const w = String(x.hocVien).trim().split(/\s+/), h = Number(x.hang);
-    return `<li class="mg-card c${h}"><div class="mg-top">${vdHinh(x, 320, 400)}<span class="mg-big num" aria-hidden="true">${h}</span></div>
-      <div class="mg-name"><span>${esc(w.slice(0, -1).join(" "))}</span><b>${esc(w.at(-1))}</b><em class="mg-yr">Giải ${VD_HANG[h]}</em><span class="mg-sub2">${esc(x.ghiChu || "")}</span>${sua(x)}</div></li>`; };
-  const dong = x => `<li><span class="vd-hinh">${vdHinh(x, 56, 56)}</span><div><b>${esc(x.hocVien)}</b><p>${x.loai === "thanhtuu" ? "🏆 " + esc((THANH_TUU.find(a => a.ma === x.ma) || {}).ten || "Thành tựu") + (x.ghiChu ? " · " : "") : ""}${esc(x.ghiChu || "")}</p></div><small>${fmtDate(x.luc)}</small>${sua(x)}</li>`;
+  const dong = x => { const h = hang.get(x);
+    return `<li class="${h ? "h" + h : ""}"><span class="vd-hinh">${vdHinh(x, 72, 72)}${h ? `<i class="num" aria-hidden="true">${h}</i>` : ""}</span>
+      <span class="vd-chu"><b>${esc(x.hocVien)}</b><small>${x.loai === "thanhtuu" ? "🏆 " + esc((THANH_TUU.find(a => a.ma === x.ma) || {}).ten || "Thành tựu") + (x.ghiChu ? " · " : "") : ""}${esc(x.ghiChu || "")}</small>${sua(x)}</span>
+      <span class="vd-phai">${h ? "Hạng " + VD_HANG[h] : fmtDate(x.luc).replace(/\/\d{4}$/, "")}</span></li>`; };
   box.innerHTML = `
     ${isAdmin ? `<div class="ctas vd-ql"><button class="btn primary small" type="button" id="vd-them">+ Vinh danh</button><button class="btn small" type="button" id="vd-cs">+ Ban cán sự</button><a class="btn small" href="#xep-hang">Cộng / bớt XP</a></div>` : ""}
-    ${ds.length ? `<div class="mg-board vd-board"><h3 class="mg-title">Học viên tiêu biểu</h3>${cu ? `<p class="muted vd-cu">Tháng này chưa có vinh danh mới. Gần đây nhất:</p>` : ""}
-      ${buc.length ? `<ol class="mg-pod vd-pod">${buc.map(the).join("")}</ol>` : ""}${conLai.length ? `<ul class="vd-rows">${conLai.map(dong).join("")}</ul>` : ""}</div>`
+    ${ds.length ? `${cu ? `<p class="muted vd-cu">Tháng này chưa có vinh danh mới. Gần đây nhất:</p>` : ""}<ol class="vd-list">${ds.map(dong).join("")}</ol>`
       : !xhTai ? `<p class="muted">${xhLoi ? "Chưa tải được mục này. Em mở lại trang sau ít phút nhé." : "Đang tải…"}</p>`
       : `<p class="muted">Tháng này chưa có vinh danh. Anh chị sẽ cập nhật khi có bạn đạt thành tích.</p>`}
-    ${cs.length ? `<div class="vd-cs"><h3>Ban cán sự lớp</h3><ul>${cs.map(x => `<li><span class="vd-hinh">${vdHinh(x, 240, 300)}</span><b>${esc(x.hocVien)}</b><span class="vd-cv">${esc(x.chucVu || "")}</span>${sua(x)}</li>`).join("")}</ul></div>` : ""}`;
+    ${cs.length ? `<div class="vd-cs"><h3>Ban cán sự</h3><ul>${cs.map(x => `<li><span class="vd-hinh">${vdHinh(x, 40, 40)}</span><span class="vd-chu"><b>${esc(x.hocVien)}</b><small>${esc(x.chucVu || "")}</small>${sua(x)}</span></li>`).join("")}</ul></div>` : ""}`;
   $("#vd-them") && ($("#vd-them").onclick = () => moVinhDanh("vinhdanh"));
   $("#vd-cs") && ($("#vd-cs").onclick = () => moVinhDanh("cansu"));
   box.querySelectorAll("[data-vds]").forEach(b => b.onclick = () => { const x = xhDS.find(y => y.id === b.dataset.vds); if (x) moVinhDanh(x.loai, x); });
@@ -4404,7 +4405,7 @@ function moVinhDanh(loai, cu) {
     <datalist id="vd-ds-ten">${ten.map(t => `<option value="${esc(t)}">`).join("")}</datalist>
     ${cs ? `<label>Chức vụ<select id="vd-cv">${CAN_SU.map(c => `<option${chon(c, cu?.chucVu)}>${c}</option>`).join("")}</select></label>`
       : `<label>Thành tích<input id="vd-gc" required maxlength="120" placeholder="VD: Thủ khoa thi thử 20/12 · 8,5 điểm" value="${esc(cu?.ghiChu || "")}"></label>
-         <label>Vị trí<select id="vd-hang"><option value="0">Danh sách bên dưới</option>${[1, 2, 3].map(n => `<option value="${n}"${chon(n, cu?.hang)}>Bục giải ${VD_HANG[n]}</option>`).join("")}</select></label>
+         <label>Xếp hạng<select id="vd-hang"><option value="0">Không xếp hạng</option>${[1, 2, 3].map(n => `<option value="${n}"${chon(n, cu?.hang)}>Hạng ${VD_HANG[n]}</option>`).join("")}</select></label>
          ${cu ? "" : `<label>Kèm XP<select id="vd-xp">${[0, 20, 50, 100, 200, -20, -50, -100].map(n => `<option value="${n}">${n ? (n > 0 ? "+" : "") + n + " XP" : "Không cộng XP"}</option>`).join("")}</select></label>`}`}
     <label>Ảnh học viên<input id="vd-file" type="file" accept="image/*"><small class="muted">Nên dùng ảnh dọc, rõ mặt. Hỏi ý học viên và phụ huynh trước khi đăng.</small></label>
     <div class="vd-xem" id="vd-xem"></div>
