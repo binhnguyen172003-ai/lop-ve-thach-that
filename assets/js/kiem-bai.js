@@ -1,4 +1,5 @@
 import { tinKipBai } from "./nhac-hoc.js?v=20261222kip";
+import { tinNghi, TEN_GOI_Y } from "./dieu-chinh.js?v=20261222dc";
 // KIỂM TRA BÀI & TRỢ LÝ BÁO CÁO: gom bài mới gửi, duyệt nhanh, bạn chậm bài, tiến độ từng em.
 // Phần tính toán không đụng tới trang web nên kiểm thử riêng được.
 export const LOAI_BAI = { lop: "Bài trên lớp", nha: "Bài về nhà" };
@@ -119,6 +120,24 @@ export function taoKiemBai(c) {   // c: { esc, lay, linkAnh, luuDuyet, guiTin, t
       ${mo.has(k) ? `<div class="kb-form"><label>Tin gửi riêng cho ${esc(e.r.ten || "")} (sửa được)<textarea rows="6" maxlength="1000" data-kb-tin="${esc(k)}">${esc(tin[k] ?? (tin[k] = tinKipBai(e.r.ten, e.mon, e.baiTiep)))}</textarea></label>
         <div class="kb-nut"><button type="button" class="btn small primary" data-kb-guitin="${esc(k)}" ${dang.has(k) ? "disabled" : ""}>Gửi qua web</button><button type="button" class="btn small" data-kb-chep="${esc(k)}">Chép tin</button>${/^0\d{9}$/.test(sdt) ? `<a class="btn small" target="_blank" rel="noopener" href="https://zalo.me/${sdt}">Mở Zalo ↗</a>` : ""}</div></div>` : ""}</article>`;
   }
+  // Theo sát: vắng từ 14 ngày (soạn tin riêng) và gợi ý bài web đang đưa cho từng em
+  const laVang = e => !!e.nghi && e.nghi.moc === 14;
+  function dongSat(e) {
+    const id = e.r.id, k = "sat|" + id, v = laVang(e), g = e.goiY, sdt = String(e.r.sdt || "").replace(/\D/g, "").replace(/^84/, "0");
+    const mau = () => v ? tinNghi(e.r.ten, e.nghi) : `${String(e.r.ten || "").trim().split(/\s+/).pop() || "em"} ơi, bài tới của em: ${g.ten}.\n${g.nd}`;
+    return `<article class="kb-bai"><div class="kb-ai"><b>${esc(e.r.ten || id)}</b>${v ? `<span class="chip ${e.nghi.phep ? "line" : "bad"}">${e.nghi.n} ngày${e.nghi.phep ? ", có xin nghỉ" : ""}</span>` : ""}${g ? `<span class="chip warn">${TEN_GOI_Y[g.loai]}</span>` : ""}
+        <span class="muted">${[v && `gần nhất ${ngayNgan(e.nghi.cuoi)}`, g && esc(`${g.vi} Web gợi ý: ${g.ten}`), esc(e.r.coso || "")].filter(Boolean).join(" · ")}</span></div>
+      <div class="kb-nut"><button type="button" class="btn small ${v && !daGui.has(k) ? "primary" : ""}" data-kb-mo="${esc(k)}" aria-expanded="${mo.has(k)}">${daGui.has(k) ? "Đã nhắn ✓" : "Soạn tin"}</button></div>
+      ${mo.has(k) ? `<div class="kb-form"><label>Tin gửi riêng cho ${esc(e.r.ten || "")} (sửa được)<textarea rows="6" maxlength="1000" data-kb-tin="${esc(k)}">${esc(tin[k] ?? (tin[k] = mau()))}</textarea></label>
+        <div class="kb-nut"><button type="button" class="btn small primary" data-kb-guitin="${esc(k)}" ${dang.has(k) ? "disabled" : ""}>Gửi qua web</button><button type="button" class="btn small" data-kb-chep="${esc(k)}">Chép tin</button>${/^0\d{9}$/.test(sdt) ? `<a class="btn small" target="_blank" rel="noopener" href="https://zalo.me/${sdt}">Mở Zalo ↗</a>` : ""}</div></div>` : ""}</article>`;
+  }
+  function bangSat(sat) {
+    if (!sat) return trong("Đang tải điểm danh và tiến độ…");
+    const vang = sat.filter(laVang).sort((a, b) => b.nghi.n - a.nghi.n), con = sat.filter(e => !laVang(e) && e.goiY), chua = sat.filter(e => !e.nghi).length;
+    return `<p class="muted kb-trong">Tính theo điểm danh, bài nộp và phần em tự đánh dấu trên web, nên có thể sót bạn đi học mà chưa điểm danh.${chua ? ` Còn ${chua} bạn chưa có dữ liệu nào.` : ""}</p>
+      <h3 class="kb-muc">Từ 14 ngày chưa thấy (${vang.length})</h3>${vang.map(dongSat).join("") || trong("Không có bạn nào.")}
+      <h3 class="kb-muc">Bài web đang gợi ý (${con.length})</h3>${con.map(dongSat).join("") || trong("Chưa có gợi ý nào. Cần có bài đã chấm hoặc sổ lỗi.")}`;
+  }
   function chuaNop(ds) {
     const m = new Map(); ds.filter(d => d.tt === "chua" || d.tt === "tre").forEach(d => { if (!m.has(d.h.id)) m.set(d.h.id, []); m.get(d.h.id).push(d); });
     return [...m.values()].sort((a, b) => String(a[0].h.han || "9999").localeCompare(String(b[0].h.han || "9999"))).map(g => `<article class="kb-nhom"><div class="kb-ai"><b>${esc(g[0].h.ten)}</b>${chip(g[0].tt)}<span class="muted">${LOAI_BAI[g[0].loai]}${g[0].h.han ? ` · hạn ${ngayNgan(g[0].h.han)}` : ""} · ${g.length} bạn chưa nộp</span></div>
@@ -134,17 +153,17 @@ export function taoKiemBai(c) {   // c: { esc, lay, linkAnh, luuDuyet, guiTin, t
     if (el) hop = el; if (!hop) return;
     const ae = document.activeElement; if (ae && hop.contains(ae) && ae.matches("input,textarea")) { choVe = true; return; }
     choVe = false;
-    const { dong, homNay, homework, roster, progress, kip: kipAll = [] } = du(), kip = kipAll.filter(e => !coSo || String(e.r.coso || "").includes(coSo));
+    const { dong, homNay, homework, roster, progress, kip: kipAll = [], sat: satAll = null } = du(), kip = kipAll.filter(e => !coSo || String(e.r.coso || "").includes(coSo)), sat = satAll && satAll.filter(e => !coSo || String(e.r.coso || "").includes(coSo));
     if (!homework.length || !roster.length) { hop.innerHTML = ""; return; }
     const hn = dong.filter(d => ngayVNCua(d.nop) === homNay).sort((a, b) => b.nop - a.nop), cho = dong.filter(d => d.tt === "cho").sort((a, b) => a.nop - b.nop);
     const em = theoEm(dong), cham = em.filter(e => e.t.no.length), thieu = dong.filter(d => d.tt === "chua" || d.tt === "tre");
-    const tabs = [["cho", "Chờ duyệt", cho.length], ["homnay", "Gửi hôm nay", hn.length], ["cham", "Cần nhắc", cham.length], ["kip", "Có lịch, chưa bài", kip.length], ["chua", "Chưa nộp", thieu.length], ["ngay", "Theo ngày", ""], ["tiendo", "Tiến độ", em.length]];
+    const tabs = [["cho", "Chờ duyệt", cho.length], ["homnay", "Gửi hôm nay", hn.length], ["cham", "Cần nhắc", cham.length], ["kip", "Có lịch, chưa bài", kip.length], ["sat", "Theo sát", sat ? sat.filter(laVang).length : ""], ["chua", "Chưa nộp", thieu.length], ["ngay", "Theo ngày", ""], ["tiendo", "Tiến độ", em.length]];
     hop.innerHTML = `<section class="kb"><div class="kb-dau"><h2>Kiểm tra bài</h2><button type="button" class="btn small" data-kb-bc>Chép báo cáo</button></div>
       <p class="kb-tom">Hôm nay <b>${new Set(hn.map(d => d.r.id)).size} bạn</b> gửi <b>${hn.length} bài</b>${kip.length ? `, <b>${kip.length} bạn</b> có lịch mà chưa có bài` : ""}. Có <b>${cho.length} bài</b> chờ duyệt, <b>${cham.length} bạn</b> chậm bài, <b>${em.filter(e => e.t.du).length}/${em.length} bạn</b> đủ bài.</p>
       <div class="kb-loc"><div class="tabs" role="group" aria-label="Xem theo">${tabs.map(([k, t, n]) => `<button type="button" class="tab" data-kb-tab="${k}" aria-selected="${tab === k}" aria-pressed="${tab === k}">${t} <span>${n}</span></button>`).join("")}</div>
         <select data-kb-cs aria-label="Cơ sở">${[["", "Cả 2 cơ sở"], ["Bình Phú", "Bình Phú"], ["Kim Quan", "Kim Quan"]].map(([v, t]) => `<option value="${v}"${v === coSo ? " selected" : ""}>${t}</option>`).join("")}</select>
         <select data-kb-loai aria-label="Loại bài">${[["", "Mọi loại bài"], ...Object.entries(LOAI_BAI)].map(([v, t]) => `<option value="${v}"${v === loai ? " selected" : ""}>${t}</option>`).join("")}</select></div>
-      <div class="kb-ds">${tab === "cho" ? cho.map(dongBai).join("") || trong("Không còn bài nào chờ duyệt.") : tab === "homnay" ? hn.map(dongBai).join("") || trong("Hôm nay chưa có bạn nào gửi bài.") : tab === "cham" ? cham.map(dongCham).join("") || trong("Không có bạn nào chậm bài.") : tab === "kip" ? (kip.length ? `<p class="muted kb-trong">Bạn có lịch buổi hôm nay, buổi đã xong mà chưa nộp bài nào trong ngày. Tin nhắn ghi sẵn bài về nhà của buổi em đang học.</p>${kip.map(dongKip).join("")}` : trong("Bạn nào có lịch hôm nay đều đã có bài.")) : tab === "chua" ? chuaNop(dong) : tab === "ngay" ? bangNgay(baoCaoNgay(dong, progress, homNay), em.length) : bangEm(em)}</div></section>`;
+      <div class="kb-ds">${tab === "sat" ? bangSat(sat) : tab === "cho" ? cho.map(dongBai).join("") || trong("Không còn bài nào chờ duyệt.") : tab === "homnay" ? hn.map(dongBai).join("") || trong("Hôm nay chưa có bạn nào gửi bài.") : tab === "cham" ? cham.map(dongCham).join("") || trong("Không có bạn nào chậm bài.") : tab === "kip" ? (kip.length ? `<p class="muted kb-trong">Bạn có lịch buổi hôm nay, buổi đã xong mà chưa nộp bài nào trong ngày. Tin nhắn ghi sẵn bài về nhà của buổi em đang học.</p>${kip.map(dongKip).join("")}` : trong("Bạn nào có lịch hôm nay đều đã có bài.")) : tab === "chua" ? chuaNop(dong) : tab === "ngay" ? bangNgay(baoCaoNgay(dong, progress, homNay), em.length) : bangEm(em)}</div></section>`;
     gan();
   }
   async function duyet(k, dat) {
@@ -168,7 +187,7 @@ export function taoKiemBai(c) {   // c: { esc, lay, linkAnh, luuDuyet, guiTin, t
     moi("data-kb-bc", b => b.onclick = () => { const d = du(); chep(baoCaoChu(d.dong, d.homNay), "Đã chép báo cáo ✓"); });
     moi("data-kb-chep", (b, id) => b.onclick = () => chep(tin[id], "Đã chép tin ✓"));
     moi("data-kb-guitin", (b, id) => b.onclick = async () => {
-      const kip = id.startsWith("kip|"), uid = kip ? id.slice(4) : id, nd = (tin[id] || "").trim(), k = kip ? id : "tin|" + id; if (!nd || dang.has(k)) return; dang.add(k); b.disabled = true;
+      const kip = /^(kip|sat)\|/.test(id), uid = kip ? id.slice(4) : id, nd = (tin[id] || "").trim(), k = kip ? id : "tin|" + id; if (!nd || dang.has(k)) return; dang.add(k); b.disabled = true;
       try { await c.guiTin(uid, nd); daGui.add(id); mo.delete(k); delete tin[id]; c.toast("Đã gửi tin ✓"); } catch (e) { c.toast("Chưa gửi được tin. Kiểm tra mạng rồi thử lại.", "err"); }
       finally { dang.delete(k); ve(); } });
     hop.onfocusout = () => setTimeout(() => { if (choVe) ve(); }, 0);
