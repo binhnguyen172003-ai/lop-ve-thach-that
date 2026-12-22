@@ -7,6 +7,7 @@ import { DRIVE_BAI_TAP, NOP_DRIVE_URL, NOP_DRIVE_THU_MUC, la2K9, driveURL } from
 import { taoTinhDiem } from "./diem-do.js?v=20261222sis";
 import { taoKiemBai, theTienDoEm, gomBai, loaiBai, LOAI_BAI as TEN_LOAI_BT, baiMoiNop, ngayVNCua } from "./kiem-bai.js?v=20261222kip";
 import { buoiCuaLop, buoiHomNay, maBuoi, veRoi, nhacHoc, nhacKipBai, bayNgay, suKienLich, linkGoogleLich, tepLich, tuDonHocThu } from "./nhac-hoc.js?v=20261222kip";
+import { loiNhanAnh } from "./loi-nhan.js?v=20261222";
 import { maPin, laPinNgan, fbTrongNhom, nhungFacebook, layPin } from "./lien-ket.js?v=20261221";
 import { ngayVietNam, ngaySinhHopLe, hienNgaySinh, denSinhNhat } from "./sinh-nhat.js?v=20261011birthday";
 // =====================================================================
@@ -4666,6 +4667,17 @@ function capNhatNhac() {
         // toast một lần mỗi 24 giờ (nhớ trên máy này)
         let lanBao = 0; try { lanBao = Number(localStorage.getItem("lvtt-ngaythi-bao")) || 0; } catch (e) {}
         if (Date.now() - lanBao >= 86400000) { toast(`🗓 Còn ${conNgay} ngày đến kỳ thi`); try { localStorage.setItem("lvtt-ngaythi-bao", String(Date.now())); } catch (e) {} }
+      }
+    }
+    // Lời nhắn kiểu anh chị nhắn tin: vắng buổi gần đây, nợ bài, còn bao nhiêu ngày thi (năm thi theo khoá)
+    if (!isTeacher && myHv) {
+      const vang = Object.keys(myDiemdanh || {}).filter(k => myDiemdanh[k] === "vang" && (Date.parse(hom) - Date.parse(k.slice(0, 10))) / 864e5 <= 3).sort().pop();
+      const noBai = homework.filter(h => giaoCho(h, { ...myHv, id: mail }) && !myProgress.baitap[h.id] && h.han && ngayConLai(h.han) < 0 && ngayConLai(h.han) >= -30).map(h => h.ten || "Bài tập");
+      const ngThi = mocThiCuaToi()?.ngay || ngayThiHV(myHv);
+      const loi = loiNhanAnh({ ten: myHv.ten, vang: vang && vang.slice(0, 10), hom, noBai, conNgay: daysUntil(ngThi), namThi: ngThi.slice(0, 4) });
+      if (loi) {
+        ds.unshift({ id: "anhnhan-" + hom, icon: "✉️", muc: "gap", tieuDe: "Anh nhắn em", nd: loi, link: noBai.length ? "#bai-tap" : "#tong-quan", ...(noBai.length ? { hw: "past" } : {}) });
+        const k = "lvkv-anhnhan-" + mail; if (store.get(k, "") !== hom) { store.set(k, hom); toast("✉️ " + loi); }
       }
     }
     const tin = lvUnreadMsgs(), tb = lvUnreadTB();

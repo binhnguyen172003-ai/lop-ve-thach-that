@@ -130,7 +130,7 @@ function docBang(ten) {
   let trang = "", ds = [];
   do {
     const r = UrlFetchApp.fetch("https://firestore.googleapis.com/v1/projects/" + DU_AN + "/databases/(default)/documents/" + ten + "?pageSize=300" + (trang ? "&pageToken=" + trang : ""), { headers: { Authorization: "Bearer " + ScriptApp.getOAuthToken() }, muteHttpExceptions: true });
-    if (r.getResponseCode() !== 200) throw new Error("Không đọc được " + ten + ": " + r.getResponseCode());
+    if (r.getResponseCode() !== 200) throw new Error("Không đọc được " + ten + ": " + r.getResponseCode() + " " + r.getContentText().slice(0, 300));
     const j = JSON.parse(r.getContentText()); (j.documents || []).forEach(x => ds.push([decodeURIComponent(x.name.split("/").pop()), giaiTruong(x.fields)])); trang = j.nextPageToken || "";
   } while (trang);
   return ds;
