@@ -4965,3 +4965,15 @@ p.hv-day{margin:10px 0;padding:8px 12px}
 .nb-pin-moi li:first-child img{box-shadow:0 0 0 2px #ffc400,0 10px 30px -8px rgba(255,196,0,.55)}
 .nb-pin-moi li:nth-child(2) img{box-shadow:0 0 0 2px #d9dee6}
 .nb-pin-moi li:nth-child(3) img{box-shadow:0 0 0 2px #e08a4a}
+/* Giáo trình: chọn xem Theo buổi hoặc Bài lý thuyết */
+.gt-che{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 18px}
+.gt-che-nut{display:grid;gap:2px;text-align:left;padding:12px 16px;border-radius:14px;border:1px solid var(--rule);background:transparent;color:var(--ink);cursor:pointer;font:inherit}
+.gt-che-nut b{font-size:1rem}.gt-che-nut small{color:var(--graphite);font-size:.82rem}
+.gt-che-nut[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.tbuoi-ds-trong h3 small.num{font-weight:500;color:var(--graphite)}
+.gt-wrap.che-buoi{grid-template-columns:minmax(0,1fr)!important}
+.gt-wrap.che-buoi .gt-td{display:none}
+.gt-wrap.che-buoi .gt-side{position:static}
+.gt-wrap.che-buoi .gt-mon{display:flex;flex-wrap:wrap;gap:8px}
+.gt-wrap.che-buoi .gt-mon{display:flex!important;flex-direction:row;flex-wrap:wrap;gap:8px}
+.gt-wrap.che-buoi .gt-mon-nut{width:auto;flex:0 1 auto;min-width:160px}

@@ -616,11 +616,11 @@
 
 <!-- ============ GIÁO TRÌNH ============ -->
 <main class="wrap" id="v-giao-trinh" hidden>
-  <div class="tabs gom" role="navigation" aria-label="Chuyển phần"><a class="tab" href="#bai-tap">Bài tập</a><a class="tab" href="#giao-trinh" aria-current="page">Giáo trình</a><a class="tab" href="#theo-buoi">Bài theo buổi</a></div>
+  <div class="tabs gom" role="navigation" aria-label="Chuyển phần"><a class="tab" href="#bai-tap">Bài tập</a><a class="tab" href="#giao-trinh" aria-current="page">Giáo trình</a></div>
   <div class="page-head">
     <p class="eyebrow">Dành cho học viên đã được duyệt</p>
     <h1>Giáo trình</h1>
-    <p class="muted">Học theo từng bài, từ cơ bản đến nâng cao. Học xong bài nào, em bấm “Đánh dấu đã hoàn thành” để theo dõi tiến độ.</p>
+    <p class="muted">Mỗi môn có lộ trình theo buổi (bài trên lớp, bài về nhà, lưu ý) và các bài lý thuyết. Học xong buổi nào, em đánh dấu để lần sau mở lại đúng chỗ.</p>
   </div>
   <div class="lock" data-lock></div>
   <div id="gt-body" hidden>
@@ -632,6 +632,8 @@
         <section class="gt-td" id="gt-td" aria-label="Tiến độ môn học"></section>
       </aside>
       <div class="gt-main">
+        <div class="gt-che" id="gt-che" role="group" aria-label="Xem giáo trình theo" hidden></div>
+        <div id="gt-buoi" hidden><div id="tbuoi-body" hidden></div></div>
         <div class="tabs nho gt-loc" id="gt-loc" aria-label="Lọc theo trạng thái"></div>
         <div class="gt-ds" id="gt-ds"></div>
         <article class="lesson gt-bai" id="lesson" hidden></article>
@@ -689,15 +691,14 @@
 
 <!-- ============ BÀI TẬP THEO BUỔI ============ -->
 <main class="wrap" id="v-theo-buoi" hidden>
-  <div class="tabs gom" role="navigation" aria-label="Chuyển phần"><a class="tab" href="#bai-tap">Bài tập</a><a class="tab" href="#giao-trinh">Giáo trình</a><a class="tab" href="#theo-buoi" aria-current="page">Bài theo buổi</a></div>
+  <div class="tabs gom" role="navigation" aria-label="Chuyển phần"><a class="tab" href="#bai-tap">Bài tập</a><a class="tab" href="#giao-trinh">Giáo trình</a></div>
   <div class="page-head"><p class="eyebrow">Không gian học tập / Bài theo buổi</p><h1>Bài tập theo buổi</h1><p class="muted">Mỗi buổi có bài trên lớp và bài về nhà. Đánh dấu để lần sau mở lại đúng chỗ đang học.</p></div>
-  <div class="lock" data-lock></div>
-  <div id="tbuoi-body" hidden></div>
+  <p class="muted">Bài theo buổi đã gộp vào <a href="#giao-trinh">Giáo trình</a>.</p>
 </main>
 
 <!-- ============ BÀI TẬP ============ -->
 <main class="wrap" id="v-bai-tap" hidden>
-  <div class="tabs gom" role="navigation" aria-label="Chuyển phần"><a class="tab" href="#bai-tap" aria-current="page">Bài tập</a><a class="tab" href="#giao-trinh">Giáo trình</a><a class="tab" href="#theo-buoi">Bài theo buổi</a></div>
+  <div class="tabs gom" role="navigation" aria-label="Chuyển phần"><a class="tab" href="#bai-tap" aria-current="page">Bài tập</a><a class="tab" href="#giao-trinh">Giáo trình</a></div>
   <div class="page-head workspace-head">
     <div><p class="eyebrow">Không gian học tập / Bài tập</p><h1>Mỗi bài vẽ,<br><span class="heading-soft">một bước tiến.</span></h1>
     <p class="muted" id="hw-intro">Đọc đề, tải tài liệu và theo dõi hạn nộp tại đây. Bài vẽ nộp trên lớp hoặc qua nhóm lớp.</p></div>

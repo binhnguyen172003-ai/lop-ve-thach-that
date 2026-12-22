@@ -402,6 +402,8 @@ $$("#tc-phan [data-p]").forEach(b => b.onclick = () => { datPhan(b.dataset.p); c
 function route() {
   const kCu = khoaCuon, k = khoaLichSu(), yCu = kCu !== k ? viTriCuon[k] : undefined; khoaCuon = k;
   const h = location.hash.replace("#", "");
+  // Bài theo buổi đã gộp vào Giáo trình: link cũ mở Giáo trình, phần Theo buổi
+  if (h === "theo-buoi") { window.__gtChe = "buoi"; window.__gtMoBuoi = true; history.replaceState(history.state, "", "#giao-trinh"); return route(); }
   if (h && !PAGES.includes(h)) {
     // Hash không phải trang cấp cao nhất: có thể là link "đi nhanh" tới một mục trong trang đang mở
     // (VD #ql-duyet-h trong Quản lý). Nhảy tới mục đó thay vì coi là trang lạ rồi quay về trang chủ.
@@ -438,7 +440,7 @@ function route() {
   else if (h) { const el = document.getElementById(h); if (el) cuonToi(el); }
 }
 addEventListener("hashchange", route);
-addEventListener("hashchange", () => renderTheoBuoi());
+addEventListener("hashchange", () => { if (location.hash === "#giao-trinh") renderLessons(); });
 route();
 
 /* ================= Lịch thi 2027 ================= */
@@ -2248,7 +2250,7 @@ function renderLocks(state) {
   renderAccountIntro();
   $("#bt-body").hidden = state !== "ok";
   $("#tbuoi-body").hidden = state !== "ok";
-  renderTheoBuoi();
+  if (state === "ok") try { renderLessons(); } catch (e) {}
   $("#lv-body").hidden = state !== "ok";
   capNhatTheKhoa();
   renderHvInfo();
@@ -2448,9 +2450,11 @@ function renderLessons() {
   $("#btn-seed").textContent = lessons.length ? "Cập nhật giáo trình có sẵn" : "Nạp giáo trình có sẵn";
   if (!cs.length) {
     $("#course-tabs").innerHTML = ""; $("#gt-td").innerHTML = ""; $("#gt-loc").innerHTML = ""; $("#lesson").hidden = true;
-    $("#gt-ds").innerHTML = `<p class="muted gt-trong">Giáo trình chưa có bài nào.${isAdmin ? " Bấm “Nạp giáo trình có sẵn” ở khung bên dưới, hoặc tự thêm bài." : ""}</p>`;
+    $("#gt-ds").innerHTML = isAdmin ? `<p class="muted gt-trong">Chưa có bài lý thuyết nào. Bấm “Nạp giáo trình có sẵn” ở khung bên dưới, hoặc tự thêm bài.</p>` : "";
+    $("#gt-che").hidden = true; $("#gt-buoi").hidden = false; $("#gt-wrap").classList.add("che-buoi"); renderTheoBuoi();   // chưa có bài lý thuyết: vẫn có lộ trình theo buổi
     return;
   }
+  if (window.__gtMoBuoi) { const k = cs.find(c => /hình ho[aạ]\s*cơ bản/i.test(goc(c))); if (k) course = k; window.__gtMoBuoi = false; }
   if (!cs.includes(course)) course = cs[0];
   // Bảng thuật ngữ Trung – Việt (assets/js/hinh-bai.js): tải riêng lần đầu mở giáo trình, xong thì vẽ lại
   if (!hinhBai && !hinhBaiDang) { hinhBaiDang = true; import("./hinh-bai.js?v=20261010bf").then(m => { hinhBai = m; renderLessons(); }).catch(() => { hinhBaiDang = false; }); }
@@ -2480,6 +2484,18 @@ function renderLessons() {
       <ul class="gt-td-ds"><li><span class="gt-dot xong"></span>Hoàn thành <b class="num">${xong}</b></li><li><span class="gt-dot dang"></span>Đang học <b class="num">${dang}</b></li><li><span class="gt-dot chua"></span>Chưa học <b class="num">${baiSo.length - xong - dang}</b></li></ul>
       ${tiep ? `<button type="button" class="btn primary gt-tiep" data-mo="${esc(tiep.id)}"><small>Bài tiếp theo</small><span>Bài ${pad2b(baiSo.indexOf(tiep) + 1)} · ${esc(tiep.ten.replace(/^(Bài|Chuyên đề)\s*[\d–-]+\s*[–-]\s*/i, ""))}</span><i aria-hidden="true">→</i></button>` : `<p class="gt-xong-het">🎉 Em đã hoàn thành cả môn này!</p>`}`;
   }
+  // ---- Hình hoạ cơ bản: xem theo buổi (bài trên lớp, về nhà) hoặc bài lý thuyết — gộp từ trang Bài theo buổi cũ
+  const coBuoi = /hình ho[aạ]\s*cơ bản/i.test(goc(course));
+  if (!window.__gtChe) window.__gtChe = "buoi";
+  const theoBuoiMo = coBuoi && window.__gtChe === "buoi";
+  $("#gt-che").hidden = !coBuoi;
+  if (coBuoi) {
+    $("#gt-che").innerHTML = [["buoi", "Theo buổi", "bài trên lớp, bài về nhà"], ["bai", "Bài lý thuyết", `${baiSo.length} bài`]].map(([k, t, d]) => `<button type="button" class="gt-che-nut" data-che="${k}" aria-pressed="${window.__gtChe === k}"><b>${t}</b><small>${d}</small></button>`).join("");
+    $$("#gt-che [data-che]").forEach(b => b.onclick = () => { window.__gtChe = b.dataset.che; dongBai(true); renderLessons(); });
+  }
+  $("#gt-buoi").hidden = !theoBuoiMo;
+  $("#gt-wrap").classList.toggle("che-buoi", theoBuoiMo);
+  if (theoBuoiMo) { $("#gt-loc").hidden = true; $("#gt-ds").innerHTML = ""; $("#lesson").hidden = true; $("#gt-wrap").classList.remove("dang-doc"); renderTheoBuoi(); return; }
   // ---- Bộ lọc trạng thái
   const LOC = isTeacher ? [] : [["tat", "Tất cả", baiSo.length], ["dang", "Đang học", dang], ["chua", "Chưa học", baiSo.length - xong - dang], ["xong", "Hoàn thành", xong]];
   $("#gt-loc").innerHTML = LOC.map(([k, t, n]) => `<button type="button" class="tab" data-loc="${k}" aria-selected="${gtLoc === k}">${t} <span class="num">${n}</span></button>`).join("");
@@ -3283,7 +3299,7 @@ function dsKipBai(hs) {
 /* ---------- Bài tập theo buổi (#theo-buoi): chỉ tải khi mở trang ---------- */
 let theoBuoi = null, theoBuoiTai = null, theoBuoiMail = "";
 function renderTheoBuoi() {
-  if (location.hash !== "#theo-buoi" || $("#tbuoi-body").hidden) return;
+  if (location.hash !== "#giao-trinh" || $("#gt-buoi").hidden || $("#tbuoi-body").hidden) return;
   if (!theoBuoi) {
     theoBuoiTai = theoBuoiTai || import("./theo-buoi.js?v=20261221theobuoi").then(m => {
       theoBuoi = m.taoTheoBuoi($("#tbuoi-body"), { danhDauLam: danhDauBuoiLam, danhDauDang: danhDauBuoiDang, cuonToi }); renderTheoBuoi();
@@ -4687,7 +4703,7 @@ function capNhatNhac() {
   try {
     if (!isTeacher) {
       const o = homNayCuaEm(), dich = { link: "#tong-quan", dich: "#hn-the" };
-      nhacHoc(o).forEach(x => ds.push({ ...x, ...(x.id.startsWith("kip-") ? { link: "#theo-buoi", dich: "#tbuoi-body" } : dich) }));
+      nhacHoc(o).forEach(x => ds.push({ ...x, ...(x.id.startsWith("kip-") ? { link: "#theo-buoi", dich: "#gt-buoi" } : dich) }));
       if (!o.lichEm.length) ds.push({ id: "chonlich-" + hom, icon: "🎨", muc: "", tieuDe: "Chọn buổi em đi học", nd: "Chọn một lần, web nhắc em trước giờ học.", ...dich });
       homework.forEach(h => {
         const fb = myFeedback[h.id], nop = myProgress.baitap[h.id];
