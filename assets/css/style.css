@@ -4773,3 +4773,17 @@ nav .wrap > .dd,nav .wrap > .link.solo,nav .wrap > .theme-switch,nav .wrap > .ac
 .hw-de{display:grid;place-items:center;width:100%;min-height:120px;margin:12px 0;padding:0;border:1px solid var(--rule);border-radius:12px;background:var(--art-stage,#101319);overflow:hidden;cursor:zoom-in;font:inherit;color:inherit}
 .hw-de img{display:block;width:100%;max-height:560px;object-fit:contain}
 .hw-de-to{overflow:auto;max-height:75vh;margin:12px 0}.hw-de-to img{display:block;width:100%;height:auto}
+/* Điểm từng trường: mỗi trường một hàng, chạm để mở */
+.tinh-diem{max-width:760px}
+.dt-hang{border-top:1px solid var(--rule)}.dt-hang:last-of-type{border-bottom:1px solid var(--rule)}
+.dt-hang summary{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 12px;min-height:56px;padding-block:10px;cursor:pointer;list-style:none}
+.dt-hang summary::-webkit-details-marker{display:none}
+.dt-hang summary::after{content:"+";grid-row:1/3;grid-column:2;font-size:1.4rem;line-height:1;color:var(--accent)}
+.dt-hang[open] summary::after{content:"–"}
+.dt-hang summary b{font-size:1rem}.dt-hang summary span{font-size:.84rem;color:var(--graphite)}
+.dt-dong{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0 0 10px;font-size:.92rem;line-height:1.5}
+.dt-dong dt{font-weight:600;color:var(--graphite)}.dt-dong dd{margin:0}
+.dt-bang{width:100%;border-collapse:collapse;font-size:.9rem}
+.dt-bang td{padding:6px 0;border-top:1px solid var(--rule)}
+.dt-bang td.num{text-align:right;white-space:nowrap;padding-left:12px;font-weight:700}
+.dt-nguon{display:inline-flex;align-items:center;min-height:44px;font-size:.84rem}
