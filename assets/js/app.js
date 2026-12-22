@@ -264,7 +264,7 @@ if (publicCached && Date.now() - publicCached.luc < 86400000) {
   if (Array.isArray(publicCached.bantin)) BANTIN_DONG = publicCached.bantin;
   if (Array.isArray(publicCached.doingu)) GIAO_VIEN.splice(0, GIAO_VIEN.length, ...publicCached.doingu);
 }
-let publicCacheTimer = 0;
+let publicCacheTimer = 0, congKhaiCoSan = false;   // congKhaiCoSan: đã khôi phục đủ nội dung công khai từ máy
 const publicLiveSections = new Set();
 const publicImageDB = new Promise(resolve => {
   if (!window.indexedDB) return resolve(null);
@@ -287,6 +287,7 @@ const publicContentReady = publicImageDB.then(database => new Promise(resolve =>
       if (!publicLiveSections.has("bantin") && Array.isArray(cache.bantin)) BANTIN_DONG = cache.bantin;
       if (!publicLiveSections.has("doingu") && Array.isArray(cache.doingu)) GIAO_VIEN.splice(0, GIAO_VIEN.length, ...cache.doingu);
       if (!publicLiveSections.has("xephang") && Array.isArray(cache.xephang)) try { apXepHang(cache.xephang); } catch (e) {}
+      congKhaiCoSan = [cache.baive, cache.bantin, cache.xephang].every(Array.isArray);
       renderGallery(); renderBanTin(); renderGiaoVien();
       dispatchEvent(new Event("baive-doi"));
       resolve();
@@ -4250,7 +4251,7 @@ function renderTiles() {
       wr.innerHTML = `${huyHieu(t.r, t.i, "xs", ten)}<span class="muted"><b class="num">${t.xp} XP</b> · ${tt.filter(a => a.cap).length}/${tt.length} thành tựu</span><a href="#xep-hang">Xem hạng & thành tựu →</a>`; } } }
   capNhatVaiTro();
   { const av = $("#av-doi"); if (av) av.hidden = !user; }
-  baoTroLy(show); try { renderXHQL(); renderKho(); } catch (e) {}
+  baoTroLy(show); try { veVinhDanh(); renderXHQL(); renderKho(); } catch (e) {}
   renderDash(show);
   if (!show) { box.innerHTML = ""; return; }
   const today = todayVN();
@@ -4309,15 +4310,20 @@ function luuAvatar(url) {
 // Tiết kiệm lượt đọc (gói miễn phí 50.000 lượt/ngày): khách và học viên đọc MỘT LẦN rồi giữ trên máy 3 giờ.
 // Anh chị giáo viên/quản lý thì nghe thay đổi trực tiếp (sửa xong thấy ngay).
 let congKhaiSong = false;
-function docCongKhai(song) {
+const CK_LUC = "lvkv-ck-luc";   // lúc cả 3 bảng cùng về từ máy chủ; mở trang thường xuyên không gia hạn mốc này
+async function docCongKhai(song) {
   if (!db || congKhaiSong) return;
   if (song) congKhaiSong = true;
-  const conMoi = (() => { try { const c = JSON.parse(localStorage.getItem(PUBLIC_CACHE_KEY) || "null"); return !!(c && Date.now() - c.luc < 3 * 36e5 && Array.isArray(c.xephang)); } catch (e) { return false; } })();
+  else await publicContentReady;
+  if (!song && congKhaiSong) return;   // trong lúc chờ đã đăng nhập vai anh chị
+  const conMoi = !song && congKhaiCoSan && Date.now() - (Number(store.get(CK_LUC, 0)) || 0) < 3 * 36e5;
   const doc1 = (ref, ok, loi) => song ? onSnapshot(ref, ok, loi) : getDoc(ref).then(ok, loi || (() => {}));
-  const bang1 = (ref, ok, loi) => song ? onSnapshot(ref, ok, loi) : conMoi ? null : getDocsFromServer(ref).then(ok, loi || (() => {}));
+  let du = 0;
+  const bang1 = (ref, ok, loi) => song ? onSnapshot(ref, ok, loi) : conMoi ? null
+    : getDocsFromServer(ref).then(x => { if (congKhaiSong) return; ok(x); if (++du === 3) store.set(CK_LUC, Date.now()); }, loi || (() => {}));
   // XP thưởng & thành tựu anh chị trao trên web: ai cũng xem được (hiện ở Top rank)
   bang1(collection(db, "xephang"), snap => { apXepHang(snap.docs.map(d => ({ id: d.id, ...d.data() }))); savePublicContent("xephang"); },
-    () => { xhLoi = true; try { renderXHQL(); } catch (e) {} });
+    () => { xhLoi = true; try { veVinhDanh(); renderXHQL(); } catch (e) {} });
   // Bài vẽ anh chị đăng + Top 5 quản lý chọn: ai cũng xem được trên trang chủ
   bang1(collection(db, "baive"), snap => {
     BAIVE_DONG = snap.docs.map(d => ({ id: d.id, ...d.data() })).map(b => ({ ...b, hang: Number(b.hang) || 0 })); baiVeLoi = false; savePublicContent("baive");
@@ -4331,7 +4337,7 @@ function docCongKhai(song) {
   bang1(collection(db, "bantin"), snap => { BANTIN_DONG = snap.docs.map(d => ({ id: d.id, ...d.data() })); banTinLoi = false; savePublicContent("bantin"); renderBanTin(); },
     () => { banTinLoi = true; });
 }
-let xhDS = [], xhLoi = false;
+let xhDS = [], xhLoi = false, xhTai = false;
 
 /* ===== Vinh danh trên trang chủ: thành tích trong tháng + ban cán sự lớp (thay cho Top rank) =====
    Lưu ở bảng xephang: loai "vinhdanh" (thành tích), "cansu" (lớp trưởng, lớp phó…), "thanhtuu" (huy hiệu anh chị trao).
@@ -4353,6 +4359,7 @@ function veVinhDanh() {
     ${isAdmin ? `<div class="ctas vd-ql"><button class="btn primary small" type="button" id="vd-them">+ Vinh danh</button><button class="btn small" type="button" id="vd-cs">+ Ban cán sự</button><a class="btn small" href="#xep-hang">Cộng / bớt XP</a></div>` : ""}
     ${cs.length ? `<div class="vd-cs"><h3>Ban cán sự lớp</h3><ul>${cs.map(x => `<li><b>${esc(x.hocVien)}</b><span>${esc(x.chucVu || "")}</span>${xoa(x)}</li>`).join("")}</ul></div>` : ""}
     ${ds.length ? `${cu ? `<p class="muted vd-cu">Tháng này chưa có vinh danh mới. Gần đây nhất:</p>` : ""}<ul class="vd-list">${ds.map(x => `<li><span class="vd-loai">${tenTT(x)}</span><b>${esc(x.hocVien)}</b><p>${esc(x.ghiChu || "")}</p><small>${fmtDate(x.luc)}</small>${xoa(x)}</li>`).join("")}</ul>`
+      : !xhTai ? `<p class="muted">${xhLoi ? "Chưa tải được mục này. Em mở lại trang sau ít phút nhé." : "Đang tải…"}</p>`
       : `<p class="muted">Tháng này chưa có vinh danh. Anh chị sẽ cập nhật khi có bạn đạt thành tích.</p>`}`;
   $("#vd-them") && ($("#vd-them").onclick = () => moVinhDanh("vinhdanh"));
   $("#vd-cs") && ($("#vd-cs").onclick = () => moVinhDanh("cansu"));
@@ -4384,7 +4391,7 @@ function moVinhDanh(loai) {
 function apXepHang(all) {
   XP_DONG = all.filter(x => x.loai === "xp").map(x => ({ ...x, xp: Number(x.xp) || 0 }));
   TT_DONG = all.filter(x => x.loai === "thanhtuu");
-  xhDS = all.slice().sort((a, b) => (b.luc || 0) - (a.luc || 0));
+  xhDS = all.slice().sort((a, b) => (b.luc || 0) - (a.luc || 0)); xhTai = true;
   veTopRank(); dispatchEvent(new Event("xephang-doi"));
   try { veVinhDanh(); renderTiles(); renderMyProg(); renderXHQL(); } catch (e) {}
 }
@@ -5436,11 +5443,20 @@ async function onUser(u) {
     listen(doc(db, "diemdanh", mail), d => { troLyDaTai.diemDanh = true; myDiemdanh = d.exists() ? d.data() : {}; fastData.write(mail, "student", "attendance", myDiemdanh); renderMyProg(); }, () => renderMyProg());
     renderMyProg();
   }
-  // Giáo trình ít đổi: học viên tải lại tối đa 6 giờ một lần (đã lưu trên máy), anh chị thì nghe trực tiếp. Tiết kiệm lượt đọc.
-  const gtKhoa = "lvkv-gt-luc-" + mail, gtMoi = !isTeacher && lessons.length && Date.now() - (Number(store.get(gtKhoa, 0)) || 0) < 6 * 36e5;
-  const gtNghe = isTeacher ? listen : (q, fn) => gtMoi ? null : getDocsFromServer(q).then(snap => { store.set(gtKhoa, Date.now()); fn(snap); }, e => serverIssue(e));
+  // Giáo trình ít đổi. Học viên chỉ nghe MỘT dấu phiên bản (giaotrinh/_meta); dấu đổi mới tải lại cả bộ, nên vừa ít lượt đọc vừa thấy ngay bài mới.
+  // Quản lý sửa, thêm, xoá, mở khoá bài → dấu tự đổi (bên dưới).
+  const gtKhoa = "lvkv-gt-dau-" + mail; let gtLan = 0;
+  const gtNghe = isTeacher ? listen : (q, fn) => listen(doc(db, "giaotrinh", "_meta"), async d => {
+    const dau = JSON.stringify(d.exists() ? d.data() : {}), lan = ++gtLan;
+    if (lessons.length && store.get(gtKhoa, "") === dau && await resourceCache.read(mail)) return;
+    if (user !== u || lan !== gtLan) return;
+    try { const snap = await getDocsFromServer(q); if (user !== u || lan !== gtLan) return; fn(snap); store.set(gtKhoa, dau); } catch (e) { if (user === u) serverIssue(e); }
+  });
+  let gtDaTai = false, gtHen = 0;
   gtNghe(query(collection(db, "giaotrinh"), orderBy("thutu")), snap => {
     if (user !== u) return;
+    if (isAdmin && gtDaTai) { clearTimeout(gtHen); gtHen = setTimeout(() => { if (user === u && isAdmin) setDoc(doc(db, "giaotrinh", "_meta"), { luc: Date.now() }, { merge: true }).catch(() => {}); }, 1500); }
+    gtDaTai = true;
     const all = snap.docs.filter(d => !d.id.startsWith("_")).map(d => ({ id: d.id, ...d.data() }));
     lessons = all.filter(row => !["nang-cao", "ebook"].includes(row.phan));
     resourceCacheRevision++;
