@@ -96,42 +96,14 @@
 <nav aria-label="Menu chính">
   <div class="wrap">
     <a class="brand" href="#gioi-thieu" aria-label="Học Vẽ Không Vui — về đầu trang"><img class="lg-mark" src="assets/img/brand-b1.png?v=20261009b" alt="B1" width="40" height="40" decoding="async" fetchpriority="high"><span class="lg-t"><i>Học Vẽ</i> <s>Không</s> <b>Vui</b></span></a>
-    <div class="dd">
-      <button type="button" class="dd-t" aria-expanded="false">Về lớp <svg class="chev" viewBox="0 0 8 5" aria-hidden="true"><path d="M1 1l3 3 3-3"/></svg></button>
-      <div class="dd-p">
-        <a class="link" href="#gioi-thieu" data-nav="home"><b>Giới thiệu</b><small>Lớp học, cách dạy</small></a>
-        <a class="link" href="#giao-vien" data-nav="home"><b>Giáo viên</b><small>Anh Bình và các anh chị trợ giảng</small></a>
-        <a class="link" href="#khoi" data-nav="home"><b>Khối H, Khối V</b><small>Khác nhau thế nào, thi gì</small></a>
-      </div>
-    </div>
-    <div class="dd">
-      <button type="button" class="dd-t" aria-expanded="false">Học tập <svg class="chev" viewBox="0 0 8 5" aria-hidden="true"><path d="M1 1l3 3 3-3"/></svg></button>
-      <div class="dd-p">
-        <a class="link" href="#goc-nghe-thuat" data-nav="goc-nghe-thuat"><b>Góc nghệ thuật</b><small>Kiến thức và cảm hứng miễn phí</small></a>
-        <a class="link" id="nav-pin" href="https://www.pinterest.com/LOVE_OF_B1/" target="_blank" rel="noopener"><b>Bài mẫu Pinterest</b><small>Bộ sưu tập theo chủ đề</small></a>
-        <a class="link" href="#khoa-hoc" data-nav="khoa-hoc"><b>Khoá học</b><small>6 khoá từ cơ bản đến luyện đề</small></a>
-        <a class="link" href="#lo-trinh" data-nav="home"><b>Lộ trình học</b><small>Tuần nào học gì, từng môn</small></a>
-        <a class="link" href="#lich-hoc" data-nav="home"><b>Lịch học</b><small>Bình Phú · Kim Quan</small></a>
-        <a class="link" href="#lich-thi" data-nav="home"><b>Lịch thi 2027</b><small>Đếm ngày tới kỳ thi</small></a>
-        <a class="link" href="#ban-tin" data-nav="home"><b>Bản tin</b><small>Hoạ cụ, lý thuyết, tin của lớp</small></a>
-      </div>
-    </div>
-    <div class="dd" id="sp-dd">
-      <button type="button" class="dd-t" aria-expanded="false">Sản phẩm <svg class="chev" viewBox="0 0 8 5" aria-hidden="true"><path d="M1 1l3 3 3-3"/></svg></button>
-      <div class="dd-p" id="sp-p"></div>
-    </div>
-    <div class="dd">
-      <button type="button" class="dd-t" aria-expanded="false">Thành tích<svg class="chev" viewBox="0 0 8 5" aria-hidden="true"><path d="M1 1l3 3 3-3"/></svg></button>
-      <div class="dd-p">
-        <a class="link" href="#bang-vang" data-nav="home"><b>Bảng vàng</b><small>Top học viên điểm cao</small></a>
-        <a class="link" href="#noi-bat" data-nav="home"><b>Bài vẽ của lớp</b><small>Bài đẹp mới đăng trên Pinterest</small></a>
-        <a class="link" href="#bai-ve" data-nav="home"><b>Kênh của lớp</b><small>Pinterest, TikTok, Facebook…</small></a>
-      </div>
-    </div>
+    <!-- Ba phần trang chủ (máy tính). Điện thoại dùng thanh ba phần ngay dưới ảnh bìa. -->
+    <div class="nav-phan" id="nav-phan" role="group" aria-label="Phần trang chủ"></div>
+    <a id="nav-pin" hidden href="#"></a>
     <a class="link solo" href="#dang-ky" data-nav="home">Học thử</a>
     <div class="theme-switch theme-switch-nav" role="group" aria-label="Giao diện"><div class="theme-track" data-active="dark"><span class="theme-thumb" aria-hidden="true"></span><button type="button" data-theme-choice="light" aria-label="Giao diện sáng" title="Sáng">☀</button><button type="button" data-theme-choice="dark" aria-label="Giao diện tối" title="Tối">☾</button></div></div>
     <button type="button" class="nav-search" id="nav-search" aria-label="Tìm kiếm trên web" title="Tìm kiếm (Ctrl + K)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>Tìm kiếm</span><kbd>Ctrl K</kbd></button>
     <button type="button" class="burger" id="nav-burger" aria-label="Mở menu" aria-expanded="false" aria-controls="menu-ov"><i></i><i></i><i></i></button>
+    <div class="acct-p" id="acct-p" hidden role="menu" aria-label="Tài khoản"></div>
     <a class="btn small acct" href="#tai-khoan" id="nav-acct" aria-label="Tài khoản"><svg class="acct-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-3a7 7 0 0 1 14 0v3"/></svg><span id="nav-acct-t">Vào lớp học</span><span class="nbadge num" id="nav-req" hidden></span></a>
   </div>
 </nav>

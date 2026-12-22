@@ -40,15 +40,16 @@ test('đổi trường và lớp cập nhật đồng hồ, trở lại sau khi 
   await expect(page.locator('#cd-s')).toBeHidden();
 });
 
-test('menu điện thoại mở, cuộn được và đóng sau khi chọn trang',async({page})=>{
+test('điện thoại không còn nút ☰, chuyển phần bằng thanh ba phần; máy tính chuyển phần trên thanh đầu',async({page})=>{
   await page.setViewportSize({width:320,height:640});await page.goto('/');
   await page.locator('#nav-search').click();await page.locator('#tk-q').press('Escape');
-  await page.locator('#nav-burger').click();
-  await expect(page.locator('#menu-ov')).toHaveClass(/open/);
-  await expect(page.locator('#menu-ov')).toBeVisible();
-  await page.locator('#menu-ov a[href="#ebook"]').click();
-  await expect(page.locator('#menu-ov')).not.toHaveClass(/open/);
-  await expect(page.locator('#v-ebook')).toBeVisible();
+  await expect(page.locator('#nav-burger')).toBeHidden();
+  await page.locator('#tc-phan [data-p="thi"]').click();
+  await expect(page.locator('#lich-thi')).toBeVisible();
+  await page.setViewportSize({width:1280,height:720});
+  await expect(page.locator('#tc-phan')).toBeHidden();
+  await page.locator('#nav-phan [data-p="lop"]').click();
+  await expect(page.locator('#giao-vien')).toBeVisible();
 });
 
 test('ảnh khóa học tải lỗi giữ khung và không tải lặp khi cập nhật trạng thái',async({page})=>{

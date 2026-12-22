@@ -380,7 +380,7 @@ window.__cuonToi = cuonToi;
 const PHAN = [["noi", "Bài vẽ, điểm thi"], ["lop", "Về lớp"], ["thi", "Lịch học, khối thi"]];
 function datPhan(p) {
   $$("#v-home > section[data-phan]").forEach(x => x.classList.toggle("phan-an", x.dataset.phan !== p));
-  $$("#tc-phan [data-p]").forEach(b => b.setAttribute("aria-pressed", b.dataset.p === p));
+  $$("#tc-phan [data-p], #nav-phan [data-p]").forEach(b => b.setAttribute("aria-pressed", b.dataset.p === p));
   dispatchEvent(new Event("resize"));   // vòng xoay ảnh đo lại khi vừa hiện ra
 }
 /* Điện thoại: mỗi mục gập còn một dòng tiêu đề, chạm để mở. Máy tính hiện đủ như cũ. */
@@ -400,6 +400,26 @@ gapMuc($("#xep-hang"), false); gapMuc($("#kho"), false);
 function hienPhan(el) { el.closest?.(".gap-duoc")?.moGap(); const s = el.closest?.("#v-home > section[data-phan]"); if (s && s.classList.contains("phan-an")) datPhan(s.dataset.phan); }
 $("#tc-phan").innerHTML = PHAN.map(([k, t]) => `<button type="button" class="tab" data-p="${k}" aria-pressed="${k === "noi"}">${t}</button>`).join("");
 $$("#tc-phan [data-p]").forEach(b => b.onclick = () => { datPhan(b.dataset.p); const y = $("#tc-phan").offsetTop - 70; if (scrollY > y) scrollTo(0, y); });
+// Thanh trên cùng (máy tính): ba phần trang chủ. Đang ở trang khác thì về trang chủ rồi mở đúng phần.
+$("#nav-phan").innerHTML = PHAN.map(([k, t]) => `<button type="button" class="link solo nav-p" data-p="${k}" aria-pressed="${k === "noi"}">${t}</button>`).join("");
+$$("#nav-phan [data-p]").forEach(b => b.onclick = () => {
+  if ($("#v-home").hidden) location.hash = "#gioi-thieu";
+  requestAnimationFrame(() => { datPhan(b.dataset.p); const y = $("#tt-lop").getBoundingClientRect().top + scrollY - 80; scrollTo({ top: Math.max(0, y), behavior: "smooth" }); });
+});
+// Tài khoản: đã đăng nhập thì bấm vào hiện bảng các mục của mình; chưa đăng nhập thì vào trang đăng nhập như cũ
+{ const na = $("#nav-acct"), p = $("#acct-p");
+  const dong = () => { p.hidden = true; na.setAttribute("aria-expanded", "false"); };
+  na.addEventListener("click", e => {
+    if (!na.classList.contains("has-ka")) return;
+    e.preventDefault();
+    if (!p.hidden) return dong();
+    p.innerHTML = $$("#acc-nav [data-acc]").filter(a => !a.hidden).map(a => `<a role="menuitem" href="${a.getAttribute("href")}">${a.innerHTML}</a>`).join("");
+    p.hidden = false; na.setAttribute("aria-expanded", "true");
+  });
+  p.addEventListener("click", e => { if (e.target.closest("a")) dong(); });
+  document.addEventListener("click", e => { if (!e.target.closest("#acct-p, #nav-acct")) dong(); });
+  addEventListener("keydown", e => { if (e.key === "Escape") dong(); });
+  addEventListener("hashchange", dong); }
 function route() {
   const kCu = khoaCuon, k = khoaLichSu(), yCu = kCu !== k ? viTriCuon[k] : undefined; khoaCuon = k;
   const h = location.hash.replace("#", "");
@@ -1867,7 +1887,7 @@ $("#dk-zalo").href = ZALO_LINK;
   if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
     const wrap = nav.querySelector(".wrap"), pill = document.createElement("span");
     pill.className = "nav-pill"; pill.setAttribute("aria-hidden", "true"); wrap.prepend(pill);
-    const muc = () => [...wrap.querySelectorAll(".dd-t, a.link.solo, .nav-search")].filter(x => x.offsetParent);
+    const muc = () => [...wrap.querySelectorAll(".dd-t, .link.solo, .nav-search")].filter(x => x.offsetParent);
     let hovered = null;
     const dat = el => {
       hovered = el;

@@ -46,9 +46,9 @@ test("giáo viên dán link ghim là có ảnh, báo bài vừa nộp, xem báo 
 });
 test("trang chủ chia phần: chỉ hiện phần đang chọn, link tới mục nào thì mở đúng phần đó", async ({ page }) => {
   await mo(page, "", null);
-  await expect(page.locator("#bang-vang")).toBeVisible(); await expect(page.locator("#ban-tin")).toBeHidden(); await page.locator('#tc-phan [data-p="lop"]').click();
+  await expect(page.locator("#bang-vang")).toBeVisible(); await expect(page.locator("#ban-tin")).toBeHidden(); await page.locator('#tc-phan [data-p="lop"], #nav-phan [data-p="lop"]').filter({visible:true}).click();
   await expect(page.locator("#tn-grid")).toBeVisible();   // mục thường mở sẵn cả trên điện thoại
   await expect(page.locator("#khoi")).toBeHidden(); await expect(page.locator("#dang-ky")).toBeVisible();
   await page.evaluate(() => { location.hash = "#khoi"; }); await page.locator(".dt-hang summary").first().click(); await expect(page.locator(".dt-hang[open] .dt-bang")).toBeVisible(); await expect(page.locator("#ban-tin")).toBeHidden();
-  await page.locator('#tc-phan [data-p="noi"]').click(); await expect(page.locator("#bang-vang")).toBeVisible();
+  await page.locator('#tc-phan [data-p="noi"], #nav-phan [data-p="noi"]').filter({visible:true}).click(); await expect(page.locator("#bang-vang")).toBeVisible();
 });

@@ -5022,3 +5022,17 @@ p.hv-day{margin:10px 0;padding:8px 12px}
 .vd-xoa{margin-left:6px}
 .vd-list .vd-xoa{position:absolute;top:10px;right:12px}
 .vd-f label{display:block;margin:0 0 12px}
+/* Thanh trên: ba phần trang chủ thay cho 4 menu thả xuống; bỏ nút ☰ */
+nav .burger{display:none!important}
+.nav-phan{display:flex;align-items:center;gap:2px;margin-left:auto}
+.nav-phan .nav-p{border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;white-space:nowrap}
+.nav-phan .nav-p[aria-pressed="true"]{color:var(--accent);font-weight:600}
+@media (min-width:901px){#tc-phan{display:none!important}}
+@media (max-width:900px){.nav-phan{display:none}}
+/* Bảng tài khoản thả xuống */
+nav .wrap{position:relative}
+.acct-p{position:absolute;right:0;top:calc(100% + 6px);z-index:60;min-width:240px;max-width:calc(100vw - 24px);padding:6px;display:grid;gap:2px;background:var(--sheet);border:1px solid var(--rule);border-radius:14px;box-shadow:0 18px 40px rgba(0,0,0,.35)}
+.acct-p[hidden]{display:none}
+.acct-p a{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 12px;border-radius:10px;color:var(--ink);text-decoration:none;font-weight:500}
+.acct-p a:hover,.acct-p a:focus-visible{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.acct-p a i{font-style:normal;width:22px;text-align:center}
