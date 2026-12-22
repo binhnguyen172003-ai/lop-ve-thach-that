@@ -7,7 +7,7 @@ import { DRIVE_BAI_TAP, NOP_DRIVE_URL, NOP_DRIVE_THU_MUC, la2K9, driveURL } from
 import { taoTinhDiem } from "./diem-do.js?v=20261222sis";
 import { taoKiemBai, theTienDoEm, gomBai, loaiBai, LOAI_BAI as TEN_LOAI_BT, baiMoiNop, ngayVNCua } from "./kiem-bai.js?v=20261222kip";
 import { buoiCuaLop, buoiHomNay, maBuoi, veRoi, nhacHoc, nhacKipBai, bayNgay, suKienLich, linkGoogleLich, tepLich, tuDonHocThu } from "./nhac-hoc.js?v=20261222kip";
-import { loiNhanAnh } from "./loi-nhan.js?v=20261222";
+import { loiNhanAnh } from "./loi-nhan.js?v=20261222b";
 import { maPin, laPinNgan, fbTrongNhom, nhungFacebook, layPin } from "./lien-ket.js?v=20261221";
 import { ngayVietNam, ngaySinhHopLe, hienNgaySinh, denSinhNhat } from "./sinh-nhat.js?v=20261011birthday";
 // =====================================================================
