@@ -8,7 +8,7 @@ import { taoTinhDiem, cachXet } from "./diem-do.js?v=20261222sis";
 import { taoKiemBai, theTienDoEm, gomBai, tinhChoEm, loaiBai, LOAI_BAI as TEN_LOAI_BT, baiMoiNop, ngayVNCua } from "./kiem-bai.js?v=20261222dc";
 import { buoiCuaLop, buoiHomNay, maBuoi, veRoi, nhacHoc, nhacKipBai, bayNgay, suKienLich, linkGoogleLich, tepLich, tuDonHocThu } from "./nhac-hoc.js?v=20261222kip";
 import { tinhNghi, goiYBai, nhacNghi, meoNgay } from "./dieu-chinh.js?v=20261222loi";
-import { loiNhanAnh, buoiCua } from "./loi-nhan.js?v=20261222loi";
+import { loiNhanAnh, buoiCua } from "./loi-nhan.js?v=20261222mot";
 import { batDay, trangThaiDay } from "./day-tb.js?v=20261222";
 import { maPin, laPinNgan, fbTrongNhom, nhungFacebook, layPin } from "./lien-ket.js?v=20261221";
 import { ngayVietNam, ngaySinhHopLe, hienNgaySinh, denSinhNhat } from "./sinh-nhat.js?v=20261011birthday";
@@ -3361,7 +3361,7 @@ const ngayNopCua = p => Object.values((p || {}).baitap || {}).map(v => ngayVNCua
 function dsKipBai(hs) {
   taiDsBuoi();
   const hom = todayVN(), thu = todayKey(), d = new Date(Date.now() + 7 * 36e5), phut = d.getUTCHours() * 60 + d.getUTCMinutes();
-  return hs.map(r => { const p = progressAll[r.id] || {}, homNay = buoiHomNay({ hom, thu, buoi: buoiCuaLop(THOI_GIAN_BIEU, CA_HOC, r.coso || ""), lichEm: p.lichEm, diemDanh: {}, hoiDi: p.hoiDi });
+  return hs.map(r => { const p = progressAll[r.id] || {}, homNay = buoiHomNay({ hom, thu, buoi: buoiCuaLop(THOI_GIAN_BIEU, CA_HOC, r.coso || ""), lichEm: p.lichEm, diemDanh: {}, hoiDi: p.hoiDi, ngayNghi });
     const baiTiep = baiTiepCua(p);
     return nhacKipBai({ hom, phut, homNay, ngayNop: ngayNopCua(p), baiTiep }) && { r, baiTiep, mon: [...new Set(homNay.filter(b => b.thu === thu).map(b => b.mon))].join(" / "), baoNghi: homNay.some(b => b.tra === "nghi") };
   }).filter(Boolean);
@@ -3370,7 +3370,7 @@ function dsKipBai(hs) {
 /* ---------- Tự điều chỉnh bài (dieu-chinh.js): một cách tính chung cho học viên và bảng của giáo viên ---------- */
 function theoSatEm(r, p, dd, fb) {
   const hom = todayVN(), bai = homework.filter(h => giaoCho(h, r)), ten = id => (homework.find(h => h.id === id) || {}).ten || "bài gần nhất";
-  const nghi = tinhNghi({ hom, diemDanh: dd, hoiDi: p.hoiDi, ngayNop: ngayNopCua(p), veNgay: p.veNgay, lichEm: p.lichEm });
+  const nghi = tinhNghi({ hom, diemDanh: dd, hoiDi: p.hoiDi, ngayNop: ngayNopCua(p), veNgay: p.veNgay, lichEm: p.lichEm, ngayNghi });
   const no = bai.filter(h => h.han && h.han < hom && !(p.baitap || {})[h.id] && tinhChoEm(h, r, null, (fb || {})[h.id])).length;
   const cham = Object.entries(fb || {}).filter(([, f]) => f && f.luc && f.trangThai).map(([id, f]) => ({ ten: ten(id), luc: f.luc, trangThai: f.trangThai, tieuChi: f.tieuChi, daNopLai: daNopLai(f, (p.baitap || {})[id]) }));
   const mt = p.mucTieu || {}, c = cachXet(mt.cach);
@@ -3881,10 +3881,14 @@ function renderAttend() {
   // nơi khác đã điểm danh em này trong ca này → khoá ở đây (không điểm danh trùng giữa hai cơ sở)
   const noiKhac = r => cs && val(r) && !csHoc(r, key).includes(cs) ? csHoc(r, key) : "";
   const daDD = ds.filter(r => val(r) && !noiKhac(r)).length;
-  $("#dd-phan").innerHTML = phanCongDD(ngay, ca, cs, daDD)
+  const lopNghi = ngayNghi.includes(ngay);
+  $("#dd-phan").innerHTML = (lopNghi ? `<p class="dd-bao warn">${esc(ngayVN(ngay))} lớp nghỉ. Web không nhắc điểm danh, không nhắc đi học ngày này.</p>` : "")
+    + (isAdmin ? `<button type="button" class="btn small" id="dd-nghi" aria-pressed="${lopNghi}">${lopNghi ? "Bỏ ngày nghỉ" : "Lớp nghỉ ngày này"}</button>` : "")
+    + phanCongDD(ngay, ca, cs, daDD)
     + (!khoa ? `<button type="button" class="btn small dd-them" id="dd-them-hv">＋ Thêm học viên vào ca</button>` : "");
   // Tổng kết ca đang chọn: chia ô rõ ràng thay vì một dòng chữ dài
   $("#dd-sum").innerHTML = `<span class="dds-t">Đang hiển thị <b>${ds.length}</b>/${roster.length} học viên</span>` + (ds.length ? `<span class="dds co"><b class="num">${n("co") + n("muon") + n("bu")}</b>Có mặt${n("muon") ? ` · ${n("muon")} muộn` : ""}${n("bu") ? ` · ${n("bu")} bù` : ""}</span><span class="dds vang"><b class="num">${n("vang")}</b>Vắng KP</span><span class="dds phep"><b class="num">${n("phep")}</b>Phép</span><span class="dds chua"><b class="num">${ds.length - daDD - ds.filter(noiKhac).length}</b>Chưa điểm danh</span>` : "");
+  if ($("#dd-nghi")) $("#dd-nghi").onclick = e => doiNgayNghi(ngay, e.currentTarget);
   const empty = khoa ? "Ca này anh/chị không được phân công dạy." : roster.length ? "Không tìm thấy học viên phù hợp. Thử đổi tên tìm kiếm hoặc cơ sở." : "Chưa có học viên nào được duyệt.";
   $("#dd-list").innerHTML = rows.length ? rows.map(({ r, t }) => `<li class="dd-hv"><div><b>${esc(r.ten)}</b> ${(t2 => huyHieu(t2.r, t2.i, "xs", r.ten))(tinhRank(diemdanhAll[r.id], progressAll[r.id], feedbackAll[r.id], r.ten))}<span class="muted">${esc(r.chuongTrinh || r.lop || "")}${r.coso ? " · " + esc(r.coso) : ""}</span><span class="dd-history">${t.records28 ? `Đã đi ${t.co28} buổi trong 4 tuần` : "Chưa có điểm danh trong 4 tuần"}</span>${baoCuaEm(r, ngay, ca)}${(diemdanhAll[r.id] || {})["gc:" + key] ? `<span class="dd-gc">📝 ${esc(diemdanhAll[r.id]["gc:" + key])}</span>` : ""}</div>
     ${noiKhac(r) ? `<span class="chip">Đã điểm danh tại ${esc(noiKhac(r))}</span>` : `<div class="dd-nut"><div class="seg seg5" role="group" aria-label="Điểm danh ${esc(r.ten)}">${DD_TT.map(([v, t]) =>
@@ -4016,6 +4020,24 @@ function khoaDD(ngay, ca) {
   if (ds.length && !ds.includes(sel.value)) sel.value = ds[0];
   return !ds.length;
 }
+/* ---------- Ngày lớp nghỉ (giaotrinh/_nghi, quản lý ghi): tắt nhắc điểm danh và nhắc đi học ngày đó ---------- */
+let ngayNghi = [], ngayNghiCua = "";
+async function taiNgayNghi() {
+  if (!db || !mail || (!approved && !isTeacher) || ngayNghiCua === mail) return;
+  const chu = mail; ngayNghiCua = mail;
+  try { const d = (await getDoc(doc(db, "giaotrinh", "_nghi"))).data(); if (mail !== chu) return;
+    ngayNghi = d && Array.isArray(d.ngay) ? d.ngay : []; if (ngayNghi.length) { if (isTeacher) renderAttend(); else veLaiGoiY(); } }
+  catch (e) { if (mail === chu) ngayNghiCua = ""; }
+}
+async function doiNgayNghi(ngay, btn) {
+  btn.disabled = true; const cu = ngayNghi, them = !cu.includes(ngay);
+  try {
+    const moi = ((await getDoc(doc(db, "giaotrinh", "_nghi"))).data() || {}).ngay || [], tu = new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10);
+    const ds = [...new Set([...moi.filter(d => d !== ngay && d >= tu), ...(them ? [ngay] : [])])].sort();
+    await timed("Lưu ngày nghỉ", setDoc(doc(db, "giaotrinh", "_nghi"), { ngay: ds, luc: Date.now(), nguoi: mail }));
+    ngayNghi = ds; renderAttend(); toast(them ? `${ngayVN(ngay)} lớp nghỉ ✓` : `Đã bỏ ngày nghỉ ${ngayVN(ngay)} ✓`);
+  } catch (e) { btn.disabled = false; toast("Chưa lưu được. Kiểm tra mạng rồi bấm lại.", "err"); }
+}
 function phanCongDD(ngay, ca, cs, daDD) {
   const cua = (caPhanCong(ngay, ca) || []).filter(c => c.gv === mail);
   if (khoaDD(ngay, ca)) return `<p class="dd-bao bad">Ca này anh/chị không được phân công dạy. Chỉ điểm danh được ca và cơ sở mình được xếp.</p>`;
@@ -4080,7 +4102,7 @@ function updBadges() {
 let hnMo = null;
 function homNayCuaEm() {
   const hom = todayVN(), thu = todayKey(), d = new Date(Date.now() + 7 * 36e5), buoi = buoiCuaLop(THOI_GIAN_BIEU, CA_HOC, (myHv && myHv.coso) || "");
-  const o = { hom, thu, phut: d.getUTCHours() * 60 + d.getUTCMinutes(), buoi, lichEm: myProgress.lichEm || [], diemDanh: myDiemdanh, hoiDi: myProgress.hoiDi, veNgay: myProgress.veNgay || {},
+  const o = { hom, ngayNghi, thu, phut: d.getUTCHours() * 60 + d.getUTCMinutes(), buoi, lichEm: myProgress.lichEm || [], diemDanh: myDiemdanh, hoiDi: myProgress.hoiDi, veNgay: myProgress.veNgay || {},
     ngayNop: Object.values(myProgress.baitap || {}).map(v => ngayVNCua(nopLuc(v))).filter(Boolean) };
   o.homNay = buoiHomNay(o); o.veRoi = veRoi(o); taiDsBuoi(); o.baiTiep = baiTiepCua(myProgress);
   o.daVe = n => !!o.veNgay[n] || o.ngayNop.includes(n) || CA_HOC.some(c => coMat((myDiemdanh || {})[`${n}_${c.ma}`]) || (o.hoiDi || {})[`${n}_${c.ma}`] === "co");
@@ -4874,6 +4896,7 @@ function capNhatHocTapTroLy() {
 const THU = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
 let henNghi = 0;
 function capNhatNhac() {
+  taiNgayNghi();
   const t = window.__troLy; if (!t || !user) return;
   capNhatHocTapTroLy();
   const ds = [], hom = todayVN();
@@ -4948,7 +4971,7 @@ function capNhatNhac() {
       const loi = nghiHomNay ? null : loiNhanAnh({ ten: myHv.ten, vang: vang && vang.slice(0, 10), hom, noBai, conNgay: daysUntil(ngThi), buoi, diemTB, diemDat: MUC_TIEU.diemDat });
       if (loi) {
         ds.unshift({ id: "anhnhan-" + hom + buoi, icon: "✉️", muc: noBai.length || vang ? "gap" : "", tieuDe: buoi === "sang" ? "Anh nhắn em buổi sáng" : buoi === "toi" ? "Anh nhắn em buổi tối" : "Anh nhắn em", nd: loi, link: noBai.length ? "#bai-tap" : "#tong-quan", ...(noBai.length ? { hw: "past" } : {}) });
-        const k = "lvkv-anhnhan-" + mail, dau = hom + (buoi || "ngay"); if (store.get(k, "") !== dau) { store.set(k, dau); toast("✉️ " + loi); }   // mỗi buổi bật lên một lần
+        const k = "lvkv-anhnhan-" + mail, dau = hom; if (store.get(k, "") !== dau) { store.set(k, dau); toast("✉️ " + loi); }   // mỗi ngày bật lên một lần
       }
     }
     if (!isTeacher && myHv && ["chua", "ios"].includes(trangThaiDay())) ds.push({ id: "baty-tb", icon: "🔔", muc: "", tieuDe: "Bật thông báo về điện thoại", nd: "Để sáng và tối nhận được lời nhắn của anh, kể cả khi không mở web.", link: "#tai-khoan", dich: "#hv-info" });

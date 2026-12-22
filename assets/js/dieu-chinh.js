@@ -16,11 +16,11 @@ export function ngayCuoi({ hom, diemDanh = {}, hoiDi = {}, ngayNop = [], veNgay 
 // null khi web chưa có dữ liệu nào của em: không đoán là em nghỉ
 export function tinhNghi(o) {
   const cuoi = ngayCuoi(o); if (!cuoi) return null;
-  const { hom, diemDanh = {}, hoiDi = {}, lichEm = [] } = o, n = lech(cuoi, hom);
+  const { hom, diemDanh = {}, hoiDi = {}, lichEm = [], ngayNghi = [] } = o, n = lech(cuoi, hom), lopNghi = (ngayNghi || []).filter(d => d > cuoi && d <= hom).length, tinh = n - lopNghi;   // ngày lớp nghỉ không tính vào mốc
   const phep = [...Object.keys(diemDanh || {}).filter(k => diemDanh[k] === "phep"), ...Object.keys(hoiDi || {}).filter(k => hoiDi[k] === "nghi")].some(k => k.slice(0, 10) > cuoi && k.slice(0, 10) <= hom);
   let lo = 0;                                              // số buổi em đã chọn mà trôi qua, không tính hôm nay
-  for (let i = 1; i < n; i++) { const t = THU[new Date(Date.parse(cuoi) + i * 864e5).getUTCDay()]; lo += (lichEm || []).filter(x => x.split("-")[0] === t).length; }
-  return { cuoi, n, lo, phep, moc: n >= MOC.bao ? 14 : n >= MOC.ro ? 7 : n >= MOC.nhe ? 3 : 0 };
+  for (let i = 1; i < n; i++) { const d = new Date(Date.parse(cuoi) + i * 864e5).toISOString().slice(0, 10); if ((ngayNghi || []).includes(d)) continue; const t = THU[new Date(Date.parse(cuoi) + i * 864e5).getUTCDay()]; lo += (lichEm || []).filter(x => x.split("-")[0] === t).length; }
+  return { cuoi, n, lo, phep, moc: tinh >= MOC.bao ? 14 : tinh >= MOC.ro ? 7 : tinh >= MOC.nhe ? 3 : 0 };
 }
 
 const BAI_LOI = {

@@ -7,6 +7,7 @@ test("mốc nghỉ 3 / 7 / 14, đếm buổi đã trôi qua, chưa có dữ li�
   assert.deepEqual(["2026-12-20", "2026-12-19", "2026-12-15", "2026-12-08"].map(d => n(d).moc), [0, 3, 7, 14]);
   assert.equal(n("2026-12-15", { lichEm: ["T3-toi", "T5-toi"] }).lo, 1);          // từ T3 15/12 tới T3 22/12: chỉ T5 17/12
   assert.equal(tinhNghi({ hom, diemDanh: { "2026-12-12_toi": "co", "2026-12-18_toi": "vang" } }).n, 10);   // vắng không phải là đi học
+  assert.equal(n("2026-12-15", { ngayNghi: ["2026-12-17"], lichEm: ["T5-toi"] }).moc, 3); assert.equal(n("2026-12-15", { ngayNghi: ["2026-12-17"], lichEm: ["T5-toi"] }).lo, 0);   // lớp nghỉ không tính
   assert.equal(n("2026-12-18", { hoiDi: { "2026-12-20_toi": "nghi" } }).phep, true);
 });
 test("nhắc: mỗi mốc một id, xin phép thì không nhắc 3 ngày, không có chữ lười", () => {

@@ -12,6 +12,7 @@ async function mo(page, hash) {
         homework = ["Khối hộp", "Khối cầu", "Ấm và quả"].map((ten, i) => ({ id: "b" + i, ten, loai: "nha", han: "2099-01-01" })); };
       window.dcHv = (n, o = {}) => { dcGia(); user ||= { displayName: "Thử" }; mail ||= "fixture@example.com"; approved = true; isTeacher = false; myHv = { ten: "Nguyễn Văn Thử", coso: "Bình Phú" }; myDiemdanh = {}; myFeedback = o.fb === "sai" ? { b0: fb(3, true), b1: fb(2, false, false), b2: fb(1, false, false) } : {};
         myProgress = { ...myProgress, bai: {}, baitap: {}, hoiDi: {}, lichEm: [], veNgay: { [cach(n)]: true }, soLoi: {} }; Object.keys(troLyDaTai).forEach(k => troLyDaTai[k] = o.chuaTai ? false : true); renderTiles(); capNhatNhac(); };
+      window.dcNghi = ql => { dcGv(); isAdmin = ql; getDoc = async p => ({ data: () => (dcGhi.filter(x => x[0] === p).at(-1) || [])[1] }); document.querySelectorAll("#v-diem-danh, #dd-body").forEach(e => { e.hidden = false; }); renderAttend(); };
       window.dcGv = () => { dcGia(); isTeacher = true; mail = "gv@x"; teachers = []; feedbackAll = { "bi@x": { b0: fb(3, true), b1: fb(2, true), b2: fb(1, true) } }; diemdanhAll = { "an@x": { [cach(20) + "_toi"]: "co" } };
         roster = [{ id: "an@x", ten: "Lê An", coso: "Bình Phú" }, { id: "bi@x", ten: "Trần Bình", coso: "Kim Quan" }, { id: "cu@x", ten: "Vũ Cúc", coso: "Kim Quan" }]; progressAll = { "bi@x": { veNgay: { [cach(1)]: true } } };
         ["attendance", "progress", "feedback"].forEach(k => staffReady.add(k)); renderHomework(); };` }); });
@@ -35,4 +36,11 @@ test("giáo viên: tab Theo sát có bạn vắng 14 ngày, gợi ý bài, soạ
   await kb.locator('[data-kb-mo="sat|an@x"]').click(); await expect(kb.locator("textarea")).toHaveValue(/^An ơi/); await kb.screenshot({ path: test.info().outputPath("sat.png") });
   await kb.locator("[data-kb-guitin]").click(); await expect(kb.locator('[data-kb-mo="sat|an@x"]')).toHaveText("Đã nhắn ✓");
   expect(await page.evaluate(() => dcGhi.at(-1)[0])).toMatch(/^traodoi\/an@x\/tin\//); expect(loi).toEqual([]);
+});
+test("quản lý đánh dấu ngày lớp nghỉ ở Điểm danh rồi bỏ; giáo viên thường không thấy nút", async ({ page }) => {
+  const loi = await mo(page, "/#diem-danh");
+  await page.evaluate(() => dcNghi(true)); await page.locator("#dd-nghi").click(); await expect(page.locator("#dd-phan")).toContainText("lớp nghỉ");
+  expect(await page.evaluate(() => dcGhi.at(-1)[0])).toBe("giaotrinh/_nghi"); expect(await page.evaluate(() => dcGhi.at(-1)[1].ngay.length)).toBe(1);
+  await page.locator("#dd-nghi").click(); await expect(page.locator("#dd-phan")).not.toContainText("lớp nghỉ"); expect(await page.evaluate(() => dcGhi.at(-1)[1].ngay.length)).toBe(0);
+  await page.evaluate(() => dcNghi(false)); await expect(page.locator("#dd-nghi")).toHaveCount(0); expect(loi).toEqual([]);
 });

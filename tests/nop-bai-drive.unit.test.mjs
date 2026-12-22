@@ -89,6 +89,8 @@ test("lời nhắn sáng: máy bật thông báo thì đẩy, chưa bật mà c�
   assert.match(fcm[0].data.body, /^An ơi\. Em còn thiếu bài "Tĩnh vật".*ngày nữa thi/);
   assert.equal(m.thu.length, 1); assert.equal(m.thu[0].to, "b@x.com");
   assert.match(m.thu[0].body, /Hôm qua em vắng/);   // Chi có mặt, đã nộp: không email
+  m.ctx.guiNhacHocVien("toi"); assert.equal(fcm.length, 1); assert.equal(m.thu.length, 1);   // có chuyện đã nhắn buổi sáng thì tối không nhắn nữa
+  m.ctx.lopNghi = () => true; m.ctx.guiNhacHocVien("sang"); assert.equal(fcm.length + m.thu.length, 2);   // lớp nghỉ: không nhắn
 });
 
 test("tự vinh danh: đúng tháng, xếp theo độ chăm, bỏ giáo viên, bạn đã ẩn và bạn ít hoạt động; ghi đúng 5 ô, không lộ Gmail; lỗi không làm hỏng việc khác", () => {
@@ -137,6 +139,7 @@ test("nhắc điểm danh: đúng giờ mới đọc, ca đã điểm danh thì 
   x.nhacDiemDanh(); assert.equal(m.thu.length, 1);                                         // cùng lần: không gửi lại
   gio = "20:50"; ca = [{ ca: s("toi"), coSo: s("Kim Quan"), gv: s("gv2@x.vn") }]; x.nhacDiemDanh();
   assert.deepEqual([m.thu[1].to, m.thu[1].bcc], ["gv2@x.vn", "thay@example.com"]);
+  m.pr["DD-2026-12-22"] = "{}"; const nghi = x.lopNghi; x.lopNghi = () => true; x.nhacDiemDanh(); assert.equal(m.thu.length, 2); x.lopNghi = nghi;   // lớp nghỉ
   m.pr["DD-2026-12-22"] = "{}"; ca[0].ddXong = { integerValue: "5" }; x.nhacDiemDanh(); assert.equal(m.thu.length, 2);   // đã bấm Xong điểm danh
 });
 

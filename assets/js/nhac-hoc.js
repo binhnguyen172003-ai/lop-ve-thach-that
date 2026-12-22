@@ -22,7 +22,8 @@ const conLai = p => p >= 60 ? `${Math.floor(p / 60)} giờ${p % 60 ? ` ${p % 60}
 const daDi = v => ["co", "muon", "bu"].includes(v);
 
 // Buổi hôm nay của em và em đã trả lời / được điểm danh chưa
-export function buoiHomNay({ hom, thu, buoi, lichEm, diemDanh, hoiDi }) {
+export function buoiHomNay({ hom, thu, buoi, lichEm, diemDanh, hoiDi, ngayNghi }) {
+  if ((ngayNghi || []).includes(hom)) return [];                         // lớp nghỉ
   return buoi.filter(b => b.thu === thu && (lichEm || []).includes(maBuoi(b)))
     .map(b => { const k = `${hom}_${b.ca}`, dd = (diemDanh || {})[k]; return { ...b, khoa: k, dd: dd || "", tra: (hoiDi || {})[k] || "" }; });
 }
