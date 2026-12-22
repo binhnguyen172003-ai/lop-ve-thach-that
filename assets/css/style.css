@@ -4872,3 +4872,14 @@ i.tr{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-rad
 #pin-moi .pin-ds span{position:absolute;left:0;right:0;bottom:0;padding:18px 10px 8px;font-size:.78rem;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.7))}
 @media (max-width:640px){#pin-moi .pin-ds{grid-template-columns:repeat(2,minmax(0,1fr))}#pin-moi .pin-ds li:nth-child(n+9){display:none}}
 #pin-moi{margin-top:8px}#pin-moi .pin-ds li{min-width:0}
+/* Thẻ giáo viên: ảnh chân dung thật, không dùng form Canva */
+.gv-bai.gv-cd{aspect-ratio:1/1;object-fit:cover;object-position:50% 30%;background:var(--sheet)}
+.gv-stage .gv:has(.gv-cd) .gv-txt{padding-top:12px}
+.gv-hs{display:grid;grid-template-columns:160px 1fr;gap:20px;align-items:center}
+.gv-hs-anh{width:160px;height:160px;border-radius:16px;object-fit:cover;object-position:50% 30%}
+.gv-hs-chu{display:grid;place-items:center;background:#f5c400;color:#1b1b1b;font:700 2.4rem var(--f-display)}
+.gv-hs h3{margin:4px 0 8px;font-size:1.4rem}
+.gv-hs-tr{display:flex;align-items:center;gap:8px;margin:0 0 8px}
+@media (max-width:520px){.gv-hs{grid-template-columns:1fr;justify-items:start}.gv-hs-anh{width:100%;height:auto;aspect-ratio:1}}
+.gv-stage .gv-bai.gv-cd,.gv-bai.gv-cd{aspect-ratio:4/3;object-position:50% 28%}
+.gv-bai.gv-cd{height:auto}

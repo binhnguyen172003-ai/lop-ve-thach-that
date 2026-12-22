@@ -31,6 +31,7 @@ let user = null, mail = "", isAdmin = false, isTeacher = false, approved = false
 // Bài vẽ anh chị đăng trên web (Firestore: baive). Bài được quản lý chọn Top 1–5 thì thành "bài nổi bật".
 let BAIVE_DONG = [], BANTIN_DONG = [], baiVeLoi = false, banTinLoi = false, gallerySig = "", baiHen = 0;
 // Biệt danh mặc định theo người vẽ trong danh sách giáo viên (ví dụ Cường: "Giáo viên Hình hoạ · Dạy tượng"); bài đăng không ghi biệt danh riêng thì dùng mặc định này
+const GV_GOC = GIAO_VIEN.map(g => ({ ...g }));   // ảnh chân dung mặc định theo tên, khi danh sách trên máy chủ chưa có
 const biDanhCua = b => b.biDanh || (GIAO_VIEN.find(g => g.ten === b.hocVien) || {}).biDanh || "";
 const NB_DONG = () => BAIVE_DONG.filter(b => (b.hang >= 1 && b.hang <= 5) || b.mau).map(b => ({ ...b, ngay: b.ngayTop || b.ngay, dong: true }));
 const nbAll = () => [...BAI_NOI_BAT, ...NB_DONG()];
@@ -1511,6 +1512,16 @@ function suaTheGiaoVien(index) {
 }
 
 /* ================= Đội ngũ giáo viên ================= */
+const anhCD = g => g.chanDung || g.avatar || (GV_GOC.find(x => x.ten === g.ten) || {}).chanDung || "";
+function hoSoGiaoVien(g, xong) {
+  if (!g) return;
+  const t = g.truong ? TRUONG[g.truong] : null, cd = anhCD(g);
+  const h = moHop(`<div class="gv-hs">${cd ? `<img class="gv-hs-anh" src="${esc(cd)}" alt="Ảnh ${esc(g.ten)}">` : `<span class="gv-hs-anh gv-hs-chu">${esc(initials(g.ten))}</span>`}
+    <div><p class="eyebrow">${esc(g.vaiTro || "")}${g.khoi ? " · " + esc(g.khoi) : ""}</p><h3>${esc(g.ten)}</h3>
+    ${t ? `<p class="gv-hs-tr"><i class="gv-tr" style="--c:${esc(t.mau)}">${esc(g.truong)}</i>${esc(t.ten)}</p>` : ""}
+    ${g.nganh ? `<p class="muted">${esc(g.nganh)}</p>` : ""}</div></div>`, "Hồ sơ giáo viên");
+  h.khiDong = xong;
+}
 function renderGiaoVien() {
   const box = $("#gv-grid"); if (!box) return;
   $("#giao-vien").hidden = false;
@@ -1525,10 +1536,11 @@ function renderGiaoVien() {
     const t = g.truong ? TRUONG[g.truong] : null;
     return `<article class="gv${g.chinh ? " chinh" : ""}" data-i="${i}" aria-roledescription="thẻ" aria-label="${vt + 1} / ${n}: ${esc(g.ten)}">
       <button type="button" class="gv-in" data-i="${i}" tabindex="-1">
-        ${g.anh ? `<img class="gv-bai${g.bai ? " gv-art-full" : ""}" src="${esc(g.bai || IMG + g.anh + "-bai.jpg")}" alt="Bài vẽ của ${esc(g.ten)}" loading="lazy" decoding="async" width="348" height="234" draggable="false">`
+        ${anhCD(g) ? `<img class="gv-bai gv-cd" src="${esc(anhCD(g))}" alt="Ảnh ${esc(g.ten)}" loading="lazy" decoding="async" width="480" height="480" draggable="false">`
+          : g.anh ? `<img class="gv-bai${g.bai ? " gv-art-full" : ""}" src="${esc(g.bai || IMG + g.anh + "-bai.jpg")}" alt="Bài vẽ của ${esc(g.ten)}" loading="lazy" decoding="async" width="348" height="234" draggable="false">`
           : g.chinh ? `<span class="gv-bai gv-bai-trong"><b>6</b><small>năm đứng lớp<br>luyện thi năng khiếu</small></span>`
           : `<span class="gv-bai gv-bai-trong alt"><b>${esc(String(g.khoi || "").replace("Khối ", ""))}</b><small>${esc(g.vaiTro)} ${esc(g.khoi)}</small></span>`}
-        <span class="gv-ava">${g.anh ? `<img src="${esc(g.avatar || IMG + g.anh + ".jpg")}" alt="" loading="lazy" decoding="async" width="96" height="96" draggable="false">` : `<i>${esc(initials(g.ten))}</i>`}</span>
+        ${anhCD(g) ? "" : `<span class="gv-ava">${g.anh ? `<img src="${esc(g.avatar || IMG + g.anh + ".jpg")}" alt="" loading="lazy" decoding="async" width="96" height="96" draggable="false">` : `<i>${esc(initials(g.ten))}</i>`}</span>`}
         <span class="gv-txt">
           <span class="gv-vt">${esc(g.vaiTro)} · ${esc(g.khoi)}</span>
           <b class="gv-ten">${esc(g.ten)}</b>
@@ -1545,11 +1557,8 @@ function renderGiaoVien() {
   $$("#gv-grid .gv-edit-tools").forEach(t => t.addEventListener("click", e => e.stopPropagation()));   // bấm Sửa / Cho nghỉ không mở ảnh to của thẻ
   $$("#gv-grid [data-gv-edit]").forEach(b => b.onclick = e => { e.stopPropagation(); suaTheGiaoVien(Number(b.dataset.gvEdit)); });
   $$("#gv-grid [data-gv-remove]").forEach(b => confirmButton(b, () => luuDoiNgu(GIAO_VIEN.map((g, i) => i === Number(b.dataset.gvRemove) ? { ...g, nghi: true } : g)), "Chắc chắn?"));
-  const ds = GIAO_VIEN.filter(g => g.anh && !g.nghi);
   const vx = vongXoay(box, $("#gv-stage"), $$("#gv-stage .gv"), $$("#gv-dots button"), $("#gv-prev"), $("#gv-next"), (c) => {
-    const g = GIAO_VIEN[Number(c.dataset.i)]; if (!g.anh) return;   // bấm thẻ giữa: xem cả tấm thẻ + bài vẽ
-    galList = ds.map(x => ({ anh: IMG + x.anh + "-the.jpg", hocVien: x.ten, loai: x.vaiTro + " " + x.khoi, moTa: x.nganh }));
-    vx.pause(true); showLb(ds.indexOf(g));
+    vx.pause(true); hoSoGiaoVien(GIAO_VIEN[Number(c.dataset.i)], () => vx.pause(false));   // bấm thẻ giữa: xem hồ sơ
   });
   $("#lb-close").addEventListener("click", () => vx.pause(false));
 }
