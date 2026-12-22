@@ -86,9 +86,9 @@ test("lời nhắn sáng: máy bật thông báo thì đẩy, chưa bật mà c�
   m.ctx.MailApp.getRemainingDailyQuota = () => 50;
   m.ctx.guiNhacHocVien("sang");
   assert.equal(fcm.length, 1); assert.equal(fcm[0].token, "tok-a");
-  assert.match(fcm[0].data.body, /^Chào buổi sáng An! Em còn nợ anh bài "Tĩnh vật".*kỳ thi 2028/);
+  assert.match(fcm[0].data.body, /^An ơi\. Em còn thiếu bài "Tĩnh vật".*ngày nữa thi/);
   assert.equal(m.thu.length, 1); assert.equal(m.thu[0].to, "b@x.com");
-  assert.match(m.thu[0].body, /Buổi hôm qua anh không thấy em đi học/);   // Chi có mặt, đã nộp: không email
+  assert.match(m.thu[0].body, /Hôm qua em vắng/);   // Chi có mặt, đã nộp: không email
 });
 
 test("tự vinh danh: đúng tháng, xếp theo độ chăm, bỏ giáo viên, bạn đã ẩn và bạn ít hoạt động; ghi đúng 5 ô, không lộ Gmail; lỗi không làm hỏng việc khác", () => {
@@ -117,4 +117,20 @@ test("báo cáo sáng: đúng người cần chú ý, vắng, chờ chấm; giá
   assert.match(w.htmlBody, /An &lt;i&gt;<\/td><td [^>]*>Vắng không phép 2 buổi liền; Nợ 2 bài quá hạn/);
   assert.match(w.htmlBody, /Bài chờ chấm.*Bình<\/td><td [^>]*>Tượng</); assert.doesNotMatch(w.htmlBody, /Cô Giáo|<i>/);
   const h = may(); h.ctx.docBang = () => { throw new Error("403"); }; h.ctx.guiBaoCaoSang(); assert.match(h.thu[0].subject, /chưa đọc được dữ liệu/);
+});
+
+test("nhắc điểm danh: đúng giờ mới đọc, ca đã điểm danh thì thôi, gửi đúng người, mỗi lần một thư", () => {
+  const m = may(), x = m.ctx, s = v => ({ stringValue: v }); let gio = "19:10", ca = [], dd = [], doc = 0;
+  x.Utilities.formatDate = (_, __, k) => k === "HH:mm" ? gio : "2026-12-22";             // thứ 3: tối có cả Bình Phú và Kim Quan
+  const bang = { hocvien: [["an@x.vn", { coso: s("Bình Phú") }], ["bi@x.vn", { coso: s("Kim Quan") }]], giaovien: [["gv1@x.vn", {}], ["gv2@x.vn", {}]] };
+  x.UrlFetchApp.fetch = u => { doc++; const tl = o => ({ getResponseCode: () => o ? 200 : 404, getContentText: () => JSON.stringify(o || {}) });
+    if (u.endsWith(":runQuery")) return tl([{ readTime: "x" }, ...ca.map(f => ({ document: { fields: f } }))]);
+    const t = u.match(/documents\/(\w+)\?/); return t ? tl({ documents: (t[1] === "diemdanh" ? dd : bang[t[1]]).map(([i, f]) => ({ name: "x/" + encodeURIComponent(i), fields: f })) }) : tl(null); };
+  gio = "18:40"; x.nhacDiemDanh(); gio = "23:30"; x.nhacDiemDanh(); assert.equal(doc, 0);
+  gio = "19:20"; dd = [["an@x.vn", { "2026-12-22_toi": s("co") }]]; x.nhacDiemDanh();
+  assert.deepEqual(m.thu.map(t => [t.to, t.bcc, t.subject]), [["gv1@x.vn", "gv2@x.vn", "Chưa điểm danh: ca tối nay, Kim Quan"]]); assert.match(m.thu[0].body, /chưa xếp người dạy/);
+  x.nhacDiemDanh(); assert.equal(m.thu.length, 1);                                         // cùng lần: không gửi lại
+  gio = "20:50"; ca = [{ ca: s("toi"), coSo: s("Kim Quan"), gv: s("gv2@x.vn") }]; x.nhacDiemDanh();
+  assert.deepEqual([m.thu[1].to, m.thu[1].bcc], ["gv2@x.vn", "thay@example.com"]);
+  m.pr["DD-2026-12-22"] = "{}"; ca[0].ddXong = { integerValue: "5" }; x.nhacDiemDanh(); assert.equal(m.thu.length, 2);   // đã bấm Xong điểm danh
 });

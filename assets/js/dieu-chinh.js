@@ -24,8 +24,8 @@ export function tinhNghi(o) {
 }
 
 const BAI_LOI = {
-  hinh: { ten: "sai hình", them: "Thêm 15 phút: dựng lại khung hình bài gần nhất, chỉ dùng nét. Đo chiều cao so với chiều ngang, kẻ trục, rồi mới so từng phần." },
-  bocuc: { ten: "lệch bố cục", them: "Thêm 15 phút: trước khi vẽ, phác 3 khung nhỏ cho cùng một mẫu. Cân khoảng trống bốn phía rồi chọn một khung để vẽ." },
+  hinh: { ten: "dựng hình", loi: "sai hình", them: "Dựng lại hình bài gần nhất trong 15 phút, chỉ vẽ nét, chưa lên bóng. Đo chiều cao, chiều ngang trước." },
+  bocuc: { ten: "bố cục", loi: "lệch bố cục", them: "Trước khi vẽ, phác 3 bố cục nhỏ trong 15 phút. Chọn cái cân nhất rồi mới vẽ." },
 };
 // cham: bài đã chấm [{ ten, luc, trangThai, tieuChi, daNopLai }]; soLoi: { buổi: { lỗi: thời điểm } }
 export function loiLap({ cham = [], soLoi = {}, bayGio = Date.now() }) {
@@ -41,39 +41,38 @@ export function monYeu(ve = []) {
   if (x.length < 2 || x.some(v => !Number.isFinite(v.p))) return "";
   x.sort((a, b) => a.p - b.p); return x[0].p < x[1].p ? x[0].ten : "";
 }
-// Chỉ một gợi ý mỗi lúc, theo thứ tự: bắt nhịp lại → làm lại bài chưa đạt → sửa lỗi lặp → khó hơn
+// Chỉ một gợi ý mỗi lúc, theo thứ tự: bắt nhịp lại → làm lại bài chưa đạt → sửa lỗi lặp → khó hơn. Câu ngắn, nói thẳng việc cần làm.
 export function goiYBai({ nghi, no = 0, cham = [], soLoi, ve, bayGio }) {
-  const ds = [...cham].sort((a, b) => b.luc - a.luc), lap = loiLap({ cham, soLoi, bayGio }), yeu = monYeu(ve), kem = yeu ? `Còn sức thì ưu tiên ${yeu}, đang là bài thấp điểm hơn của em.` : "";
-  if ((nghi && nghi.moc >= 7) || no >= NO_NHIEU) return { loai: "giam", ten: "Bắt nhịp lại, chỉ 1 bài ngắn",
-    nd: no ? "Chọn 1 bài còn nợ dễ nhất, vẽ 20 phút rồi nộp. Chưa cần làm hết ngay, xong bài này mới tính bài sau." : "Vẽ lại 20 phút một bài em đã từng làm được, chụp ảnh nộp. Chưa cần đuổi bài mới.", vi: no >= NO_NHIEU ? `Em đang nợ ${no} bài.` : `${nghi.n} ngày rồi web chưa thấy em vẽ.` };
-  if (ds[0] && ds[0].trangThai === "lamlai" && !ds[0].daNopLai) return { loai: "giu", ten: `Làm lại: ${ds[0].ten}`, nd: "Sửa đúng chỗ anh chị đã ghi rồi nộp lại. Đạt bài này mới sang bài mới." + (lap ? " " + BAI_LOI[lap.ma].them : ""), vi: "Bài gần nhất chưa đạt." };
-  if (lap) return { loai: "sua", loi: lap.ma, ten: `Sửa lỗi ${BAI_LOI[lap.ma].ten}`, nd: BAI_LOI[lap.ma].them, vi: `Lỗi này có ở ${lap.so} trong 3 bài gần nhất.` };
-  if (ds.length >= 3 && ds.slice(0, 3).every(x => x.trangThai === "dat")) return { loai: "kho", ten: "Thử bài khó hơn", nd: "Vẽ lại mẫu gần nhất ở góc khác và tự bấm giờ. Muốn lên bài mới thì đưa anh chị xem." + (kem ? " " + kem : ""), vi: "3 bài gần nhất đều đạt." };
-  return yeu ? { loai: "mon", ten: `Ưu tiên ${yeu}`, nd: "Làm bài của buổi trước, còn thời gian thì vẽ thêm môn này.", vi: "Đây là bài thấp điểm hơn trong mục tiêu em đã nhập." } : null;
+  const ds = [...cham].sort((a, b) => b.luc - a.luc), lap = loiLap({ cham, soLoi, bayGio }), yeu = monYeu(ve);
+  if ((nghi && nghi.moc >= 7) || no >= NO_NHIEU) return { loai: "giam", ten: "Làm 1 bài ngắn trước",
+    nd: no ? "Chọn 1 bài còn thiếu, vẽ 20 phút rồi nộp. Xong mới làm bài khác." : "Vẽ lại 1 bài cũ trong 20 phút rồi nộp.", vi: no >= NO_NHIEU ? `Đang thiếu ${no} bài.` : `Đã ${nghi.n} ngày chưa có bài.` };
+  if (ds[0] && ds[0].trangThai === "lamlai" && !ds[0].daNopLai) return { loai: "giu", ten: `Làm lại: ${ds[0].ten}`, nd: "Sửa chỗ anh chị đã ghi rồi nộp lại. Đạt bài này mới học bài mới.", vi: "Bài gần nhất chưa đạt." };
+  if (lap) return { loai: "sua", loi: lap.ma, ten: `Tập thêm ${BAI_LOI[lap.ma].ten}`, nd: BAI_LOI[lap.ma].them, vi: `${lap.so} trong 3 bài gần nhất bị ${BAI_LOI[lap.ma].loi}.` };
+  if (ds.length >= 3 && ds.slice(0, 3).every(x => x.trangThai === "dat")) return { loai: "kho", ten: "Làm bài khó hơn", nd: "Vẽ lại mẫu gần nhất ở góc khác, có bấm giờ. Muốn học bài mới thì hỏi anh chị.", vi: "3 bài gần nhất đều đạt." };
+  return yeu ? { loai: "mon", ten: `Tập thêm ${yeu}`, nd: "Làm xong bài về nhà thì vẽ thêm môn này.", vi: "Môn này em đang thấp điểm hơn." } : null;
 }
-export const TEN_GOI_Y = { giam: "Giảm bài", giu: "Giữ bài", sua: "Thêm bài sửa lỗi", kho: "Tăng độ khó", mon: "Ưu tiên môn" };
+export const TEN_GOI_Y = { giam: "Giảm bài", giu: "Làm lại", sua: "Tập thêm lỗi sai", kho: "Bài khó hơn", mon: "Tập thêm môn" };
 
 // Nhắc học viên: mỗi mốc một lần cho mỗi đợt nghỉ (id gắn ngày hoạt động cuối nên không lặp lại mỗi ngày). Không gọi em là lười.
 export function nhacNghi(ten, g) {
   if (!g || !g.moc || (g.phep && g.moc === 3)) return null;
-  const a = { id: `nghi-${g.moc}-${g.cuoi}`, icon: "🌱", muc: g.moc === 3 ? "" : "gap" }, t = goi(ten);
-  if (g.moc === 3) return { ...a, tieuDe: `${t} ơi, ${g.n} ngày rồi web chưa thấy em vẽ`, nd: "Tối nay kéo nét hoặc phác một khối 15 phút thôi, xong chụp gửi anh. Em có vẽ mà chưa đánh dấu thì bấm “Em vẽ rồi”." };
-  const cham = g.lo && !g.phep ? ` Trong đó có ${g.lo} buổi em đã chọn đi học.` : "";
-  if (g.moc === 7) return { ...a, tieuDe: `${g.n} ngày rồi web chưa thấy em vẽ`, nd: `${cham.trim()}${cham ? " " : ""}Em đang bận hay vướng chỗ nào thì nhắn anh. Quay lại bằng một bài ngắn là được, chưa cần làm bù hết.` };
-  return { ...a, tieuDe: `${t} quay lại rồi à`, nd: "Nghỉ một thời gian thì tay cứng là bình thường. Bắt đầu lại bằng một bài 20 phút, hôm tới lớp hỏi anh để xếp lại bài cho vừa sức." };
+  const a = { id: `nghi-${g.moc}-${g.cuoi}`, icon: "✏️", muc: g.moc === 3 ? "" : "gap", tieuDe: `${goi(ten)} ơi, ${g.n} ngày rồi chưa thấy bài của em` };
+  if (g.moc === 3) return { ...a, nd: "Tối nay vẽ 15 phút rồi nộp nhé. Vẽ rồi mà quên đánh dấu thì bấm “Em vẽ rồi”." };
+  if (g.moc === 7) return { ...a, nd: `${g.lo && !g.phep ? `Lịch có ${g.lo} buổi mà chưa thấy em đến. ` : ""}Bận gì thì nhắn anh. Hôm nay vẽ lại 1 bài ngắn trước.` };
+  return { ...a, nd: "Hôm nay vẽ 1 bài 20 phút trước. Đến lớp thì hỏi anh để xếp lại bài." };
 }
 // Tin anh gửi riêng khi em nghỉ từ 14 ngày: giáo viên sửa được trước khi gửi
 export function tinNghi(ten, g) {
-  return `${goi(ten)} ơi, dạo này anh chưa thấy em đi học hay nộp bài${g && g.phep ? ", anh biết em có xin nghỉ rồi" : ""}. Em bận thi, mệt hay đang vướng chỗ nào thì nói anh nghe nhé.\n` +
-    "Em không cần làm bù hết bài cũ. Tuần này em chọn một buổi tới lớp, anh xếp lại bài cho vừa sức.";
+  return g && g.phep ? `${goi(ten)} ơi, em xin nghỉ cũng được ${g.n} ngày rồi. Khi nào học lại thì báo anh để anh xếp bài nhé.`
+    : `${goi(ten)} ơi, ${g ? g.n + " ngày rồi" : "dạo này"} anh chưa thấy em đi học với nộp bài. Có việc gì thì nhắn anh nhé.\nTuần này em đến được hôm nào thì báo anh, anh xếp bài cho.`;
 }
 
 // Mẹo ngắn mỗi ngày, lấy từ giáo án của lớp. Hôm có buổi Màu thì hiện mẹo màu.
 const MEO = {
-  hinh: ["Nheo một mắt lại, chi tiết chìm đi thì mới thấy mảng sáng tối lớn.", "Để bài ra xa 2 mét rồi hãy tìm lỗi. Ngồi sát chỉ thấy chi tiết.", "Hình sai thì đánh bóng đẹp mấy cũng không cứu được. Đo lại trước khi lên bóng.",
-    "Dựng hình bằng nét thẳng, dài và nhẹ, kể cả khi vẽ khối tròn.", "Phản quang nằm trong mặt tối, không bao giờ sáng bằng mặt sáng.", "Gần rõ, xa mờ. Cạnh nào cũng rõ như nhau thì bài sẽ phẳng.", "Kê một tờ giấy dưới tay, bài sạch hơn hẳn."],
-  mau: ["Màu ướt đậm hơn màu khô. Tô thử ra ngoài, đợi khô rồi hãy so.", "Không có màu xấu, chỉ có màu đặt sai chỗ. Chọn màu chủ đạo trước, màu nhấn sau.", "Màu chưa ổn thì nhìn lại sắc độ trước: mảng nào sáng, mảng nào tối.",
-    "Muốn tối màu, thử pha hai màu đối nhau trước khi lấy đen.", "Quá nhiều màu trong một bài thì mắt không biết nhìn vào đâu.", "Màu cũ khô hẳn rồi mới tô đè, không thì bẩn cả mảng."],
+  hinh: ["Nheo mắt để nhìn rõ mảng sáng, mảng tối.", "Để bài ra xa 2 mét rồi so với mẫu.", "Đo lại hình trước khi lên bóng.", "Dựng hình bằng nét thẳng, dài, nhẹ tay.",
+    "Phản quang luôn tối hơn mặt sáng.", "Chỗ gần vẽ rõ, chỗ xa vẽ mờ.", "Kê giấy dưới tay để bài không bị bẩn."],
+  mau: ["Màu khô sẽ nhạt hơn lúc ướt. Tô thử ra giấy nháp trước.", "Chọn màu chính trước, màu nhấn sau.", "Màu chưa đẹp thì xem lại sáng tối trước.",
+    "Muốn màu tối đi thì pha với màu đối diện, đừng lấy đen ngay.", "Một bài đừng dùng quá nhiều màu.", "Đợi màu khô hẳn rồi mới tô đè."],
 };
 export function meoNgay(hom, mon = "") {
   const ds = /màu/i.test(mon) ? MEO.mau : /hình|tượng/i.test(mon) ? MEO.hinh : [...MEO.hinh, ...MEO.mau];

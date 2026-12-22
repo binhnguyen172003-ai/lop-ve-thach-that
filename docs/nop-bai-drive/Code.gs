@@ -286,18 +286,17 @@ function loiNhanAnh(o) {
   const noBai = o.noBai || [], thap = o.diemTB !== null && o.diemTB !== undefined && o.diemTB < DIEM_DAT;
   if (!o.buoi && !o.vang && !noBai.length && !thap) return null;
   const goi = String(o.ten || "").trim().split(/\s+/).pop() || "em";
-  const cau = [o.buoi === "sang" ? "Chào buổi sáng " + goi + "!" : o.buoi === "toi" ? "Tối rồi, " + goi + " ơi!" : "Hello " + goi + "!"];
+  const cau = [], so = x => String(x).replace(".", ",");
   if (o.vang) { const lech = Math.round((Date.parse(o.hom) - Date.parse(o.vang)) / 864e5);
-    cau.push("Buổi " + (lech === 0 ? "hôm nay" : lech === 1 ? "hôm qua" : THU_VN[new Date(o.vang + "T12:00:00+07:00").getUTCDay()] + " vừa rồi") + " anh không thấy em đi học, có việc gì thì nhắn anh một câu nhé."); }
-  if (noBai.length === 1) cau.push('Em còn nợ anh bài "' + noBai[0] + '", làm xong gửi sớm cho anh nhé.');
-  else if (noBai.length > 1) cau.push("Em đang nợ anh " + noBai.length + " bài (" + noBai.slice(0, 3).map(t => '"' + t + '"').join(", ") + (noBai.length > 3 ? "…" : "") + "), cố gửi sớm cho anh nhé.");
-  else if (o.buoi === "sang") cau.push("Hôm nay nhớ nộp bài đúng hạn và đi học đều nha.");
-  else if (o.buoi === "toi") cau.push("Tối nay dành chút thời gian làm bài, xong thì nộp luôn cho anh nha.");
-  if (thap) cau.push("Điểm mấy bài gần đây của em đang khoảng " + String(Math.round(o.diemTB * 10) / 10).replace(".", ",") + ", chưa tới mức " + String(DIEM_DAT).replace(".", ",") + " anh mong, cố gắng đi học đều để anh kèm thêm nhé.");
-  if (o.conNgay > 0) cau.push(o.conNgay <= 120 ? "Còn " + o.conNgay + " ngày nữa là thi rồi đấy, giữ nhịp đều nha." : "Còn " + o.conNgay + " ngày nữa là tới kỳ thi " + o.namThi + ", đi học đều từ giờ thì về sau nhàn lắm.");
-  if (noBai.length) cau.push("Nhớ gửi bài tập sớm giúp anh nhé.");
-  cau.push("Có gì thắc mắc, yếu phần nào hay chưa hiểu phần nào thì nhắn riêng anh qua Messenger để anh hỗ trợ kịp thời.");
-  return cau.join(" ");
+    cau.push((lech === 0 ? "Hôm nay" : lech === 1 ? "Hôm qua" : THU_VN[new Date(o.vang + "T12:00:00+07:00").getUTCDay()].replace("thứ", "Thứ") + " vừa rồi") + " em vắng, có việc gì thì nhắn anh."); }
+  if (noBai.length === 1) cau.push('Em còn thiếu bài "' + noBai[0] + '", làm xong nộp cho anh.');
+  else if (noBai.length > 1) cau.push("Em còn thiếu " + noBai.length + " bài: " + noBai.slice(0, 3).join(", ") + (noBai.length > 3 ? "…" : "") + ". Làm xong bài nào nộp bài đó.");
+  else if (o.buoi === "sang") cau.push("Hôm nay nhớ làm bài và nộp đúng hạn nhé.");
+  else if (o.buoi === "toi") cau.push("Tối nay làm bài rồi nộp cho anh nhé.");
+  if (thap) cau.push("Mấy bài gần đây em được khoảng " + so(Math.round(o.diemTB * 10) / 10) + " điểm, cần lên " + so(DIEM_DAT) + ". Đi học đều để anh chữa thêm.");
+  if (o.conNgay > 0) cau.push("Còn " + o.conNgay + " ngày nữa thi.");
+  if (o.vang || noBai.length || thap) cau.push("Chỗ nào chưa hiểu thì hỏi anh.");
+  return goi + " ơi. " + cau.join(" ");
 }
 function nhacSang() { guiNhacHocVien("sang"); }
 function nhacToi() { guiNhacHocVien("toi"); }
@@ -327,7 +326,7 @@ function guiNhacHocVien(buoi) {
     }
     const coChuyen = vang || noBai.length || (diemTB !== null && diemTB < DIEM_DAT);
     if (buoi === "sang" && coChuyen && conThu > 0 && /@/.test(m)) {
-      MailApp.sendEmail({ to: m, subject: "Anh nhắn " + (String(h.ten || "").trim().split(/\s+/).pop() || "em") + " nè", body: loi + "\n\nVào web lớp: " + WEB, name: "Lớp vẽ Thạch Thất" }); conThu--; thu++;
+      MailApp.sendEmail({ to: m, subject: "Anh nhắn " + (String(h.ten || "").trim().split(/\s+/).pop() || "em"), body: loi + "\n\nVào web lớp: " + WEB, name: "Lớp vẽ Thạch Thất" }); conThu--; thu++;
     }
   });
   console.log(buoi + ": đẩy " + day + ", email " + thu + ", máy hỏng " + hong);
@@ -337,6 +336,65 @@ function batNhacHocVien() {
   ScriptApp.getProjectTriggers().filter(t => ["nhacSang", "nhacToi"].indexOf(t.getHandlerFunction()) >= 0).forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger("nhacSang").timeBased().everyDays(1).atHour(GIO_SANG).inTimezone("Asia/Ho_Chi_Minh").create();
   ScriptApp.newTrigger("nhacToi").timeBased().everyDays(1).atHour(GIO_TOI).inTimezone("Asia/Ho_Chi_Minh").create();
+}
+
+/* ---------- Nhắc giáo viên chưa điểm danh (email) ----------
+   Mỗi 15 phút kiểm tra một lần, chỉ đọc dữ liệu khi có ca tới giờ nhắc nên tốn rất ít lượt đọc.
+   Lần 1: sau khi vào học 60 phút. Lần 2: trước khi hết giờ 15 phút, gửi thêm cho anh Bình.
+   Ca đã xếp người dạy thì gửi người đó. Ca chưa xếp ai: lần 1 gửi mọi giáo viên, lần 2 chỉ gửi anh Bình.
+   Coi là đã điểm danh khi có ít nhất 1 học viên của cơ sở được đánh dấu, hoặc giáo viên đã bấm "Xong điểm danh".
+   Lớp nghỉ (lễ, Tết): thêm ngày vào NGAY_NGHI để không nhắc. */
+const GIO_CA = { sang: ["Sáng", 540, 750], chieu: ["Chiều", 870, 1050], toi: ["Tối", 1095, 1260] }, NGAY_NGHI = [];
+const NHAC_SAU = 60, NHAC_CUOI = 15, THU_MA = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
+// Dùng khi quản lý chưa lưu thời gian biểu trên web (cauhinh/thoigianbieu). Giống data/noi-dung.js.
+const TKB_GOC = { "Cơ sở Bình Phú": { sang: { CN: 1 }, chieu: { CN: 1 }, toi: { T2: 1, T3: 1, T4: 1, T5: 1, T6: 1, T7: 1, CN: 1 } },
+  "Cơ sở Kim Quan": { sang: { CN: 1 }, chieu: { CN: 1 }, toi: { T3: 1, T5: 1, T6: 1, T7: 1, CN: 1 } } };
+const gonCS = t => String(t || "").replace(/^Cơ sở\s*/, "").trim();
+function lanNhac(phut) {   // ca nào đang tới giờ nhắc, lần mấy
+  return Object.keys(GIO_CA).map(ma => { const [, tu, den] = GIO_CA[ma]; return phut >= den - NHAC_CUOI && phut < den + 45 ? { ma, lan: 2 } : phut >= tu + NHAC_SAU && phut < den - NHAC_CUOI ? { ma, lan: 1 } : null; }).filter(Boolean)[0] || null;
+}
+function daDiemDanh(khoa, cs, hvs, dd) {
+  const nha = {}; hvs.forEach(([m, h]) => { nha[m] = h.coso; });
+  return Object.keys(dd).some(m => ["co", "muon", "bu", "vang", "phep"].indexOf(dd[m][khoa]) >= 0 && gonCS(dd[m]["cs:" + khoa] || nha[m]) === cs);
+}
+function cauHinhTKB() {
+  try { const t = (docWeb("cauhinh/thoigianbieu", ScriptApp.getOAuthToken()) || {}).tkb; if (t && Object.keys(t).length) return t; } catch (e) { console.error(e); }
+  return TKB_GOC;
+}
+function caTrongNgay(nay) {
+  const r = UrlFetchApp.fetch("https://firestore.googleapis.com/v1/projects/" + DU_AN + "/databases/(default)/documents:runQuery", { method: "post", contentType: "application/json", headers: { Authorization: "Bearer " + ScriptApp.getOAuthToken() }, muteHttpExceptions: true,
+    payload: JSON.stringify({ structuredQuery: { from: [{ collectionId: "caday" }], where: { fieldFilter: { field: { fieldPath: "ngay" }, op: "EQUAL", value: { stringValue: nay } } } } }) });
+  if (r.getResponseCode() !== 200) throw new Error("Không đọc được ca dạy: " + r.getResponseCode());
+  return JSON.parse(r.getContentText()).filter(x => x.document).map(x => giaiTruong(x.document.fields));
+}
+function nhacDiemDanh() {
+  const gio = Utilities.formatDate(new Date(), "Asia/Ho_Chi_Minh", "HH:mm").split(":").map(Number), n = lanNhac(gio[0] * 60 + gio[1]);
+  if (!n) return;
+  const nay = homNayVN(); if (NGAY_NGHI.indexOf(nay) >= 0) return;
+  const p = PropertiesService.getScriptProperties(), khoa = nay + "_" + n.ma, da = JSON.parse(p.getProperty("DD-" + nay) || "{}"), dau = n.ma + n.lan;
+  if (da[dau]) return;                                       // lần này đã xử lý xong
+  const tkb = cauHinhTKB(), thu = THU_MA[new Date(nay + "T12:00:00+07:00").getUTCDay()];
+  const cs = Object.keys(tkb).filter(k => ((tkb[k] || {})[n.ma] || {})[thu]).map(gonCS);
+  if (cs.length) {
+    const hvs = docBang("hocvien"), dd = {}, ca = caTrongNgay(nay).filter(c => c.ca === n.ma), anh = Session.getEffectiveUser().getEmail(); docBang("diemdanh").forEach(([m, f]) => { dd[m] = f; });
+    const thieu = cs.filter(k => !daDiemDanh(khoa, k, hvs, dd) && !ca.some(c => gonCS(c.coSo) === k && c.ddXong));
+    let gvs = null;
+    thieu.forEach(k => {
+      const day = ca.filter(c => gonCS(c.coSo) === k && /@/.test(c.gv || "")).map(c => String(c.gv).toLowerCase());
+      if (!day.length && n.lan === 1 && !gvs) gvs = docBang("giaovien").map(([m]) => m).filter(m => /@/.test(m));
+      const toi = (day.length ? day : n.lan === 1 ? gvs : []).concat(n.lan === 2 || (!day.length && !gvs.length) ? [anh] : []).filter((m, i, a) => a.indexOf(m) === i);
+      const ten = GIO_CA[n.ma][0].toLowerCase() + " nay, " + k;
+      MailApp.sendEmail({ to: toi[0], bcc: toi.slice(1).join(","), name: "Lớp vẽ Thạch Thất", subject: "Chưa điểm danh: ca " + ten,
+        body: "Ca " + ten + " chưa điểm danh.\n" + (day.length ? "Em vào điểm danh giúp anh nhé, xong thì bấm “Xong điểm danh”." : "Ca này chưa xếp người dạy trên web. Bạn nào đang đứng lớp thì điểm danh giúp anh.") + "\n\n" + WEB + "#diem-danh" });
+    });
+  }
+  da[dau] = 1; p.setProperty("DD-" + nay, JSON.stringify(da));
+  Object.keys(p.getProperties()).filter(k => /^DD-/.test(k) && k < "DD-" + nay).forEach(k => p.deleteProperty(k));
+}
+// Chạy một lần để bật nhắc điểm danh. Chạy lại không tạo trùng.
+function batNhacDiemDanh() {
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === "nhacDiemDanh").forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger("nhacDiemDanh").timeBased().everyMinutes(15).create();
 }
 
 // Chạy một lần sau khi dán mã: tạo thư mục gốc và in đường dẫn.
