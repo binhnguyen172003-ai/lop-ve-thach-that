@@ -285,6 +285,7 @@ const publicContentReady = publicImageDB.then(database => new Promise(resolve =>
       if (!publicLiveSections.has("baive") && Array.isArray(cache.baive)) BAIVE_DONG = cache.baive;
       if (!publicLiveSections.has("bantin") && Array.isArray(cache.bantin)) BANTIN_DONG = cache.bantin;
       if (!publicLiveSections.has("doingu") && Array.isArray(cache.doingu)) GIAO_VIEN.splice(0, GIAO_VIEN.length, ...cache.doingu);
+      if (!publicLiveSections.has("xephang") && Array.isArray(cache.xephang)) try { apXepHang(cache.xephang); } catch (e) {}
       renderGallery(); renderBanTin(); renderGiaoVien();
       dispatchEvent(new Event("baive-doi"));
       resolve();
@@ -299,7 +300,7 @@ function savePublicContent(section) {
     // Đợi đọc ảnh đã lưu trước khi ghi, tránh một mục về sớm xoá cache mục khác.
     await publicContentReady;
     const payload = { luc: Date.now(), baive: BAIVE_DONG, bantin: BANTIN_DONG,
-      doingu: GIAO_VIEN };
+      doingu: GIAO_VIEN, xephang: xhDS };
     try {
       const json = JSON.stringify(payload);
       if (json.length < 1500000) try { localStorage.setItem(PUBLIC_CACHE_KEY, json); } catch (e) {}
@@ -1466,15 +1467,17 @@ const GHI_CHU = {
     const tenBang = t => { const w = String(t).toLowerCase().split(/\s+/).map(x => /^(hau|mtcn|sis|huce|nuae|mt2|mt1)$/.test(x) ? x.toUpperCase() : x).join(" "); return w.charAt(0).toUpperCase() + w.slice(1); };
     const ngay = g => g.ngay ? new Date(g.ngay).toLocaleDateString("vi-VN", { day: "numeric", month: "numeric", timeZone: "Asia/Ho_Chi_Minh" }) : "";
     // 5 bài mới nhất hiện to, các bài trước hiện ô nhỏ bên dưới
-    const o = (g, nhanh) => `<li><a href="https://www.pinterest.com/pin/${esc(g.id)}/" target="_blank" rel="noopener"><img src="${esc(g.anhLon || g.anh)}" alt="${esc("Bài vẽ " + (g.bang || "của lớp"))}" ${nhanh ? 'loading="eager"' : 'loading="lazy"'} decoding="async" width="300" height="300"><span>${esc([g.bang && tenBang(g.bang), ngay(g)].filter(Boolean).join(" · "))}</span></a></li>`;
+    const o = (g, nhanh, so) => `<li><a href="https://www.pinterest.com/pin/${esc(g.id)}/" target="_blank" rel="noopener">${so ? `<span class="nb-medal h${so}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h4l1 5-3 1zM17 2h-4l-1 5 3 1z" class="rb"/><circle cx="12" cy="15" r="6.5" class="md"/><text x="12" y="18.2" text-anchor="middle">${so}</text></svg><b>TOP ${so}</b></span>` : ""}<img src="${esc(g.anhLon || g.anh)}" alt="${esc("Bài vẽ " + (g.bang || "của lớp"))}" ${nhanh ? 'loading="eager"' : 'loading="lazy"'} decoding="async" width="300" height="300"><span>${esc([g.bang && tenBang(g.bang), ngay(g)].filter(Boolean).join(" · "))}</span></a></li>`;
     pinBox.hidden = false;
     pinBox.innerHTML = `<div class="nb-pin-dau"><div class="filters" role="group" aria-label="Lọc theo chủ đề">${[["", "Tất cả"], ...cacBang.map(b => [b, tenBang(b)])].map(([v, t]) => `<button type="button" class="chip-btn" data-pb="${esc(v)}" aria-pressed="${v === bang}">${esc(t)}</button>`).join("")}</div>
         <a class="btn small" href="${esc(link)}" target="_blank" rel="noopener">Xem tất cả${pins.tong ? " " + pins.tong : ""} bài ↗</a></div>
-      <ul class="nb-pin-moi">${ds.slice(0, 5).map((g, i) => o(g, i < 2)).join("")}</ul>
-      ${ds.length > 5 ? `<h3 class="nb-pin-truoc">Các bài trước</h3><ul class="nb-pin-luoi">${ds.slice(5, 5 + soHien).map(g => o(g)).join("")}</ul>` : ""}
-      ${ds.length > 5 + soHien ? `<div class="nb-pin-them"><button type="button" class="btn" data-pin-them>Xem thêm ${Math.min(24, ds.length - 5 - soHien)} bài</button></div>` : ""}`;
+      <h3 class="nb-pin-top">Top 5 gần đây${bang ? ` · ${esc(tenBang(bang))}` : ""}</h3>
+      <ul class="nb-pin-moi">${ds.slice(0, 5).map((g, i) => o(g, i < 2, i + 1)).join("")}</ul>
+      ${ds.length > 5 ? `<div class="nb-pin-truoc"><h3>Các bài trước <span class="muted">· ${ds.length - 5} bài</span></h3><span class="nb-pin-nut"><button type="button" class="gv-nav" data-pin-cuon="-1" aria-label="Xem bài mới hơn">‹</button><button type="button" class="gv-nav" data-pin-cuon="1" aria-label="Xem bài cũ hơn">›</button></span></div>
+        <ul class="nb-pin-luoi" tabindex="0" aria-label="Các bài trước, vuốt ngang để xem">${ds.slice(5).map(g => o(g)).join("")}</ul>` : ""}`;
     pinBox.querySelectorAll("[data-pb]").forEach(b => b.onclick = () => { bang = b.dataset.pb; soHien = 24; vePin(); pinBox.querySelector(`[data-pb="${CSS.escape(bang)}"]`)?.focus(); });
-    pinBox.querySelector("[data-pin-them]")?.addEventListener("click", () => { soHien += 24; vePin(); });
+    const hang = pinBox.querySelector(".nb-pin-luoi");
+    pinBox.querySelectorAll("[data-pin-cuon]").forEach(b => b.onclick = () => hang?.scrollBy({ left: Number(b.dataset.pinCuon) * hang.clientWidth * .8, behavior: "smooth" }));
   }
   if (pinBox) new IntersectionObserver((es, ob) => { if (!es.some(e => e.isIntersecting)) return; ob.disconnect();
     fetch("data/pin-moi.json", { cache: "no-cache" }).then(r => r.json()).then(d => { pins = d; vePin(); }).catch(() => {}); }, { rootMargin: "600px" }).observe(pinBox.parentElement);
@@ -4276,7 +4279,40 @@ function luuAvatar(url) {
 }
 
 /* ================= Anh chị cộng XP / trao thành tựu ngay trên web ================= */
+// Nội dung công khai (xếp hạng, bài vẽ, bản tin, đội ngũ, thời gian biểu).
+// Tiết kiệm lượt đọc (gói miễn phí 50.000 lượt/ngày): khách và học viên đọc MỘT LẦN rồi giữ trên máy 3 giờ.
+// Anh chị giáo viên/quản lý thì nghe thay đổi trực tiếp (sửa xong thấy ngay).
+let congKhaiSong = false;
+function docCongKhai(song) {
+  if (!db || congKhaiSong) return;
+  if (song) congKhaiSong = true;
+  const conMoi = (() => { try { const c = JSON.parse(localStorage.getItem(PUBLIC_CACHE_KEY) || "null"); return !!(c && Date.now() - c.luc < 3 * 36e5 && Array.isArray(c.xephang)); } catch (e) { return false; } })();
+  const doc1 = (ref, ok, loi) => song ? onSnapshot(ref, ok, loi) : getDoc(ref).then(ok, loi || (() => {}));
+  const bang1 = (ref, ok, loi) => song ? onSnapshot(ref, ok, loi) : conMoi ? null : getDocsFromServer(ref).then(ok, loi || (() => {}));
+  // XP thưởng & thành tựu anh chị trao trên web: ai cũng xem được (hiện ở Top rank)
+  bang1(collection(db, "xephang"), snap => { apXepHang(snap.docs.map(d => ({ id: d.id, ...d.data() }))); savePublicContent("xephang"); },
+    () => { xhLoi = true; try { renderXHQL(); } catch (e) {} });
+  // Bài vẽ anh chị đăng + Top 5 quản lý chọn: ai cũng xem được trên trang chủ
+  bang1(collection(db, "baive"), snap => {
+    BAIVE_DONG = snap.docs.map(d => ({ id: d.id, ...d.data() })).map(b => ({ ...b, hang: Number(b.hang) || 0 })); baiVeLoi = false; savePublicContent("baive");
+    // Gộp các snapshot cùng khung hình, rồi cập nhật ngay khi trình duyệt sẵn sàng vẽ.
+    cancelAnimationFrame(baiHen); baiHen = requestAnimationFrame(() => { renderGallery(); veTopRank(); dispatchEvent(new Event("baive-doi")); });
+    try { renderTop5(); renderTiles(); } catch (e) {}    }, () => { baiVeLoi = true; try { renderTop5(); } catch (e) {} });
+  doc1(doc(db, "cauhinh", "doingu"), d => { if (d.exists() && Array.isArray(d.data().ds)) { GIAO_VIEN.splice(0, GIAO_VIEN.length, ...d.data().ds); savePublicContent("doingu"); renderGiaoVien(); } }, () => {});
+  // Thời gian biểu quản lý sửa trên web (ai cũng đọc được)
+  doc1(doc(db, "cauhinh", "thoigianbieu"), d => { if (d.exists()) apTKB((d.data() || {}).tkb, true); }, () => {});
+  // Bản tin nổi bật
+  bang1(collection(db, "bantin"), snap => { BANTIN_DONG = snap.docs.map(d => ({ id: d.id, ...d.data() })); banTinLoi = false; savePublicContent("bantin"); renderBanTin(); },
+    () => { banTinLoi = true; });
+}
 let xhDS = [], xhLoi = false;
+function apXepHang(all) {
+  XP_DONG = all.filter(x => x.loai === "xp").map(x => ({ ...x, xp: Number(x.xp) || 0 }));
+  TT_DONG = all.filter(x => x.loai === "thanhtuu");
+  xhDS = all.slice().sort((a, b) => (b.luc || 0) - (a.luc || 0));
+  veTopRank(); dispatchEvent(new Event("xephang-doi"));
+  try { renderTiles(); renderMyProg(); renderXHQL(); } catch (e) {}
+}
 function renderXHQL() {
   const box = $("#xh-ql"); if (!box) return;
   box.hidden = !(user && isAdmin); // chỉ quản lý cộng XP / trao thành tựu
@@ -5194,7 +5230,7 @@ async function onUser(u) {
   const isAdminMail = mail === ADMIN_EMAIL.toLowerCase();
   // Hiện ngay, không chờ máy chủ: quản lý nhận ra từ Gmail; người mới hiện form đăng ký luôn.
   if (isAdminMail) {
-    isAdmin = true; isTeacher = true; approved = false;
+    isAdmin = true; isTeacher = true; approved = false; docCongKhai(true);
     restoreResourceData(mail); restoreStaffData();
     saveSession(false); renderLocks("ok"); renderAccount(false);
   } else if (cachedSession?.mail === mail && cachedSession.isTeacher) {
@@ -5239,6 +5275,7 @@ async function onUser(u) {
   mark("Kiểm tra vai trò", tr);
   isAdmin = !!isAdm;
   isTeacher = isAdmin || !!gvDoc; myChucVu = (gvDoc && gvDoc.chucVu) || ""; myGvDoc = gvDoc || null;
+  if (isTeacher) docCongKhai(true);   // anh chị cần thấy ngay bài vẽ, xếp hạng vừa sửa
   approved = !isTeacher && !!hvDoc;
   myHv = hvDoc || null; hvTuMayChu = true;
   // Máy chủ không trả lời (mất mạng, lỗi tải): KHÔNG hạ quyền. Dùng quyền đã lưu trên máy và tự thử lại.
@@ -5414,26 +5451,9 @@ async function startFirebase() {
     // Mở sẵn kết nối tới máy chủ ngay khi vào trang, để lúc đăng nhập không phải chờ.
     // Public listeners below establish the connection without an extra restricted read.
     // XP thưởng & thành tựu anh chị trao trên web: ai cũng xem được (hiện ở Top rank)
-    onSnapshot(collection(db, "xephang"), snap => {
-      const all = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-      XP_DONG = all.filter(x => x.loai === "xp").map(x => ({ ...x, xp: Number(x.xp) || 0 }));
-      TT_DONG = all.filter(x => x.loai === "thanhtuu");
-      xhDS = all.sort((a, b) => (b.luc || 0) - (a.luc || 0));
-      veTopRank(); dispatchEvent(new Event("xephang-doi"));
-      try { renderTiles(); renderMyProg(); renderXHQL(); } catch (e) {}
-    }, () => { xhLoi = true; try { renderXHQL(); } catch (e) {} });
-    // Bài vẽ anh chị đăng + Top 5 quản lý chọn: ai cũng xem được trên trang chủ
-    onSnapshot(collection(db, "baive"), snap => {
-      BAIVE_DONG = snap.docs.map(d => ({ id: d.id, ...d.data() })).map(b => ({ ...b, hang: Number(b.hang) || 0 })); baiVeLoi = false; savePublicContent("baive");
-      // Gộp các snapshot cùng khung hình, rồi cập nhật ngay khi trình duyệt sẵn sàng vẽ.
-      cancelAnimationFrame(baiHen); baiHen = requestAnimationFrame(() => { renderGallery(); veTopRank(); dispatchEvent(new Event("baive-doi")); });
-      try { renderTop5(); renderTiles(); } catch (e) {}    }, () => { baiVeLoi = true; try { renderTop5(); } catch (e) {} });
-    onSnapshot(doc(db, "cauhinh", "doingu"), d => { if (d.exists() && Array.isArray(d.data().ds)) { GIAO_VIEN.splice(0, GIAO_VIEN.length, ...d.data().ds); savePublicContent("doingu"); renderGiaoVien(); } }, () => {});
-    // Thời gian biểu quản lý sửa trên web (ai cũng đọc được)
-    onSnapshot(doc(db, "cauhinh", "thoigianbieu"), d => { if (d.exists()) apTKB((d.data() || {}).tkb, true); }, () => {});
-    // Bản tin nổi bật
-    onSnapshot(collection(db, "bantin"), snap => { BANTIN_DONG = snap.docs.map(d => ({ id: d.id, ...d.data() })); banTinLoi = false; savePublicContent("bantin"); renderBanTin(); },
-      () => { banTinLoi = true; });
+    // Tiết kiệm lượt đọc (gói miễn phí 50.000 lượt/ngày): khách và học viên đọc nội dung công khai MỘT LẦN rồi giữ trên máy 3 giờ.
+    // Chỉ anh chị (đã đăng nhập vai giáo viên/quản lý trên máy này) mới nghe thay đổi trực tiếp.
+    docCongKhai(!!(cachedSession && cachedSession.isTeacher));
   } catch (e) {
     // Đã có quyền lưu trên máy: không chặn bài học, chỉ báo nhẹ. Chưa có quyền thì hiện khung báo mạng yếu.
     const coQuyen = cachedSession && cachedSession.mail && (cachedSession.isTeacher || cachedSession.approved);

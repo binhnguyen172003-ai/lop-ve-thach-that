@@ -61,7 +61,7 @@ test('ảnh trả về muộn vẫn khôi phục mục chưa đồng bộ, khôn
   let request, timer;
   const saved = new Map();
   const context = vm.createContext({ store: { get: () => null }, Date, Set, Array, JSON, window: { indexedDB: true },
-    BAIVE_DONG: [], BANTIN_DONG: [], GIAO_VIEN: [],
+    BAIVE_DONG: [], BANTIN_DONG: [], GIAO_VIEN: [], xhDS: [],
     indexedDB: { open: () => { const open = {}; queueMicrotask(() => { open.result = { transaction: (_, mode) => ({ objectStore: () => ({ get: () => request = {}, put: value => saved.set('idb', value) }) }) }; open.onsuccess(); }); return open; } },
     localStorage: { setItem: (_, v) => saved.set('local', JSON.parse(v)) },
     renderGallery() {}, renderBanTin() {}, renderGiaoVien() {}, dispatchEvent() {}, Event: class {},
