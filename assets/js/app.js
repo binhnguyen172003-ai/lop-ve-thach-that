@@ -1540,6 +1540,7 @@ function renderGiaoVien() {
     <button type="button" class="gv-nav" id="gv-next" aria-label="Anh chị sau">›</button>
   </div>`;
 
+  $$("#gv-grid .gv-edit-tools").forEach(t => t.addEventListener("click", e => e.stopPropagation()));   // bấm Sửa / Cho nghỉ không mở ảnh to của thẻ
   $$("#gv-grid [data-gv-edit]").forEach(b => b.onclick = e => { e.stopPropagation(); suaTheGiaoVien(Number(b.dataset.gvEdit)); });
   $$("#gv-grid [data-gv-remove]").forEach(b => confirmButton(b, () => luuDoiNgu(GIAO_VIEN.map((g, i) => i === Number(b.dataset.gvRemove) ? { ...g, nghi: true } : g)), "Chắc chắn?"));
   const ds = GIAO_VIEN.filter(g => g.anh && !g.nghi);
