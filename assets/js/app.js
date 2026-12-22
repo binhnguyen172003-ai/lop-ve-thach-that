@@ -386,7 +386,7 @@ function gapMuc(s, moSan) {
   s.moGap = () => dat(true); dat(moSan);
   dau.addEventListener("click", e => { if ((laDT.matches || s.classList.contains("gap-luon")) && !e.target.closest("a,input,select,button:not(.gap-nut)")) dat(s.classList.contains("dang-gap")); });
 }
-$$("#v-home > section[data-phan]").forEach(s => gapMuc(s, ["noi-bat", "bang-vang", "giao-vien", "lich-hoc", "moi-vao"].includes(s.id)));
+$$("#v-home > section[data-phan]").forEach(s => gapMuc(s, !["lich-thi", "khoi", "lo-trinh"].includes(s.id)));   // đã chia 3 phần nên mở sẵn, chỉ gập mục dài
 ["lich-thi", "khoi"].forEach(i => $("#" + i)?.classList.add("gap-luon"));   // hai mục dài: gập cả trên máy tính
 $$("[data-tr]").forEach(e => e.style.setProperty("--c", (TRUONG[e.dataset.tr] || {}).mau || "#6b7280"));
 gapMuc($("#xep-hang"), false); gapMuc($("#kho"), false);

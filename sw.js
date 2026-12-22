@@ -9,7 +9,16 @@ self.addEventListener("install", e => {
     // Trang mất mạng phải có sẵn trước khi worker bắt đầu điều hướng.
     await c.add("./offline.html");
     await c.add("./assets/img/bia-1280.jpg");
-    await c.add("./").catch(() => {});
+    // Tải sẵn trang và các file nó cần, để lần mở sau khi cập nhật không đứng ở logo chờ mạng.
+    try {
+      const res = await fetch("./", { cache: "no-cache" }); if (!res.ok) throw 0;
+      const html = await res.clone().text(); await c.put("./", res);
+      const ds = new Set([...html.matchAll(/(?:href|src)="((?:assets|data|config)\/[^"]+\?v=[^"]+)"/g)].map(m => m[1]).filter(u => !/\.(jpe?g|webp)/.test(u)));
+      const app = [...ds].find(u => u.startsWith("assets/js/app.js"));
+      if (app) { const goc = new URL(app, self.registration.scope), js = await (await fetch(goc)).text();
+        for (const m of js.matchAll(/(?:from|import)\s*\(?\s*"(\.{1,2}\/[^"]+\?v=[^"]+)"/g)) ds.add(new URL(m[1], goc).href); }
+      await Promise.all([...ds].map(u => c.add(u).catch(() => {})));
+    } catch (e) { await c.add("./").catch(() => {}); }
   }));
   self.skipWaiting();
 });
