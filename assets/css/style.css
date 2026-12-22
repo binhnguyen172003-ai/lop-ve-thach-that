@@ -5022,3 +5022,5 @@ p.hv-day{margin:10px 0;padding:8px 12px}
 .vd-xoa{margin-left:6px}
 .vd-list .vd-xoa{position:absolute;top:10px;right:12px}
 .vd-f label{display:block;margin:0 0 12px}
+/* Nút dùng cùng phông với trang (trước đây một số nút rơi về Arial/system-ui) */
+button,input,select,textarea{font-family:inherit}
