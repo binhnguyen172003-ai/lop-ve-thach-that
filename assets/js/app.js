@@ -367,10 +367,10 @@ function cuonToi(el, block = "start") {
   // Cuộn sau khi bố cục vẽ xong; ảnh / bảng phía trên tải xong làm trang dài ra thì canh lại khi trang đã đứng yên
   // (tối đa 3 lần, chỉ khi lệch > 24px, dừng ngay khi người dùng chạm hoặc cuộn) — không giật liên tục.
   requestAnimationFrame(() => requestAnimationFrame(() => {
-    if (ac.signal.aborted) return;
+    if (ac.signal.aborted || !el.isConnected) return;
     scrollBy({ top: dich(), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     let lan = 0, sua = 0, yTruoc = -1;
-    const kiem = () => { if (ac.signal.aborted) return; if (++lan > 14 || sua >= 3) return ac.abort();
+    const kiem = () => { if (ac.signal.aborted) return; if (!el.isConnected || ++lan > 14 || sua >= 3) return ac.abort();   // khung đã vẽ lại (đổi môn, đổi trang) thì dừng
       const y = scrollY, d = dich(); if (y === yTruoc && Math.abs(d) > 24) { scrollBy({ top: d, behavior: "auto" }); sua++; } yTruoc = y; setTimeout(kiem, 180); };
     setTimeout(kiem, 300);
   }));
@@ -2457,7 +2457,10 @@ function renderLessons() {
     const nho = m ? (buoiMod ? `${buoiMod.soBuoi(m.ma)} buổi${ds.length ? ` · ${ds.length} lý thuyết` : ""}` : "") : isTeacher ? ds.length + " bài" : `${xong}/${ds.length} bài`;
     return `<button type="button" class="gt-mon-nut" data-c="${esc(c)}" aria-pressed="${c === course}"><b>${esc(tenMon(c))}</b><small class="num">${nho}</small></button>`; }).join("");
   $("#course-tabs").hidden = cs.length <= 1;
-  $$("#course-tabs button").forEach(b => b.onclick = () => { if (course === b.dataset.c && !lessonId) return; course = b.dataset.c; dongBai(true); gtLoc = "tat"; renderLessons(); });
+  $$("#course-tabs button").forEach(b => b.onclick = () => { if (course === b.dataset.c && !lessonId) return;
+    const y0 = b.getBoundingClientRect().top; course = b.dataset.c; dongBai(true); gtLoc = "tat"; renderLessons();
+    // Giữ nút môn đứng yên trên màn hình, trang không nhảy khi đổi môn
+    const nut = $(`#course-tabs [data-c="${CSS.escape(course)}"]`); if (nut) { const d = nut.getBoundingClientRect().top - y0; if (Math.abs(d) > 2) scrollBy({ top: d, behavior: "instant" }); nut.focus({ preventScroll: true }); } });
   const list = lessons.filter(l => cungMon(l.khoa, course));
   const baiSo = list.filter(l => !laLoTrinh(l));                       // bài đánh số (thẻ Lộ trình đứng riêng ở đầu)
   const trangThai = l => myProgress.bai[l.id] ? "xong" : (myProgress.xem || {})[l.id] ? "dang" : "chua";

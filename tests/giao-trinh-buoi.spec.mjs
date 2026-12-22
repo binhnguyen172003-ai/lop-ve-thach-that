@@ -14,7 +14,7 @@ test("Giáo trình gộp theo buổi: đủ môn, lý thuyết nằm trong chuy�
   await page.click('#course-tabs [data-c="Màu & bố cục màu"]');
   await expect(page.locator(".tbuoi-ds-trong")).toContainText("Vòng tròn 12 màu");
   await page.evaluate(() => document.querySelector('.tbuoi-ds').open = true); await page.click('[data-tbuoi="bcm-cat-noi"]'); await expect(page.locator(".tbuoi-doc")).toContainText("Trình tự bố cục màu");
-  await page.screenshot({ path: "/tmp/g2.png" });
+  await page.screenshot({ path: "/tmp/g2-" + test.info().project.name + ".png" });
   await page.click('#course-tabs [data-c="Hình hoạ người · Khối H"]'); await expect(page.locator(".tbuoi-ds-trong h3")).toHaveCount(11);
   await page.goto("/#theo-buoi"); await page.waitForTimeout(500); expect(page.url()).toContain("#giao-trinh");
   expect(loi).toEqual([]);
