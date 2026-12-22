@@ -107,12 +107,12 @@ export const THOI_GIAN_BIEU = {
   "Cơ sở Bình Phú": {
     sang:  { CN: "Màu" },
     chieu: { CN: "Màu" },
-    toi:   { T2: "Mỹ thuật 2 – Hình hoạ", T4: "Hình hoạ", T6: "Mỹ thuật 2 – Hình hoạ", T7: "Hình hoạ", CN: "Hình hoạ" },
+    toi:   { T2: "Mỹ thuật 2 – Hình hoạ", T3: "Hình hoạ", T4: "Hình hoạ", T5: "Hình hoạ", T6: "Mỹ thuật 2 – Hình hoạ", T7: "Hình hoạ", CN: "Hình hoạ" },
   },
   "Cơ sở Kim Quan": {
-    sang:  { CN: "Hình hoạ" },
+    sang:  { CN: "Màu" },
     chieu: { CN: "Hình hoạ" },
-    toi:   { T3: "Mỹ thuật 2", T5: "Màu", T7: "Màu", CN: "Màu" },
+    toi:   { T3: "Mỹ thuật 2", T5: "Màu", T6: "Hình hoạ", T7: "Màu", CN: "Màu" },
   },
 };
 
