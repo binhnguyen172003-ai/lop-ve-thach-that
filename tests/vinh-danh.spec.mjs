@@ -9,7 +9,7 @@ const mo = async (page, them) => {
 };
 test("vinh danh: báo khi chưa tải được, quản lý thêm thành tích, cán sự, bớt XP; khách không thấy nút", async ({ page }) => {
   const loi = await mo(page, `
-    window.ghi = []; window.nap = ds => apXepHang(ds); window.xem = i => ({ id: "x" + i, ...window.ghi[i] }); window.khach = () => { isAdmin = false; veVinhDanh(); }; window.hong = () => { xhLoi = true; veVinhDanh(); };
+    window.ghi = []; window.nap = ds => apXepHang(ds); window.ds = () => xhDS; window.xem = i => ({ id: "x" + i, ...window.ghi[i] }); window.khach = () => { isAdmin = false; veVinhDanh(); }; window.hong = () => { xhLoi = true; veVinhDanh(); };
     window.ql = () => { user = { displayName: "Bình" }; mail = "b@x"; isAdmin = isTeacher = true; db = {}; collection = (_, c) => c; doc = c => c;
       writeBatch = () => { const o = []; return { set: (_, d) => o.push(d), commit: async () => { window.ghi.push(...o); apXepHang([...xhDS, ...o.map((d, i) => ({ id: "n" + window.ghi.length + i, ...d }))]); } }; }; veVinhDanh(); };`);
   await page.goto("/"); await page.waitForFunction(() => window.ql); const b = page.locator("#vd-body");
@@ -29,6 +29,10 @@ test("vinh danh: báo khi chưa tải được, quản lý thêm thành tích, c
   await page.locator('.vd-list .h1 [data-vds]').click(); await expect(page.locator("#vd-hang")).toHaveValue("1"); await expect(page.locator("#vd-xem img")).toBeVisible(); await page.locator(".hop-x").click();
   await page.evaluate(() => { const a = xem(0), b = xem(3); nap([a, { ...a, id: "2", hang: 2, hocVien: "Trần Thị Ví Dụ", anh: b.anh }, { ...a, id: "3", hang: 3, hocVien: "Lê Minh Thử", anh: "" }, ...[4, 5].map(i => ({ ...a, id: "r" + i, hang: 0, hocVien: "Học viên " + i, ghiChu: "Bài màu xuất sắc tuần 3" })), ...["Lớp trưởng", "Lớp phó", "Lớp phó học tập"].map((c, i) => ({ ...b, id: "c" + i, chucVu: c, hocVien: "Cán sự " + (i + 1) }))]); });
   await page.waitForTimeout(4500);
+  // Tự động đứng sau bản tay, trùng người thì ẩn bản tự động, dùng lại ảnh cũ của chính bạn đó
+  const tenDs = await page.evaluate(() => { const giu = window.ds(), a = window.xem(0); nap([{ ...a, id: "t1" }, { ...a, id: "tu-2026-12-1", anh: "" }, { ...a, id: "tu-2026-12-2", hang: 2, hocVien: "Tự Động", ghiChu: "Nộp 6 bài", anh: "" }, { ...a, id: "cu", luc: 1e12, hocVien: "Tự Động", hang: 0 }]);
+    const ra = [...document.querySelectorAll(".vd-list li")].map(l => l.querySelector("b").textContent + "|" + !!l.querySelector("img") + "|" + l.querySelector("[data-vdx]").textContent); nap(giu); return ra; });
+  expect(tenDs).toEqual(["Nguyễn Văn Mẫu|true|Xoá", "Tự Động|true|Ẩn bạn này"]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   await page.locator("#vinh-danh").screenshot({ path: test.info().outputPath("vd.png") });
   await page.evaluate(() => { window.khach(); document.querySelector(".hd, body > header")?.style.setProperty("visibility", "hidden"); }); await expect(page.locator("#vd-body button")).toHaveCount(0);

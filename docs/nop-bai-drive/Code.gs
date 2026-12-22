@@ -160,7 +160,11 @@ function guiBaoCaoNgay() {
   const an = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]), o = 'style="padding:6px 10px;border-bottom:1px solid #ddd;text-align:left;vertical-align:top"';
   const bang = (dau, hang) => '<table style="border-collapse:collapse;font-family:sans-serif;font-size:14px"><tr>' + dau.map(t => "<th " + o + ">" + t + "</th>").join("") + "</tr>" + hang.map(d => "<tr>" + d.map(x => "<td " + o + ">" + an(x) + "</td>").join("") + "</tr>").join("") + "</table>";
   let khoa = null, loiDoc = "";
-  try { khoa = tongHopKhoa(docBang("hocvien"), docBang("baitap").filter(([id]) => !/^_de-/.test(id)), docBang("tiendo"), nay); } catch (e) { console.error(e); loiDoc = String(e.message || e); }
+  try {
+    const hvs = docBang("hocvien"), bais = docBang("baitap").filter(([id]) => !/^_de-/.test(id)), tds = docBang("tiendo"), bang = ds => { const o = {}; ds.forEach(([m, f]) => { o[m] = f; }); return o; };
+    khoa = tongHopKhoa(hvs, bais, tds, nay);
+    try { tuVinhDanh(hvs, bais, bang(tds), bang(docBang("diemdanh")), bang(docBang("nhanxet"))); } catch (e) { console.error(e); }
+  } catch (e) { console.error(e); loiDoc = String(e.message || e); }
   let html = "", tieuDe;
   if (khoa) {
     const soNop = khoa.reduce((a, g) => a + g.nop.length, 0), soNo = khoa.reduce((a, g) => a + g.no.length, 0);
@@ -180,6 +184,44 @@ function guiBaoCaoNgay() {
 function batBaoCaoNgay() {
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === "guiBaoCaoNgay").forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger("guiBaoCaoNgay").timeBased().everyDays(1).atHour(GIO_BAO_CAO).inTimezone("Asia/Ho_Chi_Minh").create();
+}
+
+/* ---------- Tự vinh danh học viên tiêu biểu trong tháng (lên trang chủ web) ----------
+   Chạy cùng nhắc 6h, 20h và báo cáo 22h. Điểm chăm như XP trên web: đi học 10, nộp bài 15, bài từ 8 điểm +10.
+   Cần từ 2 hoạt động trong tháng (buổi học + bài nộp) mới được xét. Ghi vào 5 ô cố định xephang/tu-<tháng>-1..5 nên không bị trùng, tháng mới tự tính lại.
+   Chỉ ghi họ tên và số liệu chung, không ghi Gmail. Bạn nào quản lý chọn "Ẩn" (hocvien.anVinhDanh) thì bỏ qua. */
+const SO_VINH_DANH = 5, VINH_DANH_TU = "2026-12-22", TOI_THIEU = 2;   // chỉ tính hoạt động từ ngày này trở đi (anh Bình chốt 22/12/2026)
+function chonTieuBieu(hvs, bais, td, dd, nx, thang) {
+  const dung = ngay => ngay.slice(0, 7) === thang && ngay >= VINH_DANH_TU, trongThang = t => Number(t) > 0 && dung(new Date(Number(t) + 7 * 36e5).toISOString().slice(0, 10)), baiCo = {}; bais.forEach(([id]) => { baiCo[id] = 1; });
+  return hvs.filter(([, h]) => (!h.vaiTro || h.vaiTro === "hocvien") && h.ten && h.anVinhDanh !== true).map(([m, h]) => {
+    const d = dd[m] || {}, nop = (td[m] || {}).baitap || {}, n = nx[m] || {};
+    const buoi = Object.keys(d).filter(k => /^\d{4}-\d\d-\d\d_/.test(k) && dung(k.slice(0, 10)) && ["co", "muon", "bu"].indexOf(d[k]) >= 0).length;
+    const bai = Object.keys(nop).filter(k => baiCo[k] && trongThang(nop[k])).length;
+    const gioi = Object.keys(n).filter(k => n[k] && typeof n[k] === "object" && trongThang(n[k].luc) && parseFloat(String(n[k].diem === undefined ? "" : n[k].diem).replace(",", ".")) >= 8).length;
+    return { ten: String(h.ten).trim().slice(0, 80), buoi, bai, gioi, diem: buoi * 10 + bai * 15 + gioi * 10 };
+  }).filter(x => x.buoi + x.bai >= TOI_THIEU).sort((a, b) => b.diem - a.diem || b.gioi - a.gioi || a.ten.localeCompare(b.ten)).slice(0, SO_VINH_DANH);
+}
+function goiWeb(duong, method, o) {
+  const f = {}; Object.keys(o || {}).forEach(k => { f[k] = typeof o[k] === "number" ? { integerValue: String(o[k]) } : { stringValue: o[k] }; });
+  const r = UrlFetchApp.fetch("https://firestore.googleapis.com/v1/projects/" + DU_AN + "/databases/(default)/documents/" + duong, Object.assign({ method, headers: { Authorization: "Bearer " + ScriptApp.getOAuthToken() }, muteHttpExceptions: true }, o ? { contentType: "application/json", payload: JSON.stringify({ fields: f }) } : {}));
+  if (r.getResponseCode() !== 200) throw new Error(method + " " + duong + ": " + r.getResponseCode() + " " + r.getContentText().slice(0, 200));
+}
+// Lỗi ở đây không được làm hỏng lời nhắc hay báo cáo.
+function tuVinhDanh(hvs, bais, td, dd, nx) {
+  try {
+    const thang = homNayVN().slice(0, 7), ds = chonTieuBieu(hvs, bais, td, dd, nx, thang), luc = Date.now();
+    for (let i = 0; i < SO_VINH_DANH; i++) {
+      const x = ds[i], o = "xephang/tu-" + thang + "-" + (i + 1); if (!x) { goiWeb(o, "delete"); continue; }
+      const d = { hocVien: x.ten, loai: "vinhdanh", luc, nguoi: "Tự động", ghiChu: [x.buoi && "Đi học " + x.buoi + " buổi", x.bai && "nộp " + x.bai + " bài", x.gioi && x.gioi + " bài từ 8 điểm"].filter(Boolean).join(" · ").replace(/^n/, "N") };
+      if (i < 3) d.hang = i + 1; goiWeb(o, "patch", d);
+    }
+    console.log("Vinh danh " + thang + ": " + ds.length + " bạn"); return ds;
+  } catch (e) { console.error("Vinh danh hỏng: " + e); return null; }
+}
+// Chạy tay một lần để cập nhật vinh danh ngay.
+function capNhatVinhDanh() {
+  const bang = t => { const o = {}; docBang(t).forEach(([m, f]) => { o[m] = f; }); return o; };
+  return tuVinhDanh(docBang("hocvien"), docBang("baitap").filter(([id]) => !/^_de-/.test(id)), bang("tiendo"), bang("diemdanh"), bang("nhanxet"));
 }
 
 /* ---------- Lời nhắn sáng sớm (6h) và buổi tối (20h) cho từng học viên ----------
@@ -211,6 +253,7 @@ function guiNhacHocVien(buoi) {
   const nay = homNayVN(), homNay = Date.parse(nay + "T00:00:00+07:00"), truoc30 = new Date(homNay - 30 * 864e5 + 7 * 36e5).toISOString().slice(0, 10);
   const bang = t => { const o = {}; docBang(t).forEach(([m, f]) => { o[m] = f; }); return o; };
   const hvs = docBang("hocvien"), bais = docBang("baitap").filter(([id]) => !/^_de-/.test(id)), td = bang("tiendo"), dd = bang("diemdanh"), nx = bang("nhanxet");
+  tuVinhDanh(hvs, bais, td, dd, nx);
   const namCua = h => Number(h.namSinh || String(h.ngaySinh || "").slice(0, 4)) || 0;
   const giao = (b, m, h) => (!(b.choHv || []).length || b.choHv.indexOf(m) >= 0) && (!(b.khoaHV || []).length || b.khoaHV.map(Number).indexOf(namCua(h)) >= 0) && (!b.coSo || String(h.coso || "").indexOf(b.coSo) >= 0);
   let conThu = Math.max(0, MailApp.getRemainingDailyQuota() - 5), day = 0, thu = 0, hong = 0;
