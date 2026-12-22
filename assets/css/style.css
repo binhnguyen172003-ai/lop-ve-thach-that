@@ -4986,25 +4986,21 @@ p.hv-day{margin:10px 0;padding:8px 12px}
 .gt-wrap.che-buoi .gt-mon{display:flex;flex-wrap:wrap;gap:8px}
 .gt-wrap.che-buoi .gt-mon{display:flex!important;flex-direction:row;flex-wrap:wrap;gap:8px}
 .gt-wrap.che-buoi .gt-mon-nut{width:auto;flex:0 1 auto;min-width:160px}
-/* Giáo trình theo buổi: bài lý thuyết nằm trong chuyên đề */
-.tbuoi-nhan-lt{margin-left:auto;font-size:.72rem;padding:2px 8px;border-radius:99px;background:color-mix(in srgb,var(--accent,#60CECF) 18%,transparent);white-space:nowrap}
-.tbuoi-doc{margin:0 0 12px;padding:10px 12px;border-radius:10px;border:1px dashed var(--rule);font-size:.92rem}
-.tbuoi-doc .lk{background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer;font-weight:600}
-.tbuoi-ltnd .gtb-phan{margin:0 0 14px}
+/* Giáo trình: kiến thức trong buổi, đọc thêm, sổ lỗi */
+.tbuoi-kt ul{margin:6px 0 0;padding-left:18px}.tbuoi-kt li{margin:4px 0}
+details.tbuoi-doc{margin-top:10px;border:1px solid var(--rule);border-radius:10px;padding:8px 12px}
+details.tbuoi-doc summary{cursor:pointer;font-weight:600}
+.tbuoi-ltnd{margin-top:8px}.tbuoi-ltnd .gtb-phan{margin:0 0 12px}
+.lk{background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.tbuoi-loi-ds{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.tbuoi-chip{font:inherit;font-size:.88rem;padding:7px 12px;min-height:40px;border-radius:99px;border:1px solid var(--rule);background:transparent;color:inherit;cursor:pointer}
+.tbuoi-chip.uu{border-width:2px;font-weight:700}
+.tbuoi-chip[aria-pressed="true"]{background:var(--ink);color:var(--paper,#fff);border-color:var(--ink)}
+.tbuoi-sua{margin:4px 0;font-size:.9rem}
+.tbuoi-soloi{padding-left:20px}.tbuoi-soloi li{margin:0 0 14px}.tbuoi-soloi p{margin:4px 0}
+.tbuoi-uu{font-size:.72rem;font-weight:700;padding:2px 8px;border-radius:99px;background:color-mix(in srgb,#e5484d 22%,transparent)}
+.tbuoi-tom{flex-wrap:wrap;gap:8px}
 .tbuoi-nut a.btn{text-decoration:none}
-/* Thanh chọn phần luôn thấy khi cuộn, để học viên biết đang xem phần nào */
-#tc-phan{position:sticky;top:68px;z-index:30;box-shadow:0 6px 18px rgba(0,0,0,.25)}
-@media (max-width:640px){#tc-phan{top:60px}}
-/* Quản lý đội ngũ: nút thêm ở một hàng, danh sách đã nghỉ thành bảng nhỏ riêng */
-#giao-vien #gv-manage{display:grid;gap:10px;justify-items:start;margin:0 0 16px}
-.gv-nghi{display:block;width:auto;margin:0;padding:10px 14px;border:1px solid var(--rule);border-radius:12px;background:var(--sheet)}
-.gv-nghi-t{margin:0 0 6px;font-weight:600;font-size:.9rem}
-.gv-nghi ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-.gv-nghi li{display:flex;align-items:center;justify-content:space-between;gap:16px}
-/* Ô tìm kiếm: biểu tượng và chữ nằm chung một khung, có khoảng cách */
-.tk-box .tk-in{margin:10px;padding:0 8px 0 14px;gap:12px;border:1px solid var(--rule,rgba(255,255,255,.14));border-radius:12px;background:rgba(255,255,255,.04)}
-.tk-box .tk-in input#tk-q{border:0!important;box-shadow:none!important;background:transparent!important;padding:0 4px!important;min-height:50px;border-radius:0}
-.tk-box .tk-in:focus-within{border-color:var(--accent)}
 .tbuoi-chung{margin-top:10px;font-size:.9rem}.tbuoi-chung summary{cursor:pointer;color:var(--graphite)}.tbuoi-chung ul{margin:6px 0 0}
 /* Vinh danh (thay Top rank) */
 .vd-ql{margin:0 0 16px}
@@ -5038,3 +5034,5 @@ nav .wrap{position:relative}
 .acct-p a i{font-style:normal;width:22px;text-align:center}
 /* Nút dùng cùng phông với trang (trước đây một số nút rơi về Arial/system-ui) */
 button,input,select,textarea{font-family:inherit}
+.tbuoi-bai li.co-buoc>ol{margin:4px 0 8px;padding-left:22px}.tbuoi-bai li.co-buoc>ol>li{margin:3px 0}
+.tbuoi-bai .tbuoi-khoi li{line-height:1.6}
