@@ -36,15 +36,15 @@ export function nhacKipBai({ hom, phut, homNay, ngayNop, baiTiep }) {
   const da = (homNay || []).filter(b => (khungGio(b.gio)[1] || 0) <= phut);
   if (!da.length || (ngayNop || []).includes(hom)) return null;
   const mon = [...new Set(da.map(b => b.mon))].join(" / "), nha = nhaGon(baiTiep);
-  return { id: "kip-" + hom, icon: "📌", muc: "gap", tieuDe: `Hôm nay em có buổi ${mon} nhưng chưa có bài nộp`,
-    nd: baiTiep ? `Tối nay vẽ ở nhà để kịp lớp: ${baiTiep.nhan} – ${baiTiep.ten}.${nha ? " " + nha : ""} Vẽ xong chụp ảnh nộp trên web.` : "Tối nay vẽ lại bài trên lớp hôm nay, sửa đúng lỗi anh chị đã chỉ, rồi chụp ảnh nộp trên web." };
+  return { id: "kip-" + hom, icon: "📌", muc: "gap", tieuDe: `Hôm nay có buổi ${mon}, em chưa nộp bài`,
+    nd: baiTiep ? `Tối nay làm ${baiTiep.nhan} – ${baiTiep.ten}.${nha ? " " + nha : ""} Xong chụp ảnh nộp lên web.` : "Tối nay vẽ lại bài trên lớp, sửa chỗ anh chị đã chữa, xong nộp lên web." };
 }
 // Tin giáo viên gửi riêng: có lịch hôm nay mà chưa có bài
 export function tinKipBai(ten, mon, baiTiep) {
   const goi = String(ten || "").trim().split(/\s+/).pop() || "em", nha = nhaGon(baiTiep);
-  return `${goi} ơi, hôm nay em có lịch buổi ${mon} mà anh chưa thấy bài của em trên web.\n` +
-    (baiTiep ? `Để kịp chuyên đề của lớp, tối nay em vẽ bài ${baiTiep.nhan} – ${baiTiep.ten}.${nha ? `\nBài về nhà: ${nha}` : ""}\n` : "Tối nay em vẽ lại bài trên lớp, sửa đúng lỗi anh chị đã chỉ.\n") +
-    "Vẽ xong em chụp ảnh nộp trên web giúp anh. Nếu hôm nay em nghỉ thì nhắn anh một câu nhé.";
+  return `${goi} ơi, hôm nay có buổi ${mon} mà em chưa nộp bài.\n` +
+    (baiTiep ? `Tối nay làm ${baiTiep.nhan} – ${baiTiep.ten}.${nha ? `\nBài về nhà: ${nha}` : ""}\n` : "Tối nay vẽ lại bài trên lớp, sửa chỗ anh chị đã chữa.\n") +
+    "Xong chụp ảnh nộp lên web. Hôm nay em nghỉ thì nhắn anh.";
 }
 
 export function nhacHoc({ hom, phut, homNay, veRoi: ve, conBai, ngayNop, baiTiep }) {

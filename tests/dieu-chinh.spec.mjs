@@ -19,19 +19,19 @@ async function mo(page, hash) {
 }
 test("học viên: gợi ý bài theo lỗi, nhắc mốc nghỉ một lần, đang tải thì không nhắc", async ({ page }) => {
   const loi = await mo(page, "/#tong-quan"), the = page.locator("#hn-the");
-  await page.evaluate(() => dcHv(1, { fb: "sai" })); await expect(the.locator(".dc-the")).toContainText("Sửa lỗi sai hình"); await expect(the.locator(".dc-meo")).toContainText("Mẹo hôm nay");
+  await page.evaluate(() => dcHv(1, { fb: "sai" })); await expect(the.locator(".dc-the")).toContainText("Tập thêm dựng hình"); await expect(the.locator(".dc-meo")).toContainText("Mẹo hôm nay");
   await the.screenshot({ path: test.info().outputPath("goi-y.png") });
   await page.evaluate(() => { document.getElementById("toast")?.remove(); dcHv(8, { chuaTai: true }); }); await expect(the.locator(".dc-the")).toHaveCount(0);
-  await page.waitForTimeout(4500); expect(await page.evaluate(() => document.getElementById("toast")?.textContent || "")).not.toContain("web chưa thấy em vẽ");
-  await page.evaluate(() => dcHv(8)); await expect(the.locator(".dc-the")).toContainText("Bắt nhịp lại");
-  await expect(page.locator("#toast")).toContainText("8 ngày rồi web chưa thấy em vẽ", { timeout: 6000 });
+  await page.waitForTimeout(4500); expect(await page.evaluate(() => document.getElementById("toast")?.textContent || "")).not.toContain("chưa thấy bài của em");
+  await page.evaluate(() => dcHv(8)); await expect(the.locator(".dc-the")).toContainText("Làm 1 bài ngắn trước");
+  await expect(page.locator("#toast")).toContainText("8 ngày rồi chưa thấy bài của em", { timeout: 6000 });
   await page.evaluate(() => { document.getElementById("toast").remove(); dcHv(8); }); await page.waitForTimeout(4500); await expect(page.locator("#toast")).toHaveCount(0);   // không bật lại, cũng không bật thêm lời nhắn khác
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true); expect(loi).toEqual([]);
 });
 test("giáo viên: tab Theo sát có bạn vắng 14 ngày, gợi ý bài, soạn và gửi tin", async ({ page }) => {
   const loi = await mo(page, "/#bai-tap"), kb = page.locator("#kiem-bai"); await page.evaluate(() => dcGv());
   await expect(kb.locator('[data-kb-tab="sat"] span')).toHaveText("1"); await kb.locator('[data-kb-tab="sat"]').click();
-  await expect(kb.locator(".kb-bai").first()).toContainText("Lê An"); await expect(kb.locator(".kb-bai").first()).toContainText("20 ngày"); await expect(kb.locator(".kb-bai").nth(1)).toContainText("Thử bài khó hơn"); await expect(kb).toContainText("1 bạn chưa có dữ liệu");
+  await expect(kb.locator(".kb-bai").first()).toContainText("Lê An"); await expect(kb.locator(".kb-bai").first()).toContainText("20 ngày"); await expect(kb.locator(".kb-bai").nth(1)).toContainText("Làm bài khó hơn"); await expect(kb).toContainText("1 bạn chưa có dữ liệu");
   await kb.locator('[data-kb-mo="sat|an@x"]').click(); await expect(kb.locator("textarea")).toHaveValue(/^An ơi/); await kb.screenshot({ path: test.info().outputPath("sat.png") });
   await kb.locator("[data-kb-guitin]").click(); await expect(kb.locator('[data-kb-mo="sat|an@x"]')).toHaveText("Đã nhắn ✓");
   expect(await page.evaluate(() => dcGhi.at(-1)[0])).toMatch(/^traodoi\/an@x\/tin\//); expect(loi).toEqual([]);

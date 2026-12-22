@@ -124,7 +124,7 @@ export function taoKiemBai(c) {   // c: { esc, lay, linkAnh, luuDuyet, guiTin, t
   const laVang = e => !!e.nghi && e.nghi.moc === 14;
   function dongSat(e) {
     const id = e.r.id, k = "sat|" + id, v = laVang(e), g = e.goiY, sdt = String(e.r.sdt || "").replace(/\D/g, "").replace(/^84/, "0");
-    const mau = () => v ? tinNghi(e.r.ten, e.nghi) : `${String(e.r.ten || "").trim().split(/\s+/).pop() || "em"} ơi, bài tới của em: ${g.ten}.\n${g.nd}`;
+    const mau = () => v ? tinNghi(e.r.ten, e.nghi) : `${String(e.r.ten || "").trim().split(/\s+/).pop() || "em"} ơi, bài tới của em là: ${g.ten}.\n${g.nd}`;
     return `<article class="kb-bai"><div class="kb-ai"><b>${esc(e.r.ten || id)}</b>${v ? `<span class="chip ${e.nghi.phep ? "line" : "bad"}">${e.nghi.n} ngày${e.nghi.phep ? ", có xin nghỉ" : ""}</span>` : ""}${g ? `<span class="chip warn">${TEN_GOI_Y[g.loai]}</span>` : ""}
         <span class="muted">${[v && `gần nhất ${ngayNgan(e.nghi.cuoi)}`, g && esc(`${g.vi} Web gợi ý: ${g.ten}`), esc(e.r.coso || "")].filter(Boolean).join(" · ")}</span></div>
       <div class="kb-nut"><button type="button" class="btn small ${v && !daGui.has(k) ? "primary" : ""}" data-kb-mo="${esc(k)}" aria-expanded="${mo.has(k)}">${daGui.has(k) ? "Đã nhắn ✓" : "Soạn tin"}</button></div>
