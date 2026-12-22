@@ -117,6 +117,11 @@ test("báo cáo sáng: đúng người cần chú ý, vắng, chờ chấm; giá
   assert.match(w.htmlBody, /An &lt;i&gt;<\/td><td [^>]*>Vắng không phép 2 buổi liền; Nợ 2 bài quá hạn/);
   assert.match(w.htmlBody, /Bài chờ chấm.*Bình<\/td><td [^>]*>Tượng</); assert.doesNotMatch(w.htmlBody, /Cô Giáo|<i>/);
   const h = may(); h.ctx.docBang = () => { throw new Error("403"); }; h.ctx.guiBaoCaoSang(); assert.match(h.thu[0].subject, /chưa đọc được dữ liệu/);
+  // Hết lượt đọc: báo dễ hiểu, hẹn gửi lại một lần lúc 15h10; qua giờ đó thì thôi
+  const het = gio => { const q = may(), hen = []; q.ctx.docBang = () => { throw new Error("Không đọc được hocvien: 429 {}"); }; q.ctx.Date = class extends Date { static now() { return Date.parse("2026-12-21T" + gio + ":00+07:00"); } };
+    Object.assign(q.ctx.ScriptApp, { getProjectTriggers: () => [], newTrigger: ten => ({ timeBased: () => ({ at: d => ({ create: () => hen.push([ten, +d]) }) }) }) }); q.ctx.guiBaoCaoSang(); return [q.thu[0].htmlBody, hen]; };
+  const [thu1, hen1] = het("05:10"), [, hen2] = het("15:11");
+  assert.match(thu1, /hết lượt đọc miễn phí.*tự gửi lại/); assert.deepEqual(hen1, [["guiLaiBaoCaoSang", Date.parse("2026-12-21T15:10:00+07:00")]]); assert.equal(hen2.length, 0);
 });
 
 test("nhắc điểm danh: đúng giờ mới đọc, ca đã điểm danh thì thôi, gửi đúng người, mỗi lần một thư", () => {

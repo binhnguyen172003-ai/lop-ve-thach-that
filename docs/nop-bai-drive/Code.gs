@@ -228,12 +228,20 @@ function guiBaoCaoSang() {
       + (r.choCham.length ? H("Bài chờ chấm (30 ngày gần đây)") + bangMail(["Học viên", "Bài"], r.choCham) : "")
       + (r.nop.length ? H("Nộp bài hôm qua") + bangMail(["Học viên", "Bài"], r.nop) : "")
       + P('<a href="' + WEB + '#tong-quan">Mở web lớp</a>') + P("Cần chú ý: vắng không phép từ 2 buổi liền, nợ từ 2 bài quá hạn, hoặc điểm gần đây dưới " + String(DIEM_DAT).replace(".", ",") + ".", "#777");
-  } catch (e) { console.error(e); tieuDe = "Tình hình lớp sáng " + dm + ": chưa đọc được dữ liệu"; html = P(anChu(e.message || e), "#b00"); }
+  } catch (e) { console.error(e); tieuDe = "Tình hình lớp sáng " + dm + ": chưa đọc được dữ liệu";
+    html = /: 429 /.test(e.message) ? P("Web đã dùng hết lượt đọc miễn phí của Google hôm nay nên chưa lấy được danh sách học viên." + (henGuiLai(nay) ? " Google mở lượt mới lúc 15h, báo cáo sẽ tự gửi lại ngay sau đó." : ""), "#b00") : P(anChu(e.message || e), "#b00"); }
   MailApp.sendEmail({ to: Session.getEffectiveUser().getEmail(), subject: tieuDe, htmlBody: html });
 }
+// Hết lượt đọc trong ngày: hẹn gửi lại đúng một lần, sau 15h (0h giờ Thái Bình Dương Google tính lượt mới).
+const boLich = ten => ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === ten).forEach(t => ScriptApp.deleteTrigger(t));
+function henGuiLai(nay) {
+  const luc = Date.parse(nay + "T15:10:00+07:00"); if (Date.now() >= luc) return false;
+  boLich("guiLaiBaoCaoSang"); ScriptApp.newTrigger("guiLaiBaoCaoSang").timeBased().at(new Date(luc)).create(); return true;
+}
+function guiLaiBaoCaoSang() { boLich("guiLaiBaoCaoSang"); guiBaoCaoSang(); }
 // Chạy một lần để bật báo cáo sáng (gửi luôn một thư để xem thử). Chạy lại không tạo trùng.
 function batBaoCaoSang() {
-  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === "guiBaoCaoSang").forEach(t => ScriptApp.deleteTrigger(t));
+  boLich("guiBaoCaoSang");
   ScriptApp.newTrigger("guiBaoCaoSang").timeBased().everyDays(1).atHour(GIO_BAO_CAO_SANG).inTimezone("Asia/Ho_Chi_Minh").create();
   guiBaoCaoSang();
 }
