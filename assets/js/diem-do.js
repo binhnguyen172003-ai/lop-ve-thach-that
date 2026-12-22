@@ -94,7 +94,7 @@ export function taoTinhDiem(box, o) {
   function ve() {
     const c = cachXet(d.cach); if (!c.nganh.some(n => n[0] === d.nganh)) d.nganh = c.nganh[0][0];
     const chuan = c.nganh.find(n => n[0] === d.nganh)[1], o_ = (k, ten, max) => `<label><span>${esc(ten)} <small class="muted">(thang ${max})</small></span><input data-dd="${k}" inputmode="decimal" maxlength="5" placeholder="VD: ${max === 5 ? "3,5" : "7,5"}" value="${esc(d[k] ?? "")}"></label>`;
-    box.innerHTML = `<div class="card dd"><h3>Em cần bao nhiêu điểm để đỗ?</h3>
+    box.innerHTML = `<div class="card dd-tinh"><h3>Em cần bao nhiêu điểm để đỗ?</h3>
       <p class="muted">Chọn trường, ngành và nhập điểm. Điểm vẽ nhập điểm thi thử gần nhất hoặc điểm em tự ước. Để trống điểm vẽ thì web tính em cần bao nhiêu.</p>
       <div class="fgrid"><label>Trường và khối<select data-dd="cach">${CACH_XET.map(x => `<option value="${x.id}"${x.id === c.id ? " selected" : ""}>${esc(x.ten)}</option>`).join("")}</select></label>
         <label>Ngành<select data-dd="nganh">${c.nganh.map(([t, s]) => `<option value="${esc(t)}"${t === d.nganh ? " selected" : ""}>${esc(t)} · ${vn(s)}</option>`).join("")}</select></label></div>
