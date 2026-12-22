@@ -1,4 +1,4 @@
-// Ảnh đề theo mẫu đề thi thử của lớp (khổ A5 ngang, chữ có chân, chữ đen nền trắng). Vẽ ngay trên máy, không gửi đi đâu.
+// Ảnh đề theo mẫu đề thi thử của lớp (khổ A5 ngang, chữ có chân), nền đen chữ sáng cho hợp giao diện web. Vẽ ngay trên máy, không gửi đi đâu.
 // Khung hình, chất liệu, thời gian là mức lớp dùng ở kỳ thi thử 20/12/2026; anh chị sửa được trên form trước khi giao.
 const YC_MAU = "Bố cục có chính – phụ, có điểm nhấn; hình và nền liên kết.\nMàu sắc hài hoà, có trọng tâm và sắc độ rõ ràng.\nMảng màu gọn, sạch.";
 export const MAU_DE = [
@@ -11,6 +11,7 @@ export const MAU_DE = [
   { ma: "hh", ten: "Hình hoạ (người, tượng, tĩnh vật)", mon: "BÀI TẬP HÌNH HOẠ", truong: "", khung: "Giấy A2", cl: "Chì đen", phut: 210, yc: "Bố cục cân đối trên giấy.\nDựng hình đúng tỷ lệ, đúng đặc điểm mẫu.\nSáng tối rõ khối, có trọng tâm." },
   { ma: "kh", ten: "Ký hoạ, tĩnh vật · Xây dựng", mon: "BÀI TẬP KÝ HOẠ", truong: "ĐỀ XÂY DỰNG", khung: "Giấy A3", cl: "Chì đen", phut: 150, yc: "Bố cục cân đối, có trọng tâm.\nĐúng tỷ lệ và phối cảnh.\nNét rõ, dứt khoát." },
 ];
+const MAU_NEN = "#111418", MAU_CHU = "#eceef1", MAU_PHU = "#a9b3c0", MAU_VIEN = "#3a414c";
 const PHONG = '"Times New Roman", Tinos, "Liberation Serif", serif';
 // Chia chữ thành dòng; mỗi mẩu là [chữ, đậm]
 function chiaDong(x, mau, co, rong) {
@@ -32,7 +33,7 @@ export function veDe(cv, d, anh) {
     let y = 78;
     const giua = (t, co, dam, nghieng, buoc) => { x.font = `${nghieng ? "italic " : ""}${dam ? 700 : 400} ${co}px ${PHONG}`; x.textAlign = "center"; if (that) x.fillText(t, W / 2, y, W - L * 2); y += buoc; };
     const doan = (mau, thut = 0, co = 38) => { chiaDong(x, mau, co, rong - thut).forEach(ds => { if (that) { x.textAlign = "left"; ds.forEach(([t, dam, dx]) => { x.font = `${dam ? 700 : 400} ${co}px ${PHONG}`; x.fillText(t, L + thut + dx, y); }); } y += co * 1.38; }); };
-    x.fillStyle = "#111";
+    x.fillStyle = MAU_CHU;
     if (that) {
       x.font = `700 27px ${PHONG}`; x.textAlign = "left"; x.fillText("VẼ KHÔNG VUI", L, y);
       x.textAlign = "right"; x.fillText(d.loai === "lop" ? "BÀI TRÊN LỚP" : "BÀI VỀ NHÀ", W - L, y);
@@ -52,15 +53,15 @@ export function veDe(cv, d, anh) {
     let day = y;
     if (coAnh) {
       const ox = L + rong + 40, ow = W - L - ox, k = Math.min(ow / anh.width, 760 / anh.height), aw = anh.width * k, ah = anh.height * k, oy = dau - 30;
-      if (that) { x.drawImage(anh, ox + (ow - aw) / 2, oy, aw, ah); x.strokeStyle = "#111"; x.lineWidth = 1.5; x.strokeRect(ox + (ow - aw) / 2, oy, aw, ah); }
+      if (that) { x.drawImage(anh, ox + (ow - aw) / 2, oy, aw, ah); x.strokeStyle = MAU_VIEN; x.lineWidth = 1.5; x.strokeRect(ox + (ow - aw) / 2, oy, aw, ah); }
       day = Math.max(day, oy + ah + 30);
     }
     return day;
   };
   cv.width = W; cv.height = 1131;
   const cao = Math.max(1131, Math.ceil(ve(false) + 90));   // đề dài thì tờ đề cao thêm, không cắt chữ
-  cv.height = cao; x.fillStyle = "#fff"; x.fillRect(0, 0, W, cao); ve(true);
-  x.textAlign = "center"; x.font = `italic 400 24px ${PHONG}`; x.fillText("Hết", W / 2, cao - 40);
+  cv.height = cao; x.fillStyle = MAU_NEN; x.fillRect(0, 0, W, cao); ve(true);
+  x.fillStyle = MAU_PHU; x.textAlign = "center"; x.font = `italic 400 24px ${PHONG}`; x.fillText("Hết", W / 2, cao - 40);
   return cv;
 }
 export function xuatDe(cv, gioiHan = 600000) {

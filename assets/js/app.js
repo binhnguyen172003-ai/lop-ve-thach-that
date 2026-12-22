@@ -383,9 +383,11 @@ function gapMuc(s, moSan) {
   nut.type = "button"; nut.className = "gap-nut"; nut.setAttribute("aria-label", "Mở hoặc thu gọn: " + ten); dau.append(nut); s.classList.add("gap-duoc");
   const dat = mo => { s.classList.toggle("dang-gap", !mo); nut.setAttribute("aria-expanded", mo); if (mo) dispatchEvent(new Event("resize")); };
   s.moGap = () => dat(true); dat(moSan);
-  dau.addEventListener("click", e => { if (laDT.matches && !e.target.closest("a,input,select,button:not(.gap-nut)")) dat(s.classList.contains("dang-gap")); });
+  dau.addEventListener("click", e => { if ((laDT.matches || s.classList.contains("gap-luon")) && !e.target.closest("a,input,select,button:not(.gap-nut)")) dat(s.classList.contains("dang-gap")); });
 }
-$$("#v-home > section[data-phan]").forEach(s => gapMuc(s, ["noi-bat", "bang-vang", "giao-vien", "lich-hoc"].includes(s.id)));
+$$("#v-home > section[data-phan]").forEach(s => gapMuc(s, ["noi-bat", "bang-vang", "giao-vien", "lich-hoc", "moi-vao"].includes(s.id)));
+["lich-thi", "khoi"].forEach(i => $("#" + i)?.classList.add("gap-luon"));   // hai mục dài: gập cả trên máy tính
+$$("[data-tr]").forEach(e => e.style.setProperty("--c", (TRUONG[e.dataset.tr] || {}).mau || "#6b7280"));
 gapMuc($("#xep-hang"), false); gapMuc($("#kho"), false);
 function hienPhan(el) { el.closest?.(".gap-duoc")?.moGap(); const s = el.closest?.("#v-home > section[data-phan]"); if (s && s.classList.contains("phan-an")) datPhan(s.dataset.phan); }
 $("#tc-phan").innerHTML = PHAN.map(([k, t]) => `<button type="button" class="tab" data-p="${k}" aria-pressed="${k === "noi"}">${t}</button>`).join("");
@@ -419,7 +421,7 @@ function route() {
   $("#acc-nav").dataset.page = page;
   $$("#tab-duoi a").forEach(x => { if (x.getAttribute("href") === "#" + page) x.setAttribute("aria-current", "page"); else x.removeAttribute("aria-current"); });
   viTriTab();
-  $$("#acc-nav [data-acc]").forEach(a => { if (a.dataset.acc === page || a.dataset.gom === page) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  $$("#acc-nav [data-acc]").forEach(a => { if (a.dataset.acc === page || (a.dataset.gom || "").split(" ").includes(page)) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   // Thanh tài khoản cuộn ngang: luôn kéo mục đang mở vào giữa, không để bị cắt nửa chữ
   { const on = $("#acc-nav [aria-current='page']"), w = $("#acc-nav .wrap"); if (on && w) requestAnimationFrame(() => w.scrollTo({ left: on.offsetLeft - (w.clientWidth - on.offsetWidth) / 2, behavior: "smooth" })); }
   if (page === "home") $("#nav-acct").removeAttribute("aria-current"); else $("#nav-acct").setAttribute("aria-current", "page");
@@ -1514,11 +1516,14 @@ function renderGiaoVien() {
   $("#giao-vien").hidden = false;
   $("#gv-manage")?.remove();
   if (isAdmin) { box.insertAdjacentHTML("beforebegin", '<div id="gv-manage" class="ctas"><button type="button" class="btn primary" id="gv-add">+ Thêm giáo viên</button></div>'); $("#gv-add").onclick = () => suaTheGiaoVien(); }
-  if (!GIAO_VIEN.length) { box.innerHTML = '<p class="muted">Chưa có giáo viên trong đội ngũ.</p>'; return; }
-  const IMG = "assets/img/giao-vien/", n = GIAO_VIEN.length;
-  box.innerHTML = `<div class="gv-stage" id="gv-stage">${GIAO_VIEN.map((g, i) => {
+  const dangDay = GIAO_VIEN.map((g, i) => [g, i]).filter(([g]) => !g.nghi), daNghi = GIAO_VIEN.map((g, i) => [g, i]).filter(([g]) => g.nghi);
+  if (isAdmin && daNghi.length) $("#gv-manage").insertAdjacentHTML("beforeend", `<div class="gv-nghi"><span class="muted">Đã nghỉ:</span>${daNghi.map(([g, i]) => `<button type="button" class="btn small" data-gv-lai="${i}">${esc(g.ten)} · Cho dạy lại</button>`).join("")}</div>`);
+  $$("#gv-manage [data-gv-lai]").forEach(b => b.onclick = () => luuDoiNgu(GIAO_VIEN.map((g, i) => i === Number(b.dataset.gvLai) ? { ...g, nghi: false } : g)).then(() => toast("Đã đưa lại lên đội ngũ.")).catch(() => toast("Chưa lưu được, thử lại.", "err")));
+  if (!dangDay.length) { box.innerHTML = '<p class="muted">Chưa có giáo viên trong đội ngũ.</p>'; return; }
+  const IMG = "assets/img/giao-vien/", n = dangDay.length;
+  box.innerHTML = `<div class="gv-stage" id="gv-stage">${dangDay.map(([g, i], vt) => {
     const t = g.truong ? TRUONG[g.truong] : null;
-    return `<article class="gv${g.chinh ? " chinh" : ""}" data-i="${i}" aria-roledescription="thẻ" aria-label="${i + 1} / ${n}: ${esc(g.ten)}">
+    return `<article class="gv${g.chinh ? " chinh" : ""}" data-i="${i}" aria-roledescription="thẻ" aria-label="${vt + 1} / ${n}: ${esc(g.ten)}">
       <button type="button" class="gv-in" data-i="${i}" tabindex="-1">
         ${g.anh ? `<img class="gv-bai${g.bai ? " gv-art-full" : ""}" src="${esc(g.bai || IMG + g.anh + "-bai.jpg")}" alt="Bài vẽ của ${esc(g.ten)}" loading="lazy" decoding="async" width="348" height="234" draggable="false">`
           : g.chinh ? `<span class="gv-bai gv-bai-trong"><b>6</b><small>năm đứng lớp<br>luyện thi năng khiếu</small></span>`
@@ -1529,17 +1534,17 @@ function renderGiaoVien() {
           <b class="gv-ten">${esc(g.ten)}</b>
           <span class="gv-ng">${t ? `<i class="gv-tr" style="--c:${esc(t.mau)}" title="${esc(t.ten)}">${esc(g.truong)}</i>` : ""}${esc(g.nganh)}</span>
         </span>
-      </button>${isAdmin ? `<div class="gv-edit-tools"><button type="button" class="btn small" data-gv-edit="${i}">Sửa</button><button type="button" class="btn small" data-gv-remove="${i}" aria-label="Gỡ ${esc(g.ten)} khỏi đội ngũ">×</button></div>` : ""}</article>`;
+      </button>${isAdmin ? `<div class="gv-edit-tools"><button type="button" class="btn small" data-gv-edit="${i}">Sửa</button><button type="button" class="btn small" data-gv-remove="${i}" aria-label="Cho ${esc(g.ten)} nghỉ">Cho nghỉ</button></div>` : ""}</article>`;
   }).join("")}</div>
   <div class="gv-ctl">
     <button type="button" class="gv-nav" id="gv-prev" aria-label="Anh chị trước">‹</button>
-    <div class="gv-dots" id="gv-dots">${GIAO_VIEN.map((g, i) => `<button type="button" data-i="${i}" aria-label="${esc(g.ten)}"></button>`).join("")}</div>
+    <div class="gv-dots" id="gv-dots">${dangDay.map(([g, i]) => `<button type="button" data-i="${i}" aria-label="${esc(g.ten)}"></button>`).join("")}</div>
     <button type="button" class="gv-nav" id="gv-next" aria-label="Anh chị sau">›</button>
   </div>`;
 
   $$("#gv-grid [data-gv-edit]").forEach(b => b.onclick = e => { e.stopPropagation(); suaTheGiaoVien(Number(b.dataset.gvEdit)); });
-  $$("#gv-grid [data-gv-remove]").forEach(b => confirmButton(b, () => luuDoiNgu(GIAO_VIEN.filter((g, i) => i !== Number(b.dataset.gvRemove))), "Gỡ?"));
-  const ds = GIAO_VIEN.filter(g => g.anh);
+  $$("#gv-grid [data-gv-remove]").forEach(b => confirmButton(b, () => luuDoiNgu(GIAO_VIEN.map((g, i) => i === Number(b.dataset.gvRemove) ? { ...g, nghi: true } : g)), "Chắc chắn?"));
+  const ds = GIAO_VIEN.filter(g => g.anh && !g.nghi);
   const vx = vongXoay(box, $("#gv-stage"), $$("#gv-stage .gv"), $$("#gv-dots button"), $("#gv-prev"), $("#gv-next"), (c) => {
     const g = GIAO_VIEN[Number(c.dataset.i)]; if (!g.anh) return;   // bấm thẻ giữa: xem cả tấm thẻ + bài vẽ
     galList = ds.map(x => ({ anh: IMG + x.anh + "-the.jpg", hocVien: x.ten, loai: x.vaiTro + " " + x.khoi, moTa: x.nganh }));
@@ -1687,6 +1692,9 @@ renderGiaoVien();
 /* ================= Đăng ký học thử ================= */
 // Gửi thẳng cho anh chị qua email (không bắt phụ huynh tự sao chép), kèm nút Gọi / Zalo dự phòng.
 if ($("#lo-dk")) $("#lo-dk").addEventListener("click", () => { $("#dk-hinh").value = "Học online"; });
+// Mục "Mới vào lớp": chuyển tab
+{ const t = [...document.querySelectorAll(".mv-tabs .tab")];
+  t.forEach(b => b.addEventListener("click", () => t.forEach(x => { const on = x === b; x.setAttribute("aria-selected", on); document.getElementById(x.getAttribute("aria-controls")).hidden = !on; }))); }
 const SDT_LOP = String(LIEN_HE.sdt || "").replace(/\D/g, "");
 $("#dk-call").href = "tel:" + SDT_LOP;
 $("#dk-zalo").href = ZALO_LINK;
@@ -1754,7 +1762,7 @@ $("#dk-zalo").href = ZALO_LINK;
       them("Mục", tieuDe.textContent.replace(/\s+/g, " ").trim(), (sec.querySelector(".sec-head p.muted, .cine-lede") || {}).textContent || "", "#" + sec.id, sec.textContent.slice(0, 900));
     });
     $$(".course").forEach(c => them("Khoá học", (c.querySelector("h3") || {}).textContent || "", [(c.querySelector(".eyebrow") || {}).textContent, (c.querySelector(".len") || {}).textContent].filter(Boolean).join(" · "), "#khoa-hoc", c.textContent));
-    GIAO_VIEN.forEach(g => them("Giáo viên", g.ten, `${g.vaiTro} · ${g.khoi}${g.truong ? " · " + g.truong : ""}`, "#giao-vien", g.nganh));
+    GIAO_VIEN.filter(g => !g.nghi).forEach(g => them("Giáo viên", g.ten, `${g.vaiTro} · ${g.khoi}${g.truong ? " · " + g.truong : ""}`, "#giao-vien", g.nganh));
     const hv = new Map();
     BANG_VANG.forEach(r => { const k = r.ten + "|" + r.nam; const d = Object.entries(r.diem || {}).map(([m, v]) => `${m} ${fmtDiem(v)}`).join(", ");
       hv.set(k, (hv.get(k) || []).concat(`${r.truong}${d ? ": " + d : ""}`)); });
