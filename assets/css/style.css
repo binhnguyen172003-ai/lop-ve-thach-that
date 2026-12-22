@@ -4894,16 +4894,26 @@ i.tr{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-rad
 .dd-so{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 10px}
 .dd-so b{font-size:2rem;line-height:1}
 .dd-cong{margin:12px 0 0;font-size:.9rem}
-/* Kênh của lớp: tab + khung nhúng của nền tảng */
-.mxh-tab{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:12px}
-.mxh-tab .tab{flex:0 0 auto}
-.mxh-tab .tab[aria-selected="true"]{background:var(--ink);color:var(--paper)}
-.mxh-khung{display:grid;gap:12px;justify-items:center;min-height:200px;padding:12px;border:1px solid var(--rule);border-radius:14px;background:var(--sheet)}
-.mxh-khung blockquote,.mxh-pin{width:100%}
-.mxh-nhung{width:100%;max-width:540px;height:540px;border:0;border-radius:10px;background:#fff}
-.mxh-nhom{max-width:520px;text-align:center;display:grid;gap:8px;justify-items:center;padding:20px 8px}
-.mxh-cho{align-self:center}
-.mxh-chu-fb{text-align:center;max-width:480px;margin:0}
+/* Kênh của lớp: thẻ nhỏ vuốt ngang, chạm mở khung xem bài thật */
+.mxh-truot{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(220px,1fr);gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;padding-bottom:2px}
+.mxh-truot::-webkit-scrollbar{display:none}
+.mxh-truot .mxh-the{scroll-snap-align:start;display:grid;grid-template-columns:auto 1fr;grid-template-rows:1fr auto;gap:6px 12px;padding:12px 14px;min-height:0}
+.mxh-truot .mxh-the::before{display:block}
+.mxh-truot .mxh-ico{width:38px;height:38px;border-radius:12px;grid-row:1/3;align-self:start}
+.mxh-truot .mxh-ico svg{width:21px;height:21px}
+.mxh-truot .mxh-chu{gap:1px}.mxh-truot .mxh-chu b{font-size:.95rem}.mxh-truot .mxh-chu small{font-size:.78rem}
+.mxh-truot .mxh-chu small,.mxh-truot .mxh-chu b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mxh-truot .mxh-chu span{font-size:.82rem;color:var(--graphite);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mxh-truot .go{font-size:.82rem}
+@media (max-width:640px){.mxh-truot{grid-auto-columns:68%}}
+.mxh-hop{width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 48px);padding:0;border:1px solid var(--rule);border-radius:16px;background:var(--sheet);color:var(--ink)}
+.mxh-hop::backdrop{background:rgba(0,0,0,.6)}
+.mxh-hop-dau{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px 10px 16px;border-bottom:1px solid var(--rule);position:sticky;top:0;background:var(--sheet);z-index:1}
+.mxh-dong{width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:var(--ink);font-size:1.1rem;cursor:pointer}
+.mxh-khung{display:grid;gap:12px;justify-items:center;padding:12px}
+.mxh-khung blockquote{width:100%}
+.mxh-nhung{width:100%;height:540px;border:0;border-radius:10px;background:#fff}
+@media (max-width:640px){.mxh-hop{margin:auto auto 0;width:100vw;max-width:100vw;border-radius:16px 16px 0 0}}
 /* Bài mới trên Pinterest trong mục Bài vẽ nổi bật */
 .nb-pin{margin-top:22px}
 .nb-pin-dau{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin-bottom:12px}

@@ -632,28 +632,34 @@ batPin();
 /* ---------- Fanpage: điền link trang trong noi-dung.js là bài mới trên Facebook tự hiện ở mục Bản tin ---------- */
 { const o = $("#fb-trang"), u = LIEN_HE.fanpage || "";
   if (o && /^https:\/\/www\.facebook\.com\//.test(u)) { o.hidden = false; o.innerHTML = `<summary>Bài mới trên trang Facebook của lớp</summary><iframe title="Trang Facebook của lớp" loading="lazy" src="${esc("https://www.facebook.com/plugins/page.php?" + new URLSearchParams({ href: u, tabs: "timeline", width: "340", height: "600", small_header: "true" }))}"></iframe>`; } }
-/* ---------- Kênh của lớp: mỗi tab nhúng thẳng giao diện nền tảng (TikTok, Instagram, Pinterest). Chỉ tải khi người xem cuộn tới. ---------- */
+/* ---------- Kênh của lớp: thẻ nhỏ vuốt ngang; chạm TikTok/Instagram mở khung xem bài thật của nền tảng, Facebook mở thẳng link ---------- */
 function batMxh(MXH_TAT = MXH) {
-  const box = $("#mxh"), tab = $("#mxh-tab"), khung = $("#mxh-khung"); if (!box) return;
+  const box = $("#mxh"), truot = $("#mxh-truot"), hop = $("#mxh-hop"), khung = $("#mxh-khung"); if (!box) return;
   const MXH = MXH_TAT.filter(m => m.loai !== "pinterest");   // Pinterest đã hiện ở mục Bài vẽ của lớp
   if (!MXH.length) { box.hidden = true; return; }
-  const ten = u => (u.match(/(?:tiktok|instagram|pinterest)\.com\/@?([^/?#]+)/) || [])[1] || "";
+  const ICON = {
+    tiktok: '<path d="M14 4v10.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M14 4c.4 2.4 2 4 4.5 4.3"/>',
+    facebook: '<path d="M14 8h2.5V4.5H14a3.5 3.5 0 0 0-3.5 3.5v2.5H8V14h2.5v6.5H14V14h2.5l.5-3.5h-3V8.5c0-.3.2-.5.5-.5z"/>',
+    instagram: '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".8"/>',
+    youtube: '<rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="M10 9.5v5l4.5-2.5z"/>' };
+  const ten = u => (u.match(/(?:tiktok|instagram)\.com\/@?([^/?#]+)/) || [])[1] || "";
+  const nhung = m => ["tiktok", "instagram"].includes(m.loai) && ten(m.link);
+  truot.innerHTML = MXH.map((m, i) => `<a class="mxh-the mxh-${esc(m.loai)}" href="${esc(m.link)}" target="_blank" rel="noopener" data-i="${i}">
+    <span class="mxh-ico"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[m.loai] || ICON.instagram}</svg></span>
+    <span class="mxh-chu"><b>${esc(m.ten)}</b><small>${esc(m.tk || "")}</small><span>${esc(m.moTa || "")}</span></span>
+    <span class="go">${nhung(m) ? "Xem bài mới" : esc(m.nut || "Mở")} ›</span></a>`).join("");
   const nap = (src, cu) => { document.querySelector(`script[data-mxh="${cu}"]`)?.remove(); const sc = document.createElement("script"); sc.src = src; sc.async = true; sc.dataset.mxh = cu; document.body.append(sc); };
-  const mo = m => `<a class="btn mxh-mo" href="${esc(m.link)}" target="_blank" rel="noopener">${esc(m.nut || "Xem")} trên ${esc(m.ten.replace("Nhóm ", ""))} ↗</a>`;
-  const ve = i => {
-    const m = MXH[i], u = ten(m.link);
-    $$("#mxh-tab .tab").forEach((b, k) => b.setAttribute("aria-selected", k === i));
-    if (m.loai === "tiktok" && u) { khung.innerHTML = `<blockquote class="tiktok-embed" cite="https://www.tiktok.com/@${esc(u)}" data-unique-id="${esc(u)}" data-embed-type="creator" style="max-width:780px;min-width:288px;margin:0 auto"><section><a target="_blank" rel="noopener" href="${esc(m.link)}">@${esc(u)}</a> đang tải video mới…</section></blockquote>` + mo(m); nap("https://www.tiktok.com/embed.js", "tt"); }
-    else if (m.loai === "instagram" && u) khung.innerHTML = `<iframe class="mxh-nhung" src="https://www.instagram.com/${esc(u)}/embed" title="Bài mới trên Instagram của lớp" loading="lazy" scrolling="no"></iframe>` + mo(m);
-    else if (m.loai === "pinterest") { khung.innerHTML = `<div class="mxh-pin"><a data-pin-do="embedUser" data-pin-board-width="${Math.min(khung.clientWidth || 360, 900)}" data-pin-scale-height="520" data-pin-scale-width="${khung.clientWidth < 500 ? 80 : 120}" href="${esc(m.link)}">Bộ sưu tập Pinterest của lớp</a></div>` + mo(m); window.PinUtils ? PinUtils.build() : nap("https://assets.pinterest.com/js/pinit.js", "pin"); }
-    else if (m.loai === "facebook" && !/\/groups\//.test(m.link)) { const w = Math.max(280, Math.min(500, khung.clientWidth - 24)); khung.innerHTML = `<iframe class="mxh-nhung mxh-fb" style="max-width:${w}px;height:130px" src="${esc("https://www.facebook.com/plugins/page.php?" + new URLSearchParams({ href: m.link, tabs: "", width: w, height: "130", small_header: "false", adapt_container_width: "true" }))}" title="Trang Facebook của lớp" loading="lazy" scrolling="no" allow="encrypted-media"></iframe><p class="muted mxh-chu-fb">${esc(m.moTa || "")}. Facebook không cho hiện bài của trang ra web khác, bấm nút để xem bài mới.</p>` + mo(m); }
-    else khung.innerHTML = `<div class="mxh-nhom"><b>${esc(m.ten)}</b><p class="muted">${esc(m.moTa || "")}. Nhóm riêng của lớp nên Facebook không cho hiện bài ra ngoài, bấm vào để xem trong nhóm.</p>${mo(m)}</div>`;
-  };
-  tab.innerHTML = MXH.map((m, i) => `<button type="button" class="tab" role="tab" aria-selected="false" data-i="${i}">${esc(m.ten)}</button>`).join("");
-  $$("#mxh-tab .tab").forEach(b => b.onclick = () => ve(+b.dataset.i));
-  khung.innerHTML = `<p class="muted mxh-cho">Kéo xuống để xem bài mới trên kênh của lớp.</p>`;
-  const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); ve(0); } }, { rootMargin: "300px" });
-  io.observe(box);
+  const mo = m => `<a class="btn mxh-mo" href="${esc(m.link)}" target="_blank" rel="noopener">Mở ${esc(m.ten)} ↗</a>`;
+  $$("#mxh-truot .mxh-the").forEach(a => a.addEventListener("click", e => {
+    const m = MXH[+a.dataset.i], u = ten(m.link); if (!nhung(m) || !hop.showModal) return;   // Facebook: mở link như thường
+    e.preventDefault(); $("#mxh-hop-ten").textContent = `${m.ten} · ${m.tk || ""}`;
+    if (m.loai === "tiktok") { khung.innerHTML = `<blockquote class="tiktok-embed" cite="https://www.tiktok.com/@${esc(u)}" data-unique-id="${esc(u)}" data-embed-type="creator" style="max-width:780px;min-width:288px;margin:0 auto"><section><a target="_blank" rel="noopener" href="${esc(m.link)}">@${esc(u)}</a> đang tải video mới…</section></blockquote>` + mo(m); nap("https://www.tiktok.com/embed.js", "tt"); }
+    else khung.innerHTML = `<iframe class="mxh-nhung" src="https://www.instagram.com/${esc(u)}/embed" title="Bài mới trên Instagram của lớp" scrolling="no"></iframe>` + mo(m);
+    hop.showModal();
+  }));
+  $("#mxh-dong").onclick = () => hop.close();
+  hop.addEventListener("click", e => { if (e.target === hop) hop.close(); });
+  hop.addEventListener("close", () => { khung.innerHTML = ""; });   // dừng video khi đóng
 }
 batMxh();
 
