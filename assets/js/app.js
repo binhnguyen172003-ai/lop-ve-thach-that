@@ -5459,7 +5459,10 @@ async function onUser(u) {
     listen(doc(db, "diemdanh", mail), d => { troLyDaTai.diemDanh = true; myDiemdanh = d.exists() ? d.data() : {}; fastData.write(mail, "student", "attendance", myDiemdanh); renderMyProg(); }, () => renderMyProg());
     renderMyProg();
   }
-  listen(query(collection(db, "giaotrinh"), orderBy("thutu")), snap => {
+  // Giáo trình ít đổi: học viên tải lại tối đa 6 giờ một lần (đã lưu trên máy), anh chị thì nghe trực tiếp. Tiết kiệm lượt đọc.
+  const gtKhoa = "lvkv-gt-luc-" + mail, gtMoi = !isTeacher && lessons.length && Date.now() - (Number(store.get(gtKhoa, 0)) || 0) < 6 * 36e5;
+  const gtNghe = isTeacher ? listen : (q, fn) => gtMoi ? null : getDocsFromServer(q).then(snap => { store.set(gtKhoa, Date.now()); fn(snap); }, e => serverIssue(e));
+  gtNghe(query(collection(db, "giaotrinh"), orderBy("thutu")), snap => {
     if (user !== u) return;
     const all = snap.docs.filter(d => !d.id.startsWith("_")).map(d => ({ id: d.id, ...d.data() }));
     lessons = all.filter(row => !["nang-cao", "ebook"].includes(row.phan));
