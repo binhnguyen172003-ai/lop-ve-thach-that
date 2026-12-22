@@ -87,3 +87,15 @@ self.addEventListener("fetch", e => {
   if (url.hostname === "fonts.googleapis.com") { e.respondWith(nhoRoiCapNhat(e, THU_VIEN, req)); return; }
   // Còn lại (đăng nhập Google, dữ liệu Firestore, gửi email) đi thẳng, không đụng tới.
 });
+
+// Thông báo đẩy (lời nhắn sáng/tối của anh chị). Mã gửi dùng dạng chỉ-dữ-liệu: data.title, data.body, data.link.
+self.addEventListener("push", e => {
+  let d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { data: { body: e.data && e.data.text() } }; }
+  const n = Object.assign({}, d.notification || {}, d.data || {});
+  e.waitUntil(self.registration.showNotification(n.title || "Học Vẽ Không Vui", { body: n.body || "", icon: "assets/img/icon-192.png", badge: "assets/img/icon-192.png", tag: n.tag || "anh-nhan", data: { link: n.link || "./" } }));
+});
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  const link = new URL((e.notification.data && e.notification.data.link) || "./", self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(ds => { const c = ds.find(x => x.url.startsWith(self.registration.scope)); return c ? c.navigate(link).then(w => (w || c).focus()).catch(() => c.focus()) : self.clients.openWindow(link); }));
+});

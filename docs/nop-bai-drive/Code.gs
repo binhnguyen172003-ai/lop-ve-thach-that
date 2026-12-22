@@ -182,5 +182,67 @@ function batBaoCaoNgay() {
   ScriptApp.newTrigger("guiBaoCaoNgay").timeBased().everyDays(1).atHour(GIO_BAO_CAO).inTimezone("Asia/Ho_Chi_Minh").create();
 }
 
+/* ---------- Lời nhắn sáng sớm (6h) và buổi tối (20h) cho từng học viên ----------
+   Máy đã bật thông báo trên web (tiendo/<gmail>.dayTb.token) → gửi thông báo đẩy.
+   Chưa bật → chỉ buổi sáng, chỉ bạn đang có chuyện (vắng, nợ bài, điểm thấp) mới nhận email; Gmail giới hạn ~100 thư/ngày. */
+const DIEM_DAT = 7.5, GIO_SANG = 6, GIO_TOI = 20, WEB = "https://binhnguyen172003-ai.github.io/lop-ve-thach-that/";
+const THU_VN = ["Chủ nhật", "thứ 2", "thứ 3", "thứ 4", "thứ 5", "thứ 6", "thứ 7"];
+// Cùng nội dung với assets/js/loi-nhan.js trên web
+function loiNhanAnh(o) {
+  const noBai = o.noBai || [], thap = o.diemTB !== null && o.diemTB !== undefined && o.diemTB < DIEM_DAT;
+  if (!o.buoi && !o.vang && !noBai.length && !thap) return null;
+  const goi = String(o.ten || "").trim().split(/\s+/).pop() || "em";
+  const cau = [o.buoi === "sang" ? "Chào buổi sáng " + goi + "!" : o.buoi === "toi" ? "Tối rồi, " + goi + " ơi!" : "Hello " + goi + "!"];
+  if (o.vang) { const lech = Math.round((Date.parse(o.hom) - Date.parse(o.vang)) / 864e5);
+    cau.push("Buổi " + (lech === 0 ? "hôm nay" : lech === 1 ? "hôm qua" : THU_VN[new Date(o.vang + "T12:00:00+07:00").getUTCDay()] + " vừa rồi") + " anh không thấy em đi học, có việc gì thì nhắn anh một câu nhé."); }
+  if (noBai.length === 1) cau.push('Em còn nợ anh bài "' + noBai[0] + '", làm xong gửi sớm cho anh nhé.');
+  else if (noBai.length > 1) cau.push("Em đang nợ anh " + noBai.length + " bài (" + noBai.slice(0, 3).map(t => '"' + t + '"').join(", ") + (noBai.length > 3 ? "…" : "") + "), cố gửi sớm cho anh nhé.");
+  else if (o.buoi === "sang") cau.push("Hôm nay nhớ nộp bài đúng hạn và đi học đều nha.");
+  else if (o.buoi === "toi") cau.push("Tối nay dành chút thời gian làm bài, xong thì nộp luôn cho anh nha.");
+  if (thap) cau.push("Điểm mấy bài gần đây của em đang khoảng " + String(Math.round(o.diemTB * 10) / 10).replace(".", ",") + ", chưa tới mức " + String(DIEM_DAT).replace(".", ",") + " anh mong, cố gắng đi học đều để anh kèm thêm nhé.");
+  if (o.conNgay > 0) cau.push(o.conNgay <= 120 ? "Còn " + o.conNgay + " ngày nữa là thi rồi đấy, giữ nhịp đều nha." : "Còn " + o.conNgay + " ngày nữa là tới kỳ thi " + o.namThi + ", đi học đều từ giờ thì về sau nhàn lắm.");
+  if (noBai.length) cau.push("Nhớ gửi bài tập sớm giúp anh nhé.");
+  cau.push("Có gì thắc mắc, yếu phần nào hay chưa hiểu phần nào thì nhắn riêng anh qua Messenger để anh hỗ trợ kịp thời.");
+  return cau.join(" ");
+}
+function nhacSang() { guiNhacHocVien("sang"); }
+function nhacToi() { guiNhacHocVien("toi"); }
+function guiNhacHocVien(buoi) {
+  const nay = homNayVN(), homNay = Date.parse(nay + "T00:00:00+07:00"), truoc30 = new Date(homNay - 30 * 864e5 + 7 * 36e5).toISOString().slice(0, 10);
+  const bang = t => { const o = {}; docBang(t).forEach(([m, f]) => { o[m] = f; }); return o; };
+  const hvs = docBang("hocvien"), bais = docBang("baitap").filter(([id]) => !/^_de-/.test(id)), td = bang("tiendo"), dd = bang("diemdanh"), nx = bang("nhanxet");
+  const namCua = h => Number(h.namSinh || String(h.ngaySinh || "").slice(0, 4)) || 0;
+  const giao = (b, m, h) => (!(b.choHv || []).length || b.choHv.indexOf(m) >= 0) && (!(b.khoaHV || []).length || b.khoaHV.map(Number).indexOf(namCua(h)) >= 0) && (!b.coSo || String(h.coso || "").indexOf(b.coSo) >= 0);
+  let conThu = Math.max(0, MailApp.getRemainingDailyQuota() - 5), day = 0, thu = 0, hong = 0;
+  hvs.filter(([, h]) => !h.vaiTro || h.vaiTro === "hocvien").forEach(([m, h]) => {
+    const t = td[m] || {}, nop = t.baitap || {}, d = dd[m] || {};
+    const vang = Object.keys(d).filter(k => /^\d{4}-\d\d-\d\d/.test(k) && d[k] === "vang" && k.slice(0, 10) <= nay && (homNay - Date.parse(k.slice(0, 10) + "T00:00:00+07:00")) / 864e5 <= 3).sort().pop();
+    const noBai = bais.filter(([id, b]) => giao(b, m, h) && !nop[id] && b.han && b.han < nay && b.han >= truoc30).map(([, b]) => b.ten || "Bài tập");
+    const diem = Object.keys(nx[m] || {}).map(k => nx[m][k]).filter(x => x && typeof x === "object").map(x => [parseFloat(String(x.diem === undefined ? "" : x.diem).replace(",", ".")), x.luc || 0]).filter(([n]) => n >= 0 && n <= 10).sort((a, b) => b[1] - a[1]).slice(0, 6);
+    const diemTB = diem.length >= 2 ? diem.reduce((a, [n]) => a + n, 0) / diem.length : null;
+    const nam = namCua(h) ? namCua(h) + 18 : 2027, conNgay = Math.round((Date.parse(nam + "-" + NGAY_THI + "T00:00:00+07:00") - homNay) / 864e5);
+    const loi = loiNhanAnh({ ten: h.ten, vang: vang && vang.slice(0, 10), hom: nay, noBai, conNgay, namThi: nam, buoi, diemTB });
+    if (!loi) return;
+    const tok = t.dayTb && t.dayTb.token;
+    if (tok) {
+      const r = UrlFetchApp.fetch("https://fcm.googleapis.com/v1/projects/" + DU_AN + "/messages:send", { method: "post", contentType: "application/json", headers: { Authorization: "Bearer " + ScriptApp.getOAuthToken() }, muteHttpExceptions: true,
+        payload: JSON.stringify({ message: { token: tok, data: { title: buoi === "sang" ? "Anh nhắn em buổi sáng" : "Anh nhắn em buổi tối", body: loi, link: WEB + (noBai.length ? "#bai-tap" : "#tong-quan"), tag: "anh-nhan-" + buoi }, webpush: { headers: { Urgency: "high", TTL: "43200" } } } }) });
+      if (r.getResponseCode() === 200) { day++; return; }
+      hong++; console.error("Đẩy hỏng " + m + ": " + r.getResponseCode() + " " + r.getContentText().slice(0, 200));
+    }
+    const coChuyen = vang || noBai.length || (diemTB !== null && diemTB < DIEM_DAT);
+    if (buoi === "sang" && coChuyen && conThu > 0 && /@/.test(m)) {
+      MailApp.sendEmail({ to: m, subject: "Anh nhắn " + (String(h.ten || "").trim().split(/\s+/).pop() || "em") + " nè", body: loi + "\n\nVào web lớp: " + WEB, name: "Lớp vẽ Thạch Thất" }); conThu--; thu++;
+    }
+  });
+  console.log(buoi + ": đẩy " + day + ", email " + thu + ", máy hỏng " + hong);
+}
+// Chạy một lần để bật lời nhắn 6h sáng và 20h tối. Chạy lại không tạo trùng.
+function batNhacHocVien() {
+  ScriptApp.getProjectTriggers().filter(t => ["nhacSang", "nhacToi"].indexOf(t.getHandlerFunction()) >= 0).forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger("nhacSang").timeBased().everyDays(1).atHour(GIO_SANG).inTimezone("Asia/Ho_Chi_Minh").create();
+  ScriptApp.newTrigger("nhacToi").timeBased().everyDays(1).atHour(GIO_TOI).inTimezone("Asia/Ho_Chi_Minh").create();
+}
+
 // Chạy một lần sau khi dán mã: tạo thư mục gốc và in đường dẫn.
 function caiDat() { const u = "https://drive.google.com/drive/folders/" + thuMucGoc(); console.log(u); return u; }

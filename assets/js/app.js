@@ -8,6 +8,7 @@ import { taoTinhDiem } from "./diem-do.js?v=20261222sis";
 import { taoKiemBai, theTienDoEm, gomBai, loaiBai, LOAI_BAI as TEN_LOAI_BT, baiMoiNop, ngayVNCua } from "./kiem-bai.js?v=20261222kip";
 import { buoiCuaLop, buoiHomNay, maBuoi, veRoi, nhacHoc, nhacKipBai, bayNgay, suKienLich, linkGoogleLich, tepLich, tuDonHocThu } from "./nhac-hoc.js?v=20261222kip";
 import { loiNhanAnh, buoiCua } from "./loi-nhan.js?v=20261222c";
+import { batDay, trangThaiDay } from "./day-tb.js?v=20261222";
 import { maPin, laPinNgan, fbTrongNhom, nhungFacebook, layPin } from "./lien-ket.js?v=20261221";
 import { ngayVietNam, ngaySinhHopLe, hienNgaySinh, denSinhNhat } from "./sinh-nhat.js?v=20261011birthday";
 // =====================================================================
@@ -189,7 +190,7 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || ["localho
       banner.append(message, button); document.body.prepend(banner);
     }
   });
-  const register = () => navigator.serviceWorker.register("sw.js?v=20261206dates", { updateViaCache: "none" })
+  const register = () => navigator.serviceWorker.register("sw.js?v=20261222day", { updateViaCache: "none" })
     .then(reg => { swRegistration = reg; checkUpdate(); }).catch(() => {});
   sauKhungDau(register); // Kiểm tra bản mới sau khung hình đầu, không chờ ảnh/video.
   addEventListener("online", checkUpdate);
@@ -3429,6 +3430,13 @@ function datBadgeThi(e, ten) {
   const el = $("#hero-badge"); if (el) el.textContent = `Còn ${e.n} ngày đến kỳ thi ${ten}`;
   store.set("lvkv-moc-thi", { ngay: e.ngay, ten });
 }
+// Thẻ "Nhận lời nhắn của anh về điện thoại" trong trang tài khoản học viên
+function theDayTb() {
+  const t = trangThaiDay();
+  if (t === "bat") return `<p class="hv-day muted">🔔 Đã bật thông báo trên máy này. Sáng và tối anh nhắn em ở đây.</p>`;
+  return `<div class="hv-day"><p><b>🔔 Nhận lời nhắn của anh về điện thoại</b><br><span class="muted">Sáng sớm và buổi tối: nhắc nộp bài, lịch học, còn bao nhiêu ngày thi.${t === "ios" ? " Trên iPhone: bấm Chia sẻ → Thêm vào Màn hình chính, mở web từ biểu tượng đó trước." : ""}</span></p>
+    <button class="btn primary" type="button" id="hv-day"${t === "khong" ? " disabled" : ""}>Bật thông báo</button> <span class="status" id="hv-day-st" role="status"></span></div>`;
+}
 function renderHvInfo() {
   capNhatBadgeThi();
   const box = $("#hv-info"); if (!box) return;
@@ -3444,6 +3452,7 @@ function renderHvInfo() {
       <div><dt>Ngày sinh</dt><dd>${esc(myHv.ngaySinh ? hienNgaySinh(myHv.ngaySinh) : "Chưa bổ sung")}</dd></div>
       <div><dt>Trường thi dự kiến</dt><dd>${esc(tt || "Chưa chọn")}</dd></div>
     </dl>
+    ${theDayTb()}
     <div class="ctas hv-edit-actions"><button class="btn primary" type="button" id="hv-edit-info" aria-expanded="false" aria-controls="f-hv-info">Sửa thông tin</button></div>
     <form class="hv-form" id="f-hv-info" novalidate hidden>
       <h3>Chỉnh sửa thông tin đã gửi</h3>
@@ -3461,6 +3470,11 @@ function renderHvInfo() {
          <div class="hv-name-actions"><button class="btn" type="submit" aria-label="Gửi yêu cầu đổi tên">Gửi yêu cầu</button> <span class="status" id="doiten-st" role="status"></span></div></form>`}
     </div>`;
   $$("#hv-info [data-dadong]").forEach(b => b.onclick = () => danhDauDaChuyen(b.dataset.dadong));
+  const nutDay = $("#hv-day"); if (nutDay) nutDay.onclick = async () => {
+    const st = $("#hv-day-st"); nutDay.disabled = true; st.textContent = "Đang bật…";
+    try { await batDay({ FB, app, luu: dayTb => setDoc(doc(db, "tiendo", mail), { dayTb, capNhat: Date.now() }, { merge: true }) }); toast("Đã bật thông báo. Sáng và tối anh sẽ nhắn em ở đây."); renderHvInfo(); capNhatNhac(); }
+    catch (e) { nutDay.disabled = false; st.textContent = ({ chan: "Em đã chặn thông báo. Mở cài đặt trình duyệt cho phép thông báo của web này rồi bấm lại.", ios: "Trên iPhone: bấm nút Chia sẻ → Thêm vào Màn hình chính, mở web từ biểu tượng đó rồi bấm lại.", khong: "Trình duyệt này chưa nhận được thông báo. Em thử Chrome nhé." })[e.message] || "Chưa bật được, em thử lại sau."; }
+  };
   $("#hv-edit-info").onclick = () => {
     $("#f-hv-info").hidden = false;
     $("#hv-edit-info").setAttribute("aria-expanded", "true");
@@ -4669,6 +4683,7 @@ function capNhatNhac() {
         const k = "lvkv-anhnhan-" + mail, dau = hom + (buoi || "ngay"); if (store.get(k, "") !== dau) { store.set(k, dau); toast("✉️ " + loi); }   // mỗi buổi bật lên một lần
       }
     }
+    if (!isTeacher && myHv && ["chua", "ios"].includes(trangThaiDay())) ds.push({ id: "baty-tb", icon: "🔔", muc: "", tieuDe: "Bật thông báo về điện thoại", nd: "Để sáng và tối nhận được lời nhắn của anh, kể cả khi không mở web.", link: "#tai-khoan", dich: "#hv-info" });
     const tin = lvUnreadMsgs(), tb = lvUnreadTB();
     if (tin) ds.push({ id: "tin-" + tin, icon: "💬", muc: "", tieuDe: `${tin} tin nhắn mới`, link: "#lam-viec", tab: "tin", dich: "#lv-tin" });
     // Mỗi thông báo chưa đọc là một nhắc việc riêng: bấm vào sẽ nhảy đúng tới thông báo đó

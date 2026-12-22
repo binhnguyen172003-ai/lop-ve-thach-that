@@ -13,7 +13,7 @@ function may({ bang = null, mail = "An@Example.com", hv = { ten: { stringValue: 
     ContentService: { MimeType: { JSON: 1 }, createTextOutput: t => ({ setMimeType: () => JSON.parse(t) }) },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => pr[k], setProperty: (k, v) => { pr[k] = v; }, getProperties: () => pr, deleteProperty: k => { delete pr[k]; } }) },
-    ScriptApp: { getOAuthToken: () => "chu" }, Session: { getEffectiveUser: () => ({ getEmail: () => "thay@example.com" }) }, MailApp: { sendEmail: t => thu.push(t) },
+    ScriptApp: { getOAuthToken: () => "chu" }, Session: { getEffectiveUser: () => ({ getEmail: () => "thay@example.com" }) }, MailApp: { sendEmail: t => thu.push(t), getRemainingDailyQuota: () => 100 },
     Utilities: { DigestAlgorithm: {}, formatDate: (_, __, k) => k === "HH:mm" ? "20:00" : k === "yyyy-MM-dd" ? "2026-12-21" : k === "dd/MM" ? "21/12" : "21-12-2026 20h00", base64Decode: s => [...new Int8Array(Buffer.from(s, "base64"))], newBlob: b => b,
       computeDigest: (_, s) => createHash("sha256").update(s).digest(), base64EncodeWebSafe: b => Buffer.from(b).toString("base64url") },
     UrlFetchApp: { fetch: (u, o) => { cuoc.push(u);
@@ -25,7 +25,7 @@ function may({ bang = null, mail = "An@Example.com", hv = { ten: { stringValue: 
     Drive: { Files: { get: id => tep.find(t => t.id === id), update: (r, id) => { tep.find(t => t.id === id).name = r.name; }, create: (r, b) => { const t = { ...r, blob: b, id: "id" + tep.length, trashed: false }; tep.push(t); return t; },
       list: ({ q }) => { const cha = q.match(/^'(\w+)'/)[1], m = q.match(/key='(\w+)' and value='([^']+)'/); return { files: tep.filter(t => t.parents?.[0] === cha && (!m || t.appProperties?.[m[1]] === m[2])) }; } } } });
   vm.runInContext(ma, c);
-  return { gui: o => c.doPost({ postData: { contents: JSON.stringify({ token: "that", hid: "bt1", anh: [jpg], ...o }) } }), tep, cuoc, thu, pr, bao: () => c.guiBaoCaoNgay() };
+  return { ctx: c, gui: o => c.doPost({ postData: { contents: JSON.stringify({ token: "that", hid: "bt1", anh: [jpg], ...o }) } }), tep, cuoc, thu, pr, bao: () => c.guiBaoCaoNgay() };
 }
 test("ảnh vào đúng thư mục bài và học viên, gửi lại không tạo thư mục trùng", () => {
   const m = may(); const a = m.gui(), b = m.gui({ anh: [jpg, "data:image/jpeg;base64," + jpg] });
@@ -72,4 +72,21 @@ test("mail tối tách theo khoá: ngày thi theo năm (2K9 → 2027, 2K10 → 2
   assert.match(t.htmlBody, /2K9 · thi 23\/05\/2027 · còn 153 ngày/); assert.match(t.htmlBody, /2K10 · thi 23\/05\/2028 · còn 519 ngày/);
   assert.ok(t.htmlBody.indexOf("2K9") < t.htmlBody.indexOf("2K10")); assert.ok(!t.htmlBody.includes("GV"));
   assert.match(t.htmlBody, /<td[^>]*>Chi<\/td><td[^>]*>Tĩnh vật, Bố cục<\/td>/);
+});
+
+test("lời nhắn sáng: máy bật thông báo thì đẩy, chưa bật mà có chuyện thì gửi email; vắng chỉ khi điểm danh vắng", () => {
+  const S = v => ({ stringValue: v }), I = v => ({ integerValue: String(v) }), M = o => ({ mapValue: { fields: o } });
+  const m = may({ bang: {
+    hocvien: [["a@x.com", { ten: S("Lê An"), namSinh: I(2010) }], ["b@x.com", { ten: S("Bình"), namSinh: I(2009) }], ["c@x.com", { ten: S("Chi"), namSinh: I(2009) }]],
+    baitap: [["b1", { ten: S("Tĩnh vật"), han: S("2026-12-20") }]],
+    tiendo: [["a@x.com", { dayTb: M({ token: S("tok-a") }) }], ["c@x.com", { baitap: M({ b1: I(1) }) }]],
+    diemdanh: [["b@x.com", { "2026-12-20": S("vang"), "cs:2026-12-20": S("Bình Phú") }], ["c@x.com", { "2026-12-20": S("co") }]],
+    nhanxet: [] } });
+  const fcm = []; const cu = m.ctx.UrlFetchApp.fetch; m.ctx.UrlFetchApp.fetch = (u, o) => { if (u.includes("fcm.googleapis")) { fcm.push(JSON.parse(o.payload).message); return { getResponseCode: () => 200, getContentText: () => "{}" }; } return cu(u, o); };
+  m.ctx.MailApp.getRemainingDailyQuota = () => 50;
+  m.ctx.guiNhacHocVien("sang");
+  assert.equal(fcm.length, 1); assert.equal(fcm[0].token, "tok-a");
+  assert.match(fcm[0].data.body, /^Chào buổi sáng An! Em còn nợ anh bài "Tĩnh vật".*kỳ thi 2028/);
+  assert.equal(m.thu.length, 1); assert.equal(m.thu[0].to, "b@x.com");
+  assert.match(m.thu[0].body, /Buổi hôm qua anh không thấy em đi học/);   // Chi có mặt, đã nộp: không email
 });
