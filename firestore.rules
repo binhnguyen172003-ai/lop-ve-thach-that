@@ -271,11 +271,14 @@ service cloud.firestore {
     // ===== HẠNG & THÀNH TỰU: anh chị cộng XP / trao thành tựu; ai cũng xem (hiện ở Top rank) =====
     match /xephang/{id} {
       allow read: if true;
-      allow create: if isAdmin()
-        && request.resource.data.keys().hasOnly(['hocVien', 'loai', 'xp', 'ma', 'ghiChu', 'luc', 'nguoi', 'chucVu'])
+      // Vinh danh có ảnh (đã nén, tối đa ~150 KB) và vị trí bục 1–3; quản lý được sửa lại.
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['hocVien', 'loai', 'xp', 'ma', 'ghiChu', 'luc', 'nguoi', 'chucVu', 'anh', 'hang'])
         && request.resource.data.hocVien is string && request.resource.data.hocVien.size() > 0 && request.resource.data.hocVien.size() <= 80
         && request.resource.data.loai in ['xp', 'thanhtuu', 'vinhdanh', 'cansu']
         && (!('xp' in request.resource.data) || (request.resource.data.xp is int && request.resource.data.xp != 0 && request.resource.data.xp >= -2000 && request.resource.data.xp <= 2000))
+        && (!('hang' in request.resource.data) || request.resource.data.hang in [1, 2, 3])
+        && (!('anh' in request.resource.data) || (shortText(request.resource.data, 'anh', 150000) && request.resource.data.anh.matches('^data:image/(webp|jpeg|png);base64,.*')))
         && shortText(request.resource.data, 'ghiChu', 120) && shortText(request.resource.data, 'chucVu', 40);
       allow delete: if isAdmin();
     }
