@@ -1,5 +1,5 @@
 // Nhắc học, cộng điểm, thông tin lớp, dán link, nối đơn. Dữ liệu giả, không ghi máy chủ thật.
-import { test, expect } from "playwright/test";
+import { test, expect } from "./khong-mang-that.mjs";
 import { readFile } from "node:fs/promises";
 const app = await readFile(new URL("../assets/js/app.js", import.meta.url), "utf8");
 const gia = `

@@ -1,4 +1,4 @@
-import { test, expect } from 'playwright/test';
+import { test, expect } from "./khong-mang-that.mjs";
 test('Góc nghệ thuật mở miễn phí, quản lý có thể thêm nội dung', async ({ page }) => {
   await page.route('**/art-fixture', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/assets/css/style.css"><div class="wrap"><div id="root" class="resource-workspace"></div></div>' }));
   await page.goto('/art-fixture');

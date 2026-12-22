@@ -1,4 +1,4 @@
-import { test, expect } from "playwright/test";
+import { test, expect } from "./khong-mang-that.mjs";
 
 for (const width of [320, 375, 430, 768, 1366]) {
   test(`trang công khai không tràn ngang ở ${width}px`, async ({ page }) => {
