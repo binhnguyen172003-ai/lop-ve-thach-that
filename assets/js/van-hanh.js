@@ -84,7 +84,10 @@ export function dung() {
   ["#tt-body", "#vh-body"].forEach(s => { if ($(s)) $(s).innerHTML = ""; });
 }
 let veHen = 0;
-function ve() { cancelAnimationFrame(veHen); veHen = requestAnimationFrame(() => { veThi(); veVH(); demViec(); }); }
+function ve() { cancelAnimationFrame(veHen); veHen = requestAnimationFrame(() => { if (!an("thi-thu")) veThi(); if (!an("van-hanh")) veVH(); demViec(); }); }
+// Trang đang ẩn thì để lúc mở mới vẽ
+const an = t => document.getElementById("v-" + t)?.hidden;
+addEventListener("hashchange", () => { if (C && /^#(thi-thu|van-hanh)/.test(location.hash)) ve(); });
 export const veLai = ve;
 // Hồ sơ nhân sự có thể về sau lịch ca. Cập nhật riêng ô chọn để không xoá form đang nhập.
 export function capNhatGiaoVien() {

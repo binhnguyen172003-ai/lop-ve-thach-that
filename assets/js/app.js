@@ -426,6 +426,10 @@ $$("#nav-phan [data-p]").forEach(b => b.onclick = () => {
   document.addEventListener("click", e => { if (!e.target.closest("#acct-p, #nav-acct")) dong(); });
   addEventListener("keydown", e => { if (e.key === "Escape") dong(); });
   addEventListener("hashchange", dong); }
+// Trang đang ẩn thì không vẽ: ghi lại việc cần vẽ, mở trang đó mới làm. Trước đây mỗi lần có ai điểm danh hay nộp bài, web vẽ lại mọi trang nên giật.
+var veSau = new Map();
+function deSau(trang, fn) { const v = document.getElementById("v-" + trang); if (!v || !v.hidden) return false; veSau.set(fn, trang); return true; }
+function veNot(trang) { [...veSau].filter(([, t]) => t === trang).forEach(([fn]) => { veSau.delete(fn); try { fn(); } catch (e) { console.warn(e); } }); }
 function route() {
   const kCu = khoaCuon, k = khoaLichSu(), yCu = kCu !== k ? viTriCuon[k] : undefined; khoaCuon = k;
   const h = location.hash.replace("#", "");
@@ -451,6 +455,7 @@ function route() {
   const page = PAGES.includes(h) ? h : "home";
   $("#v-home").hidden = page !== "home";
   PAGES.forEach(p => $("#v-" + p).hidden = page !== p);
+  veNot(page);
   $$("nav a.link").forEach(a => {
     const on = page === "home" ? a.getAttribute("href") === "#" + (h || "gioi-thieu") : a.dataset.nav === page;
     if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
@@ -2075,11 +2080,11 @@ function restoreStaffData() {
 function saveStaffData() {
   clearTimeout(staffSaveTimer);
   const account = mail, role = staffRole();
-  staffSaveTimer = setTimeout(() => { if (isTeacher && mail === account) fastData.write(account, role, "staff", { roster, diemdanhAll, progressAll, feedbackAll, teachers, requests, doiTen, ready: [...staffReady] }); }, 150);
+  staffSaveTimer = setTimeout(() => { if (isTeacher && mail === account) fastData.write(account, role, "staff", { roster, diemdanhAll, progressAll, feedbackAll, teachers, requests, doiTen, ready: [...staffReady] }); }, 2500);   // ghi cả lớp xuống máy khá nặng, chờ yên mới ghi
 }
 function refreshStaffData() {
-  saveStaffData(); cancelAnimationFrame(staffRenderFrame);
-  staffRenderFrame = requestAnimationFrame(() => { if (!isTeacher) return; renderHomework(); renderTheoBuoi(); renderAttend(); if (isAdmin) { renderRoster(); renderResources(); } renderLV(); if (vanHanhM) vanHanhM.veLai(); });
+  saveStaffData(); clearTimeout(staffRenderFrame);   // nhiều thay đổi dồn dập thì gộp vẽ một lần
+  staffRenderFrame = setTimeout(() => { if (!isTeacher) return; renderHomework(); renderTheoBuoi(); renderAttend(); if (isAdmin) { renderRoster(); renderResources(); } renderLV(); if (vanHanhM) vanHanhM.veLai(); }, 180);
 }
 const gradeOpen = new Set(), gradeDraft = {};
 let needRedraw = false;
@@ -2821,6 +2826,7 @@ function renderHomework() {
   if (isTeacher) veKhoaHV();
   renderDriveBaiTap();
   try { capNhatNhac(); } catch (e) {}
+  if (deSau("bai-tap", renderHomework)) return;
   // Không vẽ lại khi giáo viên đang gõ điểm/nhận xét, tránh mất chữ đang gõ.
   const ae = document.activeElement;
   if (ae && ae.closest && ae.closest(".grade") && ae.matches("input")) { needRedraw = true; return; }
@@ -3666,6 +3672,7 @@ function renderDoiTen() {
   $$("#doiten-list [data-doiten-no]").forEach(b => confirmButton(b, () => deleteDoc(doc(db, "doiten", b.dataset.doitenNo)), "Bấm lần nữa để từ chối"));
 }
 function renderRoster() {
+  if (deSau("duyet", renderRoster)) return;
   if (!roster.length) { $("#roster").innerHTML = `<tbody><tr><td class="muted">Chưa có học viên nào được duyệt.</td></tr></tbody>`; return; }
   const total = lessons.length;
   $("#roster").innerHTML = `<thead><tr><th>Học viên</th><th>Chương trình</th><th>Cơ sở</th><th>Điện thoại</th><th>Đã học</th><th>Ngày duyệt</th><th></th></tr></thead><tbody>` +
@@ -3869,7 +3876,7 @@ function renderMyProg() {
 }
 function renderAttend() {
   try { renderQL(); } catch (e) { console.warn(e); }
-  if (!isTeacher || !$("#dd-list")) return;
+  if (!isTeacher || !$("#dd-list") || deSau("diem-danh", renderAttend)) return;
   const ngay = $("#dd-ngay").value || todayVN(), ca = $("#dd-ca").value || caMacDinh();
   const khoa = khoaDD(ngay, ca), cs = $("#dd-cs").value; // anh chị không được phân công ca này: không hiện danh sách
   const key = `${ngay}_${ca}`;
@@ -6501,7 +6508,7 @@ addEventListener("hashchange", () => {
   if (isAdmin && ["#duyet", "#ql-tong", "#ql-top5"].includes(location.hash)) renderQL();
 });
 function renderQL() {
-  const box = $("#ql-tong"); if (!box || !isAdmin) return;
+  const box = $("#ql-tong"); if (!box || !isAdmin || deSau("duyet", renderQL)) return;
   const hom = todayVN(), d = new Date(hom + "T00:00:00Z"), thu2 = new Date(d.getTime() - ((d.getUTCDay() + 6) % 7) * 864e5).toISOString().slice(0, 10);
   const all = roster.map(r => {
     const dd = diemdanhAll[r.id] || {}, t = thongKe(dd, r, feedbackAll[r.id]), p = progressAll[r.id] || {};

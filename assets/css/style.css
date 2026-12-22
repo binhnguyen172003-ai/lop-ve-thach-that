@@ -5094,3 +5094,14 @@ nav.on-hero .wrap .nav-phan .nav-p:not([aria-pressed="true"]),nav.on-hero .wrap>
 .cb-o{display:grid;gap:2px;align-content:start;width:100%;min-width:0;padding:0;border:0;background:none;color:inherit;text-align:left;cursor:pointer}.cb-o b{font-size:.86rem;line-height:1.35}.cb-o small{color:var(--graphite);font-size:.78rem}
 .cb-nho{display:grid;place-items:center;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--rule);font-size:.78rem;color:var(--graphite)}.cb-nho img{width:100%;height:100%;object-fit:cover}.cb-nho img:not([src]){visibility:hidden}
 @media (max-width:640px){.dash-nop{width:100%}.dash-nop .btn{flex:1 1 auto;justify-content:center}.cb-gui .btn{flex:1 1 40%;justify-content:center}}
+
+/* ===== Chống lag ===== Hiệu ứng trang trí chỉ chạy vài nhịp rồi đứng yên: chạy vô hạn làm máy bận khoảng 1/3 kể cả khi không chạm vào web. */
+.gc-i,.mg-crown,.dk-cd-live,.tl-chat-nut .tl-mat,.tb-cham,.tr-fr,.scroll-cue span,[class*="rk-"],[class*="rk-"]::after,[class*="rk-"] svg,.ka,.ka svg,[class*="tr-"],.tab-duoi::before,.tab-duoi.co-chon::before{animation-iteration-count:2!important}
+.menu-ov[hidden],.menu-ov:not(.open){-webkit-backdrop-filter:none;backdrop-filter:none}
+/* Điện thoại, máy tính bảng: bỏ kính mờ (rất nặng khi cuộn), thay bằng nền đặc hơn */
+@media (hover:none){
+  *,*::before,*::after,::backdrop{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  .hop{background:var(--sheet)}.hop-ov,.tk-ov{background:rgba(5,6,10,.78)}
+  .acc-nav{background:var(--paper)}:root[data-theme="dark"] nav:not(.on-hero){background:#15171b}
+  .dock.glass,.dock{background:rgba(17,20,24,.96)}
+}
