@@ -4883,3 +4883,14 @@ i.tr{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-rad
 @media (max-width:520px){.gv-hs{grid-template-columns:1fr;justify-items:start}.gv-hs-anh{width:100%;height:auto;aspect-ratio:1}}
 .gv-stage .gv-bai.gv-cd,.gv-bai.gv-cd{aspect-ratio:4/3;object-position:50% 28%}
 .gv-bai.gv-cd{height:auto}
+/* Tính điểm đỗ */
+.dd{margin-top:18px;padding:22px}
+.dd h3{font-family:var(--f-body);font-weight:700;margin:0 0 6px}
+.dd .fgrid{gap:12px 16px}
+.dd input{font-variant-numeric:tabular-nums}
+.dd-nhom{margin:16px 0 6px;font-weight:600;font-size:.95rem}
+.dd-kq{margin-top:16px;padding:14px 16px;border-radius:12px;background:var(--accent-soft)}
+.dd-kq p{margin:6px 0 0}
+.dd-so{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 10px}
+.dd-so b{font-size:2rem;line-height:1}
+.dd-cong{margin:12px 0 0;font-size:.9rem}

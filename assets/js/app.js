@@ -2,6 +2,7 @@ import { createSessionData } from "./session-data.js?v=20261014audit1";
 import { giaoCho, khoaCua, tenKhoa, nhanKhoa, KHOA_CHINH } from "./giao-bai.js?v=20261221khoa";
 import { MAU_DE, veDe, xuatDe } from "./de-thi.js?v=20261221khoa";
 import { DRIVE_BAI_TAP, NOP_DRIVE_URL, NOP_DRIVE_THU_MUC, la2K9, driveURL } from "./drive-bai-tap.js?v=20261021drive";
+import { taoTinhDiem } from "./diem-do.js?v=20261222";
 import { taoKiemBai, theTienDoEm, gomBai, loaiBai, LOAI_BAI as TEN_LOAI_BT, baiMoiNop, ngayVNCua } from "./kiem-bai.js?v=20261222kip";
 import { buoiCuaLop, buoiHomNay, maBuoi, veRoi, nhacHoc, nhacKipBai, bayNgay, suKienLich, linkGoogleLich, tepLich, tuDonHocThu } from "./nhac-hoc.js?v=20261222kip";
 import { maPin, laPinNgan, fbTrongNhom, nhungFacebook, layPin } from "./lien-ket.js?v=20261221";
@@ -579,7 +580,7 @@ $$("#sched-tabs .tab").forEach(b => b.onclick = () => {
   $$("#sched-tabs .tab").forEach(x => x.setAttribute("aria-selected", x === b));
   renderSched(b.dataset.s);
 });
-renderSched(CO_SO[0]);
+renderSched(CO_SO[0]); setTimeout(() => { try { veTinhDiem(); } catch (e) {} }, 0);
 // Thời gian biểu quản lý sửa trên web (Vận hành → Lịch phân công → Sửa thời gian biểu) đè lên bản trong file dữ liệu.
 // Sửa thẳng vào THOI_GIAN_BIEU dùng chung nên lịch học, "Hôm nay học gì", lịch phân công, trợ lý đều đổi theo.
 const TKB_KHOA = "lvkv-tkb";
@@ -3227,6 +3228,17 @@ function toggleProgress(kind, id) {
 }
 function alertStatus(t) { toast(t, "err"); }
 
+/* ---------- Tính điểm đỗ (#tinh-diem): học viên lưu vào tiến độ, khách lưu trên máy ---------- */
+let tinhDiemM = null;
+function veTinhDiem() {
+  const box = document.getElementById("dd-box"); if (!box) return;
+  const hv = () => typeof myHv !== "undefined" && myHv && !isTeacher, khoa = "lvkv-diem-do";
+  let hen = 0;
+  const luu = d => { store.set(khoa, d); if (hv() && mail) { myProgress.mucTieu = d; clearTimeout(hen); hen = setTimeout(() => luuTienDo({ mucTieu: d }).catch(() => {}), 1200); } };
+  if (!tinhDiemM) tinhDiemM = taoTinhDiem(box, { lay: () => (hv() && myProgress.mucTieu) || store.get(khoa, null), luu, goiY: () => hv() ? { truong: myHv.truongThi, khoi: myHv.khoi } : {} });
+  else if (hv() && myProgress.mucTieu) tinhDiemM.ve(myProgress.mucTieu);
+}
+
 /* ---------- Buổi đang học của từng em: dùng cho nhắc "có lịch mà chưa có bài" ---------- */
 let dsBuoiNhac = null, tomTatNhac = null, dsBuoiTai = null;
 function taiDsBuoi() {
@@ -5257,7 +5269,7 @@ async function onUser(u) {
     if (attendanceCache) { myDiemdanh = attendanceCache; troLyDaTai.diemDanh = true; }
     // Tiến độ đồng bộ trực tiếp: học trên điện thoại thì máy tính cũng thấy ngay, không ghi đè lẫn nhau
     listen(doc(db, "tiendo", mail), d => { const x = d.exists() ? d.data() : {};
-      myProgress = { bai: x.bai || {}, baitap: x.baitap || {}, xem: x.xem || {}, driveBai: x.driveBai || {}, driveHistory: x.driveHistory || {}, buoi: x.buoi || {}, buoiDang: x.buoiDang || "", lichEm: x.lichEm || [], hoiDi: x.hoiDi || {}, veNgay: x.veNgay || {} }; saveData(); renderLessons(); renderTheoBuoi(); renderResources(); renderHomework(); renderTiles(); });
+      myProgress = { bai: x.bai || {}, baitap: x.baitap || {}, xem: x.xem || {}, driveBai: x.driveBai || {}, driveHistory: x.driveHistory || {}, buoi: x.buoi || {}, buoiDang: x.buoiDang || "", lichEm: x.lichEm || [], hoiDi: x.hoiDi || {}, veNgay: x.veNgay || {}, mucTieu: x.mucTieu || null }; veTinhDiem(); saveData(); renderLessons(); renderTheoBuoi(); renderResources(); renderHomework(); renderTiles(); });
     listen(doc(db, "nhanxet", mail), d => { troLyDaTai.diem = true; myFeedback = d.exists() ? d.data() : {}; renderHomework(); renderMyProg(); saveData(); });
     listen(doc(db, "anhbaitap", mail), d => { myAnhBT = d.exists() ? d.data() : {}; renderHomework(); });
     // Điểm danh của chính em (lỗi quyền thì im lặng, panel vẫn hiện hướng dẫn)
