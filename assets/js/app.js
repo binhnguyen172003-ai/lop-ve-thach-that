@@ -1456,11 +1456,24 @@ const GHI_CHU = {
     const cleanup = box.__vongCleanup;
     box.__vongCleanup = () => { captionObserver.disconnect(); cleanup?.(); };
   };
-  const chonKy = () => { if (daChon) return; ky = ["tuan", "thang", "nam"].find(k => locNoiBat(k).length) || "tuan"; $$("#nb-tabs [data-k]").forEach(x => x.setAttribute("aria-selected", x.dataset.k === ky)); };
+  const chonKy = () => { if (daChon) return; ky = ["tuan", "thang", "nam"].find(k => locNoiBat(k).length) || "tuan"; $$("#nb-tabs [data-k]").forEach(x => x.setAttribute("aria-selected", x.dataset.k === ky)); if (typeof vePin === "function") vePin(); };
   addEventListener("xephang-doi", () => ve());
   addEventListener("baive-doi", () => { chonKy(); ve(); });
   addEventListener("vaitro-doi", () => ve());
-  $$("#nb-tabs [data-k]").forEach(t => t.onclick = () => { daChon = true; ky = t.dataset.k; $$("#nb-tabs [data-k]").forEach(x => x.setAttribute("aria-selected", x === t)); ve(); });
+  $$("#nb-tabs [data-k]").forEach(t => t.onclick = () => { daChon = true; ky = t.dataset.k; $$("#nb-tabs [data-k]").forEach(x => x.setAttribute("aria-selected", x === t)); ve(); vePin(); });
+  // Bài mới đăng trên Pinterest của lớp trong tuần / tháng / năm đang chọn (data/pin-moi.json do GitHub cập nhật 3 giờ một lần)
+  const pinBox = $("#nb-pin"), SO_NGAY = { tuan: 7, thang: 31, nam: 366 };
+  let pins = null;
+  function vePin() {
+    if (!pinBox || !pins || !pins.ghim.length) return;
+    const ds = pins.ghim.filter(g => g.ngay && Date.now() - Date.parse(g.ngay) <= SO_NGAY[ky] * 864e5), link = pins.link || PINTEREST;
+    pinBox.hidden = false;
+    pinBox.innerHTML = `<div class="nb-pin-dau"><h3>Mới đăng trên Pinterest ${TEN[ky] === "năm" ? "trong năm" : TEN[ky] + " này"}${ds.length ? ` <span class="muted">· ${ds.length}${ds.length === pins.ghim.length ? "+" : ""} bài</span>` : ""}</h3><a class="btn small" href="${esc(link)}" target="_blank" rel="noopener">Xem trên Pinterest ↗</a></div>
+      ${ds.length ? `<ul class="pin-ds nb-pin-ds">${ds.slice(0, 12).map(g => `<li><a href="https://www.pinterest.com/pin/${esc(g.id)}/" target="_blank" rel="noopener"><img src="${esc(g.anh)}" alt="${esc("Bài vẽ " + (g.bang || "của lớp"))}" loading="lazy" decoding="async" width="237" height="300"><span>${esc([g.bang, new Date(g.ngay).toLocaleDateString("vi-VN", { day: "numeric", month: "numeric", timeZone: "Asia/Ho_Chi_Minh" })].filter(Boolean).join(" · "))}</span></a></li>`).join("")}</ul>`
+        : `<p class="muted">${TEN[ky] === "năm" ? "Năm nay" : TEN[ky][0].toUpperCase() + TEN[ky].slice(1) + " này"} chưa có bài mới trên Pinterest.</p>`}`;
+  }
+  if (pinBox) new IntersectionObserver((es, ob) => { if (!es.some(e => e.isIntersecting)) return; ob.disconnect();
+    fetch("data/pin-moi.json", { cache: "no-cache" }).then(r => r.json()).then(d => { pins = d; vePin(); }).catch(() => {}); }, { rootMargin: "600px" }).observe(pinBox.parentElement);
   // Mặc định mở mục có bài gần nhất (tuần → tháng → năm)
   chonKy();
   ve();
