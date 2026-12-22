@@ -1461,11 +1461,12 @@ const GHI_CHU = {
     const tenBang = t => { const w = String(t).toLowerCase().split(/\s+/).map(x => /^(hau|mtcn|sis|huce|nuae|mt2|mt1)$/.test(x) ? x.toUpperCase() : x).join(" "); return w.charAt(0).toUpperCase() + w.slice(1); };
     const ngay = g => g.ngay ? new Date(g.ngay).toLocaleDateString("vi-VN", { day: "numeric", month: "numeric", timeZone: "Asia/Ho_Chi_Minh" }) : "";
     // 5 bài mới nhất hiện to, các bài trước hiện ô nhỏ bên dưới
-    const o = (g, nhanh) => `<li><a href="https://www.pinterest.com/pin/${esc(g.id)}/" target="_blank" rel="noopener"><img src="${esc(g.anhLon || g.anh)}" alt="${esc("Bài vẽ " + (g.bang || "của lớp"))}" ${nhanh ? 'loading="eager"' : 'loading="lazy"'} decoding="async" width="300" height="300"><span>${esc([g.bang && tenBang(g.bang), ngay(g)].filter(Boolean).join(" · "))}</span></a></li>`;
+    const o = (g, nhanh, so) => `<li><a href="https://www.pinterest.com/pin/${esc(g.id)}/" target="_blank" rel="noopener">${so ? `<b class="nb-pin-so" aria-label="Top ${so}">${so}</b>` : ""}<img src="${esc(g.anhLon || g.anh)}" alt="${esc("Bài vẽ " + (g.bang || "của lớp"))}" ${nhanh ? 'loading="eager"' : 'loading="lazy"'} decoding="async" width="300" height="300"><span>${esc([g.bang && tenBang(g.bang), ngay(g)].filter(Boolean).join(" · "))}</span></a></li>`;
     pinBox.hidden = false;
     pinBox.innerHTML = `<div class="nb-pin-dau"><div class="filters" role="group" aria-label="Lọc theo chủ đề">${[["", "Tất cả"], ...cacBang.map(b => [b, tenBang(b)])].map(([v, t]) => `<button type="button" class="chip-btn" data-pb="${esc(v)}" aria-pressed="${v === bang}">${esc(t)}</button>`).join("")}</div>
         <a class="btn small" href="${esc(link)}" target="_blank" rel="noopener">Xem tất cả${pins.tong ? " " + pins.tong : ""} bài ↗</a></div>
-      <ul class="nb-pin-moi">${ds.slice(0, 5).map((g, i) => o(g, i < 2)).join("")}</ul>
+      <h3 class="nb-pin-top">Top 5 gần đây${bang ? ` · ${esc(tenBang(bang))}` : ""}</h3>
+      <ul class="nb-pin-moi">${ds.slice(0, 5).map((g, i) => o(g, i < 2, i + 1)).join("")}</ul>
       ${ds.length > 5 ? `<div class="nb-pin-truoc"><h3>Các bài trước <span class="muted">· ${ds.length - 5} bài</span></h3><span class="nb-pin-nut"><button type="button" class="gv-nav" data-pin-cuon="-1" aria-label="Xem bài mới hơn">‹</button><button type="button" class="gv-nav" data-pin-cuon="1" aria-label="Xem bài cũ hơn">›</button></span></div>
         <ul class="nb-pin-luoi" tabindex="0" aria-label="Các bài trước, vuốt ngang để xem">${ds.slice(5).map(g => o(g)).join("")}</ul>` : ""}`;
     pinBox.querySelectorAll("[data-pb]").forEach(b => b.onclick = () => { bang = b.dataset.pb; soHien = 24; vePin(); pinBox.querySelector(`[data-pb="${CSS.escape(bang)}"]`)?.focus(); });
