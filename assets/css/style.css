@@ -4948,5 +4948,10 @@ p.hv-day{margin:10px 0;padding:8px 12px}
 /* Top 5 gần đây */
 .nb-pin-top{font-family:var(--f-body);font-size:1rem;font-weight:700;margin:20px 0 0}
 .nb-pin-moi a{position:relative}
-.nb-pin-so{position:absolute;top:8px;left:8px;min-width:28px;height:28px;padding:0 6px;display:grid;place-items:center;border-radius:999px;background:var(--ink);color:var(--paper);font:700 .85rem var(--f-body);box-shadow:0 2px 8px rgba(0,0,0,.25)}
-.nb-pin-moi li:first-child .nb-pin-so{background:#f5b301;color:#1a1300}
+.nb-pin-moi .nb-medal{top:8px;left:8px;padding:4px 11px 4px 4px;gap:6px}
+.nb-pin-moi .nb-medal svg{width:28px;height:28px}
+.nb-pin-moi .nb-medal b{font-size:.82rem}
+.nb-medal.h4,.nb-medal.h5{--mc:#9fb4ff}
+.nb-pin-moi li:first-child img{box-shadow:0 0 0 2px #ffc400,0 10px 30px -8px rgba(255,196,0,.55)}
+.nb-pin-moi li:nth-child(2) img{box-shadow:0 0 0 2px #d9dee6}
+.nb-pin-moi li:nth-child(3) img{box-shadow:0 0 0 2px #e08a4a}
