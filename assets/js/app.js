@@ -362,7 +362,7 @@ function cuonToi(el, block = "start") {
   if (!el) return; hienPhan(el);
   const lech = () => { let h = 0; document.querySelectorAll("body > nav, .acc-nav").forEach(n => { const st = getComputedStyle(n).position, b = n.getBoundingClientRect();
     if ((st === "sticky" || st === "fixed") && b.bottom > 0 && b.top < innerHeight / 4 && b.height < innerHeight / 3) h = Math.max(h, b.bottom); });
-    const tc = $("#tc-phan"); if (tc && tc.offsetHeight && el.closest("#v-home > section[data-phan]")) h += tc.offsetHeight;   // điện thoại: thanh ba phần cũng dính ở đầu
+    const tc = $("#tc-phan"); if (tc && tc.offsetHeight && el.closest("#v-home > section")) h += tc.offsetHeight;   // điện thoại: thanh ba phần cũng dính ở đầu
     return h + 12; };
   const dich = () => { const b = el.getBoundingClientRect(); return block === "center" ? b.top + b.height / 2 - (innerHeight + lech()) / 2 : b.top - lech(); };
   const ac = new AbortController(); ["touchstart", "wheel", "keydown"].forEach(t => addEventListener(t, () => ac.abort(), { passive: true, signal: ac.signal }));
