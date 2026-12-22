@@ -5103,5 +5103,5 @@ nav.on-hero .wrap .nav-phan .nav-p:not([aria-pressed="true"]),nav.on-hero .wrap>
   *,*::before,*::after,::backdrop{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
   .hop{background:var(--sheet)}.hop-ov,.tk-ov{background:rgba(5,6,10,.78)}
   .acc-nav{background:var(--paper)}:root[data-theme="dark"] nav:not(.on-hero){background:#15171b}
-  .dock.glass,.dock{background:rgba(17,20,24,.96)}
+  .dock.glass,.dock{background:#111418}
 }
