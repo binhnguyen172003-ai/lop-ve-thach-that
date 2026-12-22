@@ -6,33 +6,46 @@ const TOI_DA_MOI_LAN = 3, TOI_DA_MOI_BAI = 12, TOI_DA_KY_TU = 700000;
 
 function doGet() { return tra({ ok: true, ten: "nop-bai-drive" }); }
 
+// Thư mục trên Drive: Bài nộp học viên (web) / <Tên học viên · nộp dd/MM> / <Môn · dd/MM> / ảnh
+const MON = ["Hình hoạ", "Màu", "Mỹ thuật 2"];
+const sach = t => String(t || "").replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
+const ngayVN = (f) => Utilities.formatDate(new Date(), "Asia/Ho_Chi_Minh", f || "dd/MM");
+function monCua(bai) { const k = String(bai.khoa || ""); return MON.find(m => k.indexOf(m) === 0) || (/màu/i.test(k) ? "Màu" : /mỹ thuật 2|mt2/i.test(k) ? "Mỹ thuật 2" : /hình/i.test(k) ? "Hình hoạ" : "Khác"); }
+function thuMucHocVien(mail, ten) { return thuMucCon(thuMucGoc(), "hv", mail, sach(ten) || mail); }
+function doiTen(id, ten) { try { Drive.Files.update({ name: ten }, id); } catch (e) { console.error(e); } }
+
 function doPost(e) {
   try {
-    const d = JSON.parse(e.postData.contents), hid = String(d.hid || ""), anh = Array.isArray(d.anh) ? d.anh : [];
+    const d = JSON.parse(e.postData.contents);
+    if (d.viec === "tao-thu-muc") return taoThuMucTatCa(String(d.token || ""));
+    const hid = String(d.hid || ""), anh = Array.isArray(d.anh) ? d.anh : [];
     if (!/^[\w-]{1,128}$/.test(hid)) return loi("Không rõ bài tập.");
     if (!anh.length || anh.length > TOI_DA_MOI_LAN) return loi("Mỗi lần gửi từ 1 đến " + TOI_DA_MOI_LAN + " ảnh.");
     const mail = nguoiGui(String(d.token || ""));
     if (!mail) return loi("Phiên đăng nhập hết hạn. Tải lại web rồi gửi lại.");
     const hv = docWeb("hocvien/" + encodeURIComponent(mail), d.token), bai = hv && docWeb("baitap/" + hid, d.token);
     if (!hv || !bai) return loi("Không tìm thấy bài tập này trong tài khoản của em.");
-    const cho = bai.choHv || [], coSo = bai.coSo || "";
-    if ((cho.length && cho.indexOf(mail) < 0) || (coSo && String(hv.coso || "").indexOf(coSo) < 0)) return loi("Bài này không giao cho em.");
+    const cho = bai.choHv || [], coSo = bai.coSo || "", khoaHV = (bai.khoaHV || []).map(Number).filter(Boolean);
+    const namHv = Number(hv.namSinh || String(hv.ngaySinh || "").slice(0, 4)) || 0;
+    if ((cho.length && cho.indexOf(mail) < 0) || (coSo && String(hv.coso || "").indexOf(coSo) < 0) || (!cho.length && khoaHV.length && khoaHV.indexOf(namHv) < 0)) return loi("Bài này không giao cho em.");
     const tep = anh.map(giaiAnh);
     if (tep.some(x => !x)) return loi("Có ảnh không đọc được. Chọn ảnh khác nhé.");
 
     const khoa = LockService.getScriptLock(); khoa.waitLock(25000);
-    let thuMuc, daCo;
+    let thuMuc, thuMucHv, daCo;
+    const mon = monCua(bai), dauBai = Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, hid)).slice(0, 40);
     try {
-      const o = thuMucCon(thuMucGoc(), "bai", hid, bai.ten || "Bài tập");
-      thuMuc = thuMucCon(o, "hv", mail, hv.ten || mail);
-      daCo = (Drive.Files.list({ q: "'" + thuMuc + "' in parents and trashed=false", pageSize: 50, fields: "files(id)" }).files || []).length;
+      thuMucHv = thuMucHocVien(mail, hv.ten);
+      thuMuc = thuMucCon(thuMucHv, "mon", mail + "|" + mon, mon);
+      daCo = (Drive.Files.list({ q: "'" + thuMuc + "' in parents and trashed=false and appProperties has { key='bai' and value='" + dauBai + "' }", pageSize: 50, fields: "files(id)" }).files || []).length;
     } finally { khoa.releaseLock(); }
     if (daCo + tep.length > TOI_DA_MOI_BAI) return loi("Bài này đã đủ " + TOI_DA_MOI_BAI + " ảnh. Nhắn anh chị nếu cần gửi thêm.");
-    const luc = Utilities.formatDate(new Date(), "Asia/Ho_Chi_Minh", "yyyy-MM-dd HH'h'mm");
-    const nhan = [hv.ten || mail, bai.ten || "Bài tập"].map(t => String(t).replace(/[\\/:*?"<>|]+/g, " ").trim().slice(0, 60)).join(" - ");   // tải ảnh về vẫn biết của ai, bài nào
-    tep.forEach((b, i) => Drive.Files.create({ name: nhan + " - " + luc + " - " + (i + 1) + ".jpg", parents: [thuMuc] }, Utilities.newBlob(b, "image/jpeg"), { fields: "id" }));
-    ghiNhatKy(hv.ten || mail, bai.ten || "Bài tập", tep.length);
-    return tra({ ok: true, thuMuc: "https://drive.google.com/drive/folders/" + thuMuc, soAnh: tep.length });
+    const luc = ngayVN("dd-MM-yyyy HH'h'mm"), nhan = (sach(hv.ten) || mail) + " - " + luc + " - " + (sach(bai.ten) || "Bài tập");   // tải ảnh về vẫn biết của ai, ngày nào, bài nào
+    tep.forEach((b, i) => Drive.Files.create({ name: nhan + " - " + (daCo + i + 1) + ".jpg", parents: [thuMuc], appProperties: { bai: dauBai } }, Utilities.newBlob(b, "image/jpeg"), { fields: "id" }));
+    // Tên thư mục ghi ngày nộp gần nhất: mở Drive là thấy ngay ai vừa nộp, nộp môn gì
+    doiTen(thuMucHv, (sach(hv.ten) || mail) + " · nộp " + ngayVN()); doiTen(thuMuc, mon + " · " + ngayVN());
+    ghiNhatKy(hv.ten || mail, mon + ": " + (bai.ten || "Bài tập"), tep.length);
+    return tra({ ok: true, thuMuc: "https://drive.google.com/drive/folders/" + thuMucHv, soAnh: tep.length });
   } catch (err) { console.error(err); return loi("Drive đang bận, em thử lại sau ít phút."); }
 }
 
@@ -49,8 +62,29 @@ function docWeb(duong, token) {
   const r = UrlFetchApp.fetch("https://firestore.googleapis.com/v1/projects/" + DU_AN + "/databases/(default)/documents/" + duong, { headers: { Authorization: "Bearer " + token }, muteHttpExceptions: true });
   if (r.getResponseCode() !== 200) return null;
   const f = JSON.parse(r.getContentText()).fields || {}, o = {};
-  Object.keys(f).forEach(k => { o[k] = f[k].stringValue !== undefined ? f[k].stringValue : f[k].arrayValue ? (f[k].arrayValue.values || []).map(v => v.stringValue || "") : undefined; });
-  return o;
+  return giaiTruong(f);
+}
+function giaiTruong(f) {
+  const v1 = v => v.stringValue !== undefined ? v.stringValue : v.integerValue !== undefined ? Number(v.integerValue) : v.doubleValue !== undefined ? v.doubleValue : v.booleanValue;
+  const o = {}; Object.keys(f || {}).forEach(k => { o[k] = f[k].arrayValue ? (f[k].arrayValue.values || []).map(v1) : v1(f[k]); }); return o;
+}
+// Quản lý bấm trên web: tạo sẵn thư mục cho mọi học viên (mỗi bạn 3 thư mục môn). Chạy lại không tạo trùng.
+function taoThuMucTatCa(token) {
+  const mail = nguoiGui(token); if (!mail) return loi("Phiên đăng nhập hết hạn.");
+  if (mail !== "binhnguyen172003@gmail.com" && !docWeb("admins/" + encodeURIComponent(mail), token)) return loi("Chỉ quản lý được tạo thư mục.");
+  let trang = "", ds = [];
+  do {
+    const r = UrlFetchApp.fetch("https://firestore.googleapis.com/v1/projects/" + DU_AN + "/databases/(default)/documents/hocvien?pageSize=300" + (trang ? "&pageToken=" + trang : ""), { headers: { Authorization: "Bearer " + token }, muteHttpExceptions: true });
+    if (r.getResponseCode() !== 200) return loi("Không đọc được danh sách học viên.");
+    const j = JSON.parse(r.getContentText()); (j.documents || []).forEach(x => ds.push([decodeURIComponent(x.name.split("/").pop()), giaiTruong(x.fields)])); trang = j.nextPageToken || "";
+  } while (trang);
+  const khoa = LockService.getScriptLock(); khoa.waitLock(25000);
+  try {
+    ds.filter(([, h]) => !h.vaiTro || h.vaiTro === "hocvien").forEach(([m, h]) => {
+      const id = thuMucHocVien(m, h.ten); MON.forEach(mon => thuMucCon(id, "mon", m + "|" + mon, mon));
+    });
+  } finally { khoa.releaseLock(); }
+  return tra({ ok: true, soHocVien: ds.length, thuMuc: "https://drive.google.com/drive/folders/" + thuMucGoc() });
 }
 function giaiAnh(x) {
   const s = String(x || "").replace(/^data:image\/jpeg;base64,/, "");

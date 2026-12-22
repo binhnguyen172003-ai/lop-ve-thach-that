@@ -2597,7 +2597,14 @@ function renderDriveBaiTap() {
   const box = $("#drive-bai-tap"); if (!box) return;
   if (nopDrive()) {   // nộp thẳng vào Drive: học viên không cần khung này, giáo viên chỉ cần nút mở thư mục
     box.hidden = !isTeacher; const u = driveURL(NOP_DRIVE_THU_MUC, true);
-    box.innerHTML = isTeacher ? `<b>Ảnh bài nộp trên Drive</b><p>Học viên gửi ảnh ngay trên web, ảnh tự vào thư mục theo tên bài và tên học viên. Mở bài và duyệt ở mục Kiểm tra bài bên dưới.</p>${u ? `<div class="acts"><a class="btn small" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Mở thư mục bài nộp ↗</a></div>` : ""}` : "";
+    box.innerHTML = isTeacher ? `<b>Ảnh bài nộp trên Drive</b><p>Học viên gửi ảnh ngay trên web. Trên Drive mỗi bạn một thư mục theo tên, trong đó chia Hình hoạ, Màu, Mỹ thuật 2. Tên thư mục ghi ngày nộp gần nhất. Duyệt bài ở mục Kiểm tra bài bên dưới.</p><div class="acts">${u ? `<a class="btn small" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Mở thư mục bài nộp ↗</a>` : ""}${isAdmin ? '<button type="button" class="btn small" id="drive-tao">Tạo thư mục cho tất cả học viên</button>' : ""}</div><p class="muted" id="drive-tao-st" role="status"></p>` : "";
+    const nut = $("#drive-tao");
+    if (nut) nut.onclick = async () => {
+      nut.disabled = true; const st = $("#drive-tao-st"); st.textContent = "Đang tạo thư mục, chờ khoảng 1 phút…";
+      try { const r = await (await fetch(nopDriveUrl, { method: "POST", body: JSON.stringify({ viec: "tao-thu-muc", token: await user.getIdToken() }) })).json();
+        st.textContent = r.ok ? `Đã có thư mục cho ${r.soHocVien} học viên. Bạn mới vào lớp sẽ tự có thư mục khi nộp bài đầu tiên.` : (r.loi || "Chưa tạo được, thử lại sau.");
+      } catch (e) { st.textContent = "Chưa tạo được. Kiểm tra mạng rồi bấm lại."; } finally { nut.disabled = false; }
+    };
     return;
   }
   box.hidden = !isTeacher && !la2K9(myHv);
