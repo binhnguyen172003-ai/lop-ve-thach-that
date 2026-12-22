@@ -17,6 +17,7 @@ import { ngayVietNam, ngaySinhHopLe, hienNgaySinh, denSinhNhat } from "./sinh-nh
 // =====================================================================
 import { firebaseConfig, ADMIN_EMAIL, EMAIL_NHAN_THONG_BAO } from "../../config/firebase-config.js?v=20261009b";
 import { FILE_LIMITS, FILE_TYPES, fileExt, fileSize, validateFiles, attachmentStorage, uploadError, validAttachmentPath } from "./attachments.js?v=20261009b";
+import { MON_HOC } from "../../data/mon-hoc.js?v=20261222gop";
 import { GIAO_TRINH_MAU as GT_LO_TRINH } from "../../data/giao-trinh-mau.js?v=20261010bf";
 import { createResourceWorkspace, ADVANCED_SEEDS } from "./resource-workspace.js?v=20261013auditComplete";
 import { createResourceCache } from "./resource-cache.js?v=20261013resourceFast";
@@ -2439,31 +2440,26 @@ function renderLessons() {
   $("#bt-khoa").innerHTML = csAll.concat(["Chung"]).map(c => `<option>${esc(c)}</option>`).join("");
   if (csAll.concat(["Chung"]).includes(selectedCourse)) $("#bt-khoa").value = selectedCourse;
   // Học viên chỉ thấy các khoá được cấp (không khớp khoá nào thì vẫn hiện hết để em không bị trống trang).
-  const cap = khoaDuocCap();
-  let cs = isTeacher ? csAll : csAll.filter(c => cap.includes(goc(c)));
-  if (!cs.length) cs = csAll;
+  const cap = khoaDuocCap(), csGT = MON_HOC.map(m => m.khoa).concat(csAll.filter(c => !monCua(c)));
+  let cs = isTeacher ? csGT : csGT.filter(c => cap.some(k => cungMon(k, c)));
+  if (!cs.length) cs = csGT;
   if (khoaMuon && csAll.length) { const k = cs.find(c => goc(c) === khoaMuon); if (k) course = k; khoaMuon = null; }
   const hien = lessons.filter(l => cs.includes(l.khoa));
   // Quản lý luôn thấy khung này: lần đầu để nạp, về sau để cập nhật bài có sẵn (bài tự thêm không bị đụng tới).
   $("#seed-box").hidden = !isAdmin;
   $("#seed-title").textContent = lessons.length ? "Cập nhật giáo trình có sẵn" : "Giáo trình đang trống";
   $("#btn-seed").textContent = lessons.length ? "Cập nhật giáo trình có sẵn" : "Nạp giáo trình có sẵn";
-  if (!cs.length) {
-    $("#course-tabs").innerHTML = ""; $("#gt-td").innerHTML = ""; $("#gt-loc").innerHTML = ""; $("#lesson").hidden = true;
-    $("#gt-ds").innerHTML = isAdmin ? `<p class="muted gt-trong">Chưa có bài lý thuyết nào. Bấm “Nạp giáo trình có sẵn” ở khung bên dưới, hoặc tự thêm bài.</p>` : "";
-    $("#gt-che").hidden = true; $("#gt-buoi").hidden = false; $("#gt-wrap").classList.add("che-buoi"); renderTheoBuoi();   // chưa có bài lý thuyết: vẫn có lộ trình theo buổi
-    return;
-  }
   if (window.__gtMoBuoi) { const k = cs.find(c => /hình ho[aạ]\s*cơ bản/i.test(goc(c))); if (k) course = k; window.__gtMoBuoi = false; }
-  if (!cs.includes(course)) course = cs[0];
+  if (!cs.includes(course)) course = cs.find(c => cungMon(c, course || "")) || cs[0];
   // Bảng thuật ngữ Trung – Việt (assets/js/hinh-bai.js): tải riêng lần đầu mở giáo trình, xong thì vẽ lại
   if (!hinhBai && !hinhBaiDang) { hinhBaiDang = true; import("./hinh-bai.js?v=20261010bf").then(m => { hinhBai = m; renderLessons(); }).catch(() => { hinhBaiDang = false; }); }
   const tenMon = c => goc(c).replace("Màu & bố cục màu", "Màu & Bố cục màu");
-  $("#course-tabs").innerHTML = cs.map(c => { const ds = lessons.filter(l => l.khoa === c && !laLoTrinh(l)), xong = ds.filter(l => myProgress.bai[l.id]).length;
-    return `<button type="button" class="gt-mon-nut" data-c="${esc(c)}" aria-pressed="${c === course}"><b>${esc(tenMon(c))}</b><small class="num">${isTeacher ? ds.length + " bài" : `${xong}/${ds.length} bài`}</small></button>`; }).join("");
+  $("#course-tabs").innerHTML = cs.map(c => { const m = monCua(c), ds = lessons.filter(l => cungMon(l.khoa, c) && !laLoTrinh(l)), xong = ds.filter(l => myProgress.bai[l.id]).length;
+    const nho = m ? (buoiMod ? `${buoiMod.soBuoi(m.ma)} buổi${ds.length ? ` · ${ds.length} lý thuyết` : ""}` : "") : isTeacher ? ds.length + " bài" : `${xong}/${ds.length} bài`;
+    return `<button type="button" class="gt-mon-nut" data-c="${esc(c)}" aria-pressed="${c === course}"><b>${esc(tenMon(c))}</b><small class="num">${nho}</small></button>`; }).join("");
   $("#course-tabs").hidden = cs.length <= 1;
   $$("#course-tabs button").forEach(b => b.onclick = () => { if (course === b.dataset.c && !lessonId) return; course = b.dataset.c; dongBai(true); gtLoc = "tat"; renderLessons(); });
-  const list = lessons.filter(l => l.khoa === course);
+  const list = lessons.filter(l => cungMon(l.khoa, course));
   const baiSo = list.filter(l => !laLoTrinh(l));                       // bài đánh số (thẻ Lộ trình đứng riêng ở đầu)
   const trangThai = l => myProgress.bai[l.id] ? "xong" : (myProgress.xem || {})[l.id] ? "dang" : "chua";
   // Học theo thứ tự: bài trước hoàn thành mới mở bài sau (giáo viên, quản lý xem được hết)
@@ -2484,18 +2480,22 @@ function renderLessons() {
       <ul class="gt-td-ds"><li><span class="gt-dot xong"></span>Hoàn thành <b class="num">${xong}</b></li><li><span class="gt-dot dang"></span>Đang học <b class="num">${dang}</b></li><li><span class="gt-dot chua"></span>Chưa học <b class="num">${baiSo.length - xong - dang}</b></li></ul>
       ${tiep ? `<button type="button" class="btn primary gt-tiep" data-mo="${esc(tiep.id)}"><small>Bài tiếp theo</small><span>Bài ${pad2b(baiSo.indexOf(tiep) + 1)} · ${esc(tiep.ten.replace(/^(Bài|Chuyên đề)\s*[\d–-]+\s*[–-]\s*/i, ""))}</span><i aria-hidden="true">→</i></button>` : `<p class="gt-xong-het">🎉 Em đã hoàn thành cả môn này!</p>`}`;
   }
-  // ---- Hình hoạ cơ bản: xem theo buổi (bài trên lớp, về nhà) hoặc bài lý thuyết — gộp từ trang Bài theo buổi cũ
-  const coBuoi = /hình ho[aạ]\s*cơ bản/i.test(goc(course));
-  if (!window.__gtChe) window.__gtChe = "buoi";
-  const theoBuoiMo = coBuoi && window.__gtChe === "buoi";
-  $("#gt-che").hidden = !coBuoi;
-  if (coBuoi) {
-    $("#gt-che").innerHTML = [["buoi", "Theo buổi", "bài trên lớp, bài về nhà"], ["bai", "Bài lý thuyết", `${baiSo.length} bài`]].map(([k, t, d]) => `<button type="button" class="gt-che-nut" data-che="${k}" aria-pressed="${window.__gtChe === k}"><b>${t}</b><small>${d}</small></button>`).join("");
+  // ---- Môn có lộ trình theo buổi: một danh sách chuyên đề → buổi, bài lý thuyết nằm trong chuyên đề.
+  // Quản lý có thêm chế độ "Quản lý bài lý thuyết" (thẻ bài cũ) để sửa, xoá, đổi thứ tự bài.
+  const monDang = monCua(course), quanLyBai = isAdmin && window.__gtChe === "bai";
+  $("#gt-che").hidden = !(monDang && isAdmin);
+  if (monDang && isAdmin) {
+    $("#gt-che").innerHTML = [["buoi", "Theo buổi", "như học viên thấy"], ["bai", "Quản lý bài lý thuyết", `${baiSo.length} bài`]].map(([k, t, d]) => `<button type="button" class="gt-che-nut" data-che="${k}" aria-pressed="${(window.__gtChe || "buoi") === k}"><b>${t}</b><small>${d}</small></button>`).join("");
     $$("#gt-che [data-che]").forEach(b => b.onclick = () => { window.__gtChe = b.dataset.che; dongBai(true); renderLessons(); });
   }
+  const theoBuoiMo = !!monDang && !quanLyBai;
   $("#gt-buoi").hidden = !theoBuoiMo;
   $("#gt-wrap").classList.toggle("che-buoi", theoBuoiMo);
-  if (theoBuoiMo) { $("#gt-loc").hidden = true; $("#gt-ds").innerHTML = ""; $("#lesson").hidden = true; $("#gt-wrap").classList.remove("dang-doc"); renderTheoBuoi(); return; }
+  if (theoBuoiMo) {
+    gtBuoi = { ma: monDang.ma, lt: baiSo.map(l => ({ id: l.id, ten: l.ten, xong: !!myProgress.bai[l.id] })) };
+    if (lessonId && baiSo.some(l => l.id === lessonId)) { gtBuoi.moLT = lessonId; lessonId = null; }
+    $("#gt-loc").hidden = true; $("#gt-ds").innerHTML = ""; $("#lesson").hidden = true; $("#gt-wrap").classList.remove("dang-doc"); renderTheoBuoi(); return;
+  }
   // ---- Bộ lọc trạng thái
   const LOC = isTeacher ? [] : [["tat", "Tất cả", baiSo.length], ["dang", "Đang học", dang], ["chua", "Chưa học", baiSo.length - xong - dang], ["xong", "Hoàn thành", xong]];
   $("#gt-loc").innerHTML = LOC.map(([k, t, n]) => `<button type="button" class="tab" data-loc="${k}" aria-selected="${gtLoc === k}">${t} <span class="num">${n}</span></button>`).join("");
@@ -2524,23 +2524,12 @@ function renderLessons() {
     <div class="bai-tn-cuon"><table><thead><tr><th>Chữ Trung</th><th>Tiếng Việt</th><th>Khi vẽ, nhìn ở đâu</th></tr></thead><tbody>${hinhBai.THUAT_NGU.map(x => `<tr class="tn-${x.nhom === "Xương" ? "x" : x.nhom === "Cơ" ? "c" : "k"}"><td lang="zh">${esc(x.trung)}</td><td><b>${esc(x.viet)}</b></td><td>${esc(x.ve)}</td></tr>`).join("")}</tbody></table></div></details>` : "";
   const coAnh = l.anh && /^(https:|data:image\/|assets\/)/.test(l.anh);
   const anhMH = coAnh ? `<img class="gtb-anh" src="${esc(l.anh)}" alt="${esc(l.ten)}" loading="lazy" decoding="async">` : isAdmin ? `<p class="muted">Bài này chưa có ảnh. Bấm <b>Sửa tên, mô tả, ảnh</b> ở cuối bài để tải lên.</p>` : "";
-  // Sắp các đoạn có sẵn của bài vào đúng phần (không đổi chữ)
-  const P = chiaPhanBai(l.noidung || "");
-  const items = Array.isArray(l.buoc) ? l.buoc : [];
-  if (items.length) (l.loai === "noi-dung" ? P.kienthuc : P.quytrinh).push(l.loai === "noi-dung" ? items.map(x => "- " + x).join("\n") : items.map((x, q) => `${q + 1}. ${x}`).join("\n"));
-  const phan = (icon, ten, noi) => noi ? `<section class="gtb-phan"><h3><span aria-hidden="true">${icon}</span>${ten}</h3>${noi}</section>` : "";
-  const md = a => a.length ? `<div class="bai-md">${a.map(mdHTML).join("")}</div>` : "";
   const truoc = k > 0 ? baiSo[k - 1] : null, sau = k >= 0 && k < baiSo.length - 1 ? baiSo[k + 1] : null, sauKhoa = sau && !moKhoa(sau);
   const nutXong = isTeacher ? "" : `<button type="button" class="btn ${tt === "xong" ? "" : "primary"} gtb-xong" id="mark">${tt === "xong" ? "✓ Đã hoàn thành · bấm để bỏ" : "Đánh dấu đã hoàn thành bài này"}</button>`;
   $("#lesson").innerHTML = `<button type="button" class="gtb-ve" id="gtb-ve">‹ Tất cả bài · ${esc(tenMon(course))}</button>
     <header class="gtb-dau"><p class="eyebrow">${k >= 0 ? `Bài ${pad2b(k + 1)}/${baiSo.length}` : "Lộ trình"} · ${esc(tenMon(l.khoa))}</p><h2>${esc(l.ten)}</h2>
       ${isTeacher ? `<span class="chip">${hvXong(l)} học viên đã hoàn thành</span>` : `<span class="gt-chip ${tt}"><i aria-hidden="true">${TT[tt][1]}</i>${TT[tt][0]}</span>`}</header>
-    ${phan("🎯", "Mục tiêu cần đạt", md(P.muctieu))}
-    ${phan("📘", "Kiến thức cần nắm", md(P.kienthuc) + tnHTML)}
-    ${phan("🖼️", "Hình ảnh minh hoạ", anhMH)}
-    ${phan("🪜", "Quy trình thực hiện", md(P.quytrinh))}
-    ${phan("⚠️", "Lỗi thường gặp & cách sửa", md(P.loi))}
-    ${phan("✅", "Yêu cầu hoàn thành", md(P.yeucau) + (l.ghichu ? `<p class="gc"><b>Anh chị dặn:</b> ${esc(l.ghichu)}</p>` : "") + (nutXong ? `<p class="muted gtb-ghichu">Làm xong bài và tự kiểm theo các ý trên rồi mới bấm hoàn thành. Mở bài chỉ được tính là “Đang học”.</p>${nutXong}` : ""))}
+    ${noiDungBai(l, tnHTML, anhMH, nutXong ? `<p class="muted gtb-ghichu">Làm xong bài và tự kiểm theo các ý trên rồi mới bấm hoàn thành. Mở bài chỉ được tính là “Đang học”.</p>${nutXong}` : "")}
     <div class="gtb-chuyen${!truoc || !sau ? " gtb-chuyen-don" : ""}" role="navigation" aria-label="Chuyển bài">${truoc ? `<button type="button" data-mo="${esc(truoc.id)}"><small>‹ Bài trước</small><b>${esc(truoc.ten)}</b></button>` : "<span></span>"}${sau ? `<button type="button" data-mo="${esc(sau.id)}" class="sau${sauKhoa ? " khoa" : ""}"${sauKhoa ? ` data-truoc="${esc(l.ten)}"` : ""}><small>${sauKhoa ? "🔒 Hoàn thành bài này để mở" : "Bài tiếp theo ›"}</small><b>${esc(sau.ten)}</b></button>` : "<span></span>"}</div>
     ${isAdmin ? `<div class="gtb-ql"><b>Quản lý bài</b><button class="btn small" type="button" id="gtb-sua">Sửa tên, mô tả, ảnh</button><button class="btn small" type="button" id="gtb-len" ${k <= 0 ? "disabled" : ""}>↑ Lên</button><button class="btn small" type="button" id="gtb-xuong" ${k < 0 || k >= baiSo.length - 1 ? "disabled" : ""}>↓ Xuống</button><button class="btn small" type="button" id="del-l">Xoá bài này</button></div>` : ""}`;
   $("#gtb-ve").onclick = () => dongBai();
@@ -2555,6 +2544,20 @@ function renderLessons() {
     $("#gtb-sua").onclick = () => suaBai(l);
   }
 }
+// Nội dung một bài lý thuyết (dùng ở thẻ bài và trong giáo trình theo buổi)
+function noiDungBai(l, tnHTML = "", anhMH = "", cuoi = "") {
+  // Sắp các đoạn có sẵn của bài vào đúng phần (không đổi chữ)
+  const P = chiaPhanBai(l.noidung || "");
+  const items = Array.isArray(l.buoc) ? l.buoc : [];
+  if (items.length) (l.loai === "noi-dung" ? P.kienthuc : P.quytrinh).push(l.loai === "noi-dung" ? items.map(x => "- " + x).join("\n") : items.map((x, q) => `${q + 1}. ${x}`).join("\n"));
+  const phan = (icon, ten, noi) => noi ? `<section class="gtb-phan"><h3><span aria-hidden="true">${icon}</span>${ten}</h3>${noi}</section>` : "";
+  const md = a => a.length ? `<div class="bai-md">${a.map(mdHTML).join("")}</div>` : "";
+  return `${phan("🎯", "Mục tiêu cần đạt", md(P.muctieu))}${phan("📘", "Kiến thức cần nắm", md(P.kienthuc) + tnHTML)}${phan("🖼️", "Hình ảnh minh hoạ", anhMH)}${phan("🪜", "Quy trình thực hiện", md(P.quytrinh))}${phan("⚠️", "Lỗi thường gặp & cách sửa", md(P.loi))}${phan("✅", "Yêu cầu hoàn thành", md(P.yeucau) + (l.ghichu ? `<p class="gc"><b>Anh chị dặn:</b> ${esc(l.ghichu)}</p>` : "") + cuoi)}`;
+}
+const chuanMon = k => goc(k).normalize("NFC").toLowerCase().replace(/họa/g, "hoạ").replace(/\s+/g, " ");
+const cungMon = (a, b) => chuanMon(a) === chuanMon(b);
+const monCua = c => MON_HOC.find(m => cungMon(m.khoa, c));
+let gtBuoi = null, buoiMod = null;
 const laLoTrinh = l => /^lộ trình/i.test(String(l.ten || ""));
 let gtLoc = "tat", gtTha = null, gtMoKhoa = () => true;
 // Mở một bài: ghi "đang học" (chưa phải hoàn thành), có nút Quay lại để về danh sách
@@ -3281,7 +3284,7 @@ function veTinhDiem() {
 let dsBuoiNhac = null, tomTatNhac = null, dsBuoiTai = null;
 function taiDsBuoi() {
   if (dsBuoiNhac || dsBuoiTai) return;
-  dsBuoiTai = import("./theo-buoi.js?v=20261221theobuoi").then(m => { dsBuoiNhac = m.danhSachBuoi(); tomTatNhac = m.tomTat;
+  dsBuoiTai = import("./theo-buoi.js?v=20261222gop").then(m => { dsBuoiNhac = m.danhSachBuoi(); tomTatNhac = m.tomTat;
     try { capNhatNhac(); } catch (e) {} if (isTeacher) try { veKiemBai(); } catch (e) {} }).catch(() => { dsBuoiTai = null; });
 }
 const baiTiepCua = p => dsBuoiNhac ? tomTatNhac(dsBuoiNhac, { buoi: (p || {}).buoi || {}, buoiDang: (p || {}).buoiDang || "" }).dang : null;
@@ -3299,15 +3302,20 @@ function dsKipBai(hs) {
 /* ---------- Bài tập theo buổi (#theo-buoi): chỉ tải khi mở trang ---------- */
 let theoBuoi = null, theoBuoiTai = null, theoBuoiMail = "";
 function renderTheoBuoi() {
-  if (location.hash !== "#giao-trinh" || $("#gt-buoi").hidden || $("#tbuoi-body").hidden) return;
+  if (location.hash !== "#giao-trinh" || $("#gt-buoi").hidden || $("#tbuoi-body").hidden || !gtBuoi) return;
   if (!theoBuoi) {
-    theoBuoiTai = theoBuoiTai || import("./theo-buoi.js?v=20261221theobuoi").then(m => {
-      theoBuoi = m.taoTheoBuoi($("#tbuoi-body"), { danhDauLam: danhDauBuoiLam, danhDauDang: danhDauBuoiDang, cuonToi }); renderTheoBuoi();
-    }).catch(() => { theoBuoiTai = null; alertStatus("Chưa tải được bài theo buổi. Kiểm tra mạng rồi mở lại trang."); });
+    theoBuoiTai = theoBuoiTai || import("./theo-buoi.js?v=20261222gop").then(m => {
+      buoiMod = m;
+      theoBuoi = m.taoTheoBuoi($("#tbuoi-body"), { danhDauLam: danhDauBuoiLam, danhDauDang: danhDauBuoiDang, cuonToi,
+        xongLT: id => toggleProgress("bai", id).then(renderLessons),
+        veLT: id => { const l = lessons.find(x => x.id === id); if (!l) return ""; return noiDungBai(l, "", l.anh && /^(https:|data:image\/|assets\/)/.test(l.anh) ? `<img class="gtb-anh" src="${esc(l.anh)}" alt="${esc(l.ten)}" loading="lazy" decoding="async">` : ""); } });
+      renderLessons();
+    }).catch(() => { theoBuoiTai = null; alertStatus("Chưa tải được giáo trình theo buổi. Kiểm tra mạng rồi mở lại trang."); });
     return;
   }
   if (theoBuoiMail !== mail) { theoBuoi.quen(); theoBuoiMail = mail; }
-  theoBuoi.capNhat({ tienDo: { buoi: myProgress.buoi || {}, buoiDang: myProgress.buoiDang || "" }, giaoVien: isTeacher,
+  const g = gtBuoi; gtBuoi = { ma: g.ma, lt: g.lt };
+  theoBuoi.capNhat({ ...g, tienDo: { buoi: myProgress.buoi || {}, buoiDang: myProgress.buoiDang || "", dangMon: myProgress.dangMon || {} }, giaoVien: isTeacher,
     lop: isTeacher ? roster.map(r => ({ ten: r.ten || r.id, tienDo: progressAll[r.id] || {} })) : [] });
 }
 function luuBuoi(thay, traLai) {
@@ -3318,9 +3326,10 @@ function danhDauBuoiLam(id) {
   const b = myProgress.buoi = myProgress.buoi || {}, cu = b[id], moi = cu ? false : Date.now(); b[id] = moi;
   luuBuoi({ buoi: { [id]: moi } }, () => { const x = myProgress.buoi || {}; if (x[id] === moi) x[id] = cu || false; });
 }
-function danhDauBuoiDang(id) {
-  const cu = myProgress.buoiDang || ""; myProgress.buoiDang = id;
-  luuBuoi({ buoiDang: id }, () => { if (myProgress.buoiDang === id) myProgress.buoiDang = cu; });
+function danhDauBuoiDang(ma, id) {
+  const dm = myProgress.dangMon = myProgress.dangMon || {}, cu = dm[ma] || "", cuCu = myProgress.buoiDang || "";
+  dm[ma] = id; if (ma === "hhcb") myProgress.buoiDang = id;   // trường cũ buoiDang vẫn dùng cho nhắc "có lịch mà chưa có bài"
+  luuBuoi({ dangMon: { [ma]: id }, ...(ma === "hhcb" ? { buoiDang: id } : {}) }, () => { if (dm[ma] === id) { dm[ma] = cu; if (ma === "hhcb") myProgress.buoiDang = cuCu; } });
 }
 
 /* ---------- Quản lý: tự kiểm tra luật bảo mật trên Firebase có đúng bản mới không ---------- */
@@ -5370,7 +5379,7 @@ async function onUser(u) {
     if (attendanceCache) { myDiemdanh = attendanceCache; troLyDaTai.diemDanh = true; }
     // Tiến độ đồng bộ trực tiếp: học trên điện thoại thì máy tính cũng thấy ngay, không ghi đè lẫn nhau
     listen(doc(db, "tiendo", mail), d => { const x = d.exists() ? d.data() : {};
-      myProgress = { bai: x.bai || {}, baitap: x.baitap || {}, xem: x.xem || {}, driveBai: x.driveBai || {}, driveHistory: x.driveHistory || {}, buoi: x.buoi || {}, buoiDang: x.buoiDang || "", lichEm: x.lichEm || [], hoiDi: x.hoiDi || {}, veNgay: x.veNgay || {}, mucTieu: x.mucTieu || null }; veTinhDiem(); saveData(); renderLessons(); renderTheoBuoi(); renderResources(); renderHomework(); renderTiles(); });
+      myProgress = { bai: x.bai || {}, baitap: x.baitap || {}, xem: x.xem || {}, driveBai: x.driveBai || {}, driveHistory: x.driveHistory || {}, buoi: x.buoi || {}, buoiDang: x.buoiDang || "", dangMon: x.dangMon || {}, lichEm: x.lichEm || [], hoiDi: x.hoiDi || {}, veNgay: x.veNgay || {}, mucTieu: x.mucTieu || null }; veTinhDiem(); saveData(); renderLessons(); renderTheoBuoi(); renderResources(); renderHomework(); renderTiles(); });
     listen(doc(db, "nhanxet", mail), d => { troLyDaTai.diem = true; myFeedback = d.exists() ? d.data() : {}; renderHomework(); renderMyProg(); saveData(); });
     listen(doc(db, "anhbaitap", mail), d => { myAnhBT = d.exists() ? d.data() : {}; renderHomework(); });
     // Điểm danh của chính em (lỗi quyền thì im lặng, panel vẫn hiện hướng dẫn)
