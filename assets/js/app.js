@@ -976,9 +976,8 @@ function tinhRank(dd, prog, fb, ten) {
   const baiTap = Object.values((prog || {}).baitap || {}).filter(sau).length;
   const baiHoc = Object.values((prog || {}).bai || {}).filter(sau).length;
   const gioi = Object.values(fb || {}).filter(x => x && sau(x.luc) && soDiem(x.diem) !== null && soDiem(x.diem) >= 8).length;
-  const nb = ten ? nbAll().filter(b => !b.tg && b.hocVien && b.ngay > RANK_BAT_DAU && cungNguoi(ten, b.hocVien)) : [];
-  const top1 = nb.filter(b => b.hang === 1).length;
-  const dang = ten ? BAIVE_DONG.filter(b => laHocVien(b) && b.hocVien && b.ngay >= DANG_WEB_TU && cungNguoi(ten, b.hocVien)).length : 0;
+  // Bài vẽ nổi bật là bài của lớp, không cộng XP riêng cho học viên (22/12/2026). XP chỉ tính độ chăm: đi học, nộp bài, học bài, bài điểm cao.
+  const nb = [], top1 = 0, dang = 0;
   const thuongDs = ten ? [...(XP_THUONG || []), ...XP_DONG].filter(x => x.hocVien && cungNguoi(ten, x.hocVien)) : [];
   const thuong = thuongDs.reduce((a, x) => a + (Number(x.xp) || 0), 0);
   const xp = buoi * XP.buoi + baiTap * XP.baiTap + baiHoc * XP.baiHoc + gioi * XP.diemGioi + dang * XP.dangWeb + nb.length * XP.noiBat + top1 * XP.top1 + thuong;
@@ -1282,7 +1281,7 @@ document.addEventListener("keydown", e => {
   const tt = $("#xh-thanhtuu");
   if (tt) { tt.innerHTML = thanhTuuVongHTML(); vongXoay(tt, tt.querySelector(".tt-stage"), [...tt.querySelectorAll(".tt-car")], [...tt.querySelectorAll("#tt-dots button")], tt.querySelector("#tt-prev"), tt.querySelector("#tt-next"), null); }
 })();
-/* Trang chủ: chỉ hiện Top rank của lớp */
+/* Top rank trên trang chủ đã bỏ (22/12/2026); giữ hàm để chỗ khác gọi không lỗi */
 function veTopRank() {
   const box = $("#tr-list"); if (!box) return;
   const ten = [...new Set([...nbAll().filter(b => !b.tg && b.hocVien).map(b => b.hocVien), ...(XP_THUONG || []).map(x => x.hocVien), ...XP_DONG.map(x => x.hocVien)].filter(Boolean))];
