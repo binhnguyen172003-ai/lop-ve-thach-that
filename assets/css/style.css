@@ -4903,3 +4903,8 @@ i.tr{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-rad
 .mxh-nhung{width:100%;max-width:540px;height:620px;border:0;border-radius:10px;background:#fff}
 .mxh-nhom{max-width:520px;text-align:center;display:grid;gap:8px;justify-items:center;padding:20px 8px}
 .mxh-cho{align-self:center}
+/* Bài mới trên Pinterest trong mục Bài vẽ nổi bật */
+.nb-pin{margin-top:22px}
+.nb-pin-dau{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin-bottom:12px}
+.nb-pin-dau h3{font-family:var(--f-body);font-size:1.05rem;font-weight:700;margin:0}
+.nb-pin-dau h3 .muted{font-weight:500}

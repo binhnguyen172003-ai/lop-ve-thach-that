@@ -5,6 +5,9 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # 3 giờ một lần đưa lại web để cập nhật ghim Pinterest mới (mục Bài vẽ nổi bật)
+  schedule:
+    - cron: "17 */3 * * *"
 
 permissions:
   contents: read
@@ -24,6 +27,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      # Ghim mới trên Pinterest của lớp (ảnh + ngày đăng) cho mục Bài vẽ nổi bật. Lỗi thì giữ file cũ.
+      - name: Lấy ghim Pinterest mới
+        continue-on-error: true
+        run: node scripts/pin-moi.mjs
       # Gắn mã phiên bản mới vào đường dẫn file, để trình duyệt luôn tải bản mới nhất.
       - name: Gắn mã phiên bản
         run: sed -i -E "s/\?v=[0-9A-Za-z]+/?v=${GITHUB_SHA::8}/g" index.html assets/js/*.js

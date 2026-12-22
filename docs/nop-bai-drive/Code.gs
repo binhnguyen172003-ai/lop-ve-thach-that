@@ -65,8 +65,9 @@ function docWeb(duong, token) {
   return giaiTruong(f);
 }
 function giaiTruong(f) {
-  const v1 = v => v.stringValue !== undefined ? v.stringValue : v.integerValue !== undefined ? Number(v.integerValue) : v.doubleValue !== undefined ? v.doubleValue : v.booleanValue;
-  const o = {}; Object.keys(f || {}).forEach(k => { o[k] = f[k].arrayValue ? (f[k].arrayValue.values || []).map(v1) : v1(f[k]); }); return o;
+  const v1 = v => v.stringValue !== undefined ? v.stringValue : v.integerValue !== undefined ? Number(v.integerValue) : v.doubleValue !== undefined ? v.doubleValue
+    : v.arrayValue ? (v.arrayValue.values || []).map(v1) : v.mapValue ? giaiTruong(v.mapValue.fields) : v.booleanValue;
+  const o = {}; Object.keys(f || {}).forEach(k => { o[k] = v1(f[k]); }); return o;
 }
 // Quản lý bấm trên web: tạo sẵn thư mục cho mọi học viên (mỗi bạn 3 thư mục môn). Chạy lại không tạo trùng.
 function taoThuMucTatCa(token) {
@@ -122,12 +123,57 @@ function ghiNhatKy(ten, bai, soAnh) {
     p.setProperty(k, JSON.stringify(ds));
   } catch (e) { console.error(e); } finally { khoa.releaseLock(); }
 }
+// Ngày thi chung mọi trường; năm thi theo khoá: 2K9 thi 2027, 2K10 thi 2028, 2K11 thi 2029 (năm sinh + 18).
+const NGAY_THI = "05-23", KHOA_CHINH = [2009, 2010, 2011];
+// Đọc cả bảng của web bằng quyền chủ dự án (anh Bình), chỉ dùng cho mail buổi tối.
+function docBang(ten) {
+  let trang = "", ds = [];
+  do {
+    const r = UrlFetchApp.fetch("https://firestore.googleapis.com/v1/projects/" + DU_AN + "/databases/(default)/documents/" + ten + "?pageSize=300" + (trang ? "&pageToken=" + trang : ""), { headers: { Authorization: "Bearer " + ScriptApp.getOAuthToken() }, muteHttpExceptions: true });
+    if (r.getResponseCode() !== 200) throw new Error("Không đọc được " + ten + ": " + r.getResponseCode() + " " + r.getContentText().slice(0, 300));
+    const j = JSON.parse(r.getContentText()); (j.documents || []).forEach(x => ds.push([decodeURIComponent(x.name.split("/").pop()), giaiTruong(x.fields)])); trang = j.nextPageToken || "";
+  } while (trang);
+  return ds;
+}
+// Gom theo khoá: còn bao nhiêu ngày thi, ai nộp hôm nay, ai còn nợ bài đã tới hạn
+function tongHopKhoa(hvs, bais, tds, nay) {
+  const homNay = Date.parse(nay + "T00:00:00+07:00"), tien = {}; tds.forEach(([m, t]) => { tien[m] = t.baitap || {}; });
+  const namCua = h => Number(h.namSinh || String(h.ngaySinh || "").slice(0, 4)) || 0;
+  const giao = (b, m, h) => (!(b.choHv || []).length || b.choHv.indexOf(m) >= 0) && (!(b.khoaHV || []).length || b.khoaHV.map(Number).indexOf(namCua(h)) >= 0) && (!b.coSo || String(h.coso || "").indexOf(b.coSo) >= 0);
+  const nhom = {};
+  hvs.filter(([, h]) => !h.vaiTro || h.vaiTro === "hocvien").forEach(([m, h]) => {
+    const nam = namCua(h), k = KHOA_CHINH.indexOf(nam) >= 0 ? nam : 0, g = nhom[k] || (nhom[k] = { nop: [], no: [], soHv: 0 }); g.soHv++;
+    const ten = h.ten || m, td = tien[m] || {}, coBai = bais.filter(([, b]) => giao(b, m, h));
+    const nopNay = coBai.filter(([id]) => Number(td[id]) >= homNay).map(([, b]) => b.ten || "Bài tập");
+    const no = coBai.filter(([id, b]) => !td[id] && b.han && b.han <= nay && b.han >= Utilities.formatDate(new Date(homNay - 30 * 864e5), "Asia/Ho_Chi_Minh", "yyyy-MM-dd")).map(([, b]) => b.ten || "Bài tập");
+    if (nopNay.length) g.nop.push([ten, nopNay.join(", ")]);
+    if (no.length) g.no.push([ten, no.join(", ")]);
+  });
+  return Object.keys(nhom).map(Number).sort((x, y) => (x || 9999) - (y || 9999)).map(k => {
+    const ngayThi = k ? (k + 18) + "-" + NGAY_THI : "", con = k ? Math.round((Date.parse(ngayThi + "T00:00:00+07:00") - homNay) / 864e5) : null;
+    return { khoa: k ? "2K" + (k - 2000) : "Chưa có năm sinh", ngayThi, con, ...nhom[k] };
+  });
+}
 function guiBaoCaoNgay() {
   const p = PropertiesService.getScriptProperties(), nay = homNayVN(), ds = JSON.parse(p.getProperty("NK-" + nay) || "[]");
-  const ban = ds.map(d => d[1]).filter((t, i, a) => a.indexOf(t) === i).length, ngay = nay.split("-").reverse().slice(0, 2).join("/");
-  const an = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]), o = 'style="padding:8px 12px;border-bottom:1px solid #ddd;text-align:left"';
-  MailApp.sendEmail({ to: Session.getEffectiveUser().getEmail(), subject: "Bài nộp " + ngay + ": " + ban + " bạn, " + ds.length + " lượt",
-    htmlBody: ds.length ? '<table style="border-collapse:collapse;font-family:sans-serif"><tr>' + ["Giờ", "Học viên", "Bài", "Số ảnh"].map(t => "<th " + o + ">" + t + "</th>").join("") + "</tr>" + ds.map(d => "<tr>" + d.map(x => "<td " + o + ">" + an(x) + "</td>").join("") + "</tr>").join("") + "</table>" : "Hôm nay chưa có bạn nào nộp bài qua web." });
+  const ngay = nay.split("-").reverse().slice(0, 2).join("/");
+  const an = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]), o = 'style="padding:6px 10px;border-bottom:1px solid #ddd;text-align:left;vertical-align:top"';
+  const bang = (dau, hang) => '<table style="border-collapse:collapse;font-family:sans-serif;font-size:14px"><tr>' + dau.map(t => "<th " + o + ">" + t + "</th>").join("") + "</tr>" + hang.map(d => "<tr>" + d.map(x => "<td " + o + ">" + an(x) + "</td>").join("") + "</tr>").join("") + "</table>";
+  let khoa = null, loiDoc = "";
+  try { khoa = tongHopKhoa(docBang("hocvien"), docBang("baitap").filter(([id]) => !/^_de-/.test(id)), docBang("tiendo"), nay); } catch (e) { console.error(e); loiDoc = String(e.message || e); }
+  let html = "", tieuDe;
+  if (khoa) {
+    const soNop = khoa.reduce((a, g) => a + g.nop.length, 0), soNo = khoa.reduce((a, g) => a + g.no.length, 0);
+    tieuDe = "Bài nộp " + ngay + ": " + soNop + " bạn nộp, " + soNo + " bạn còn nợ bài";
+    html = khoa.map(g => '<h3 style="font-family:sans-serif;margin:22px 0 6px">' + an(g.khoa) + (g.ngayThi ? " · thi " + g.ngayThi.split("-").reverse().join("/") + " · còn " + g.con + " ngày" : "") + '</h3><p style="font-family:sans-serif;margin:0 0 8px;color:#555">' + g.soHv + " học viên · " + g.nop.length + " bạn nộp hôm nay · " + g.no.length + " bạn còn nợ bài đã tới hạn</p>"
+      + (g.nop.length ? "<p style=\"font-family:sans-serif;margin:8px 0 4px\"><b>Nộp hôm nay</b></p>" + bang(["Học viên", "Bài"], g.nop) : "")
+      + (g.no.length ? "<p style=\"font-family:sans-serif;margin:8px 0 4px\"><b>Chưa nộp (đã tới hạn, trong 30 ngày)</b></p>" + bang(["Học viên", "Bài còn thiếu"], g.no) : "")).join("");
+  } else {
+    tieuDe = "Bài nộp " + ngay + ": " + ds.map(d => d[1]).filter((t, i, a) => a.indexOf(t) === i).length + " bạn, " + ds.length + " lượt qua Drive";
+    html = '<p style="font-family:sans-serif;color:#b00">Chưa đọc được danh sách học viên trên web (' + an(loiDoc) + "), nên chưa tách theo khoá.</p>";
+  }
+  html += '<h3 style="font-family:sans-serif;margin:22px 0 6px">Ảnh gửi lên Drive hôm nay</h3>' + (ds.length ? bang(["Giờ", "Học viên", "Bài", "Số ảnh"], ds) : '<p style="font-family:sans-serif">Chưa có ảnh nào.</p>');
+  MailApp.sendEmail({ to: Session.getEffectiveUser().getEmail(), subject: tieuDe, htmlBody: html });
   Object.keys(p.getProperties()).filter(k => /^NK-/.test(k) && k < "NK-" + nay).forEach(k => p.deleteProperty(k));
 }
 // Chạy một lần để bật mail mỗi tối. Chạy lại không tạo trùng.

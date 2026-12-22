@@ -1,10 +1,13 @@
 import { createSessionData } from "./session-data.js?v=20261014audit1";
-import { giaoCho, khoaCua, tenKhoa, nhanKhoa, KHOA_CHINH } from "./giao-bai.js?v=20261221khoa";
+import { giaoCho, khoaCua, tenKhoa, nhanKhoa, KHOA_CHINH, namThiCua, ngayThiKhoa } from "./giao-bai.js?v=20261222thi";
+// Mốc thi của một học viên: ngày chung, năm theo khoá (2K9 → 2027, 2K10 → 2028…)
+const ngayThiHV = hv => ngayThiKhoa(hv, (MUC_TIEU.ngayThi[khoiOf(hv)] || MUC_TIEU.ngayThi["Khối H"]).slice(5), NAM_THI);
 import { MAU_DE, veDe, xuatDe } from "./de-thi.js?v=20261221khoa";
 import { DRIVE_BAI_TAP, NOP_DRIVE_URL, NOP_DRIVE_THU_MUC, la2K9, driveURL } from "./drive-bai-tap.js?v=20261021drive";
 import { taoTinhDiem } from "./diem-do.js?v=20261222sis";
 import { taoKiemBai, theTienDoEm, gomBai, loaiBai, LOAI_BAI as TEN_LOAI_BT, baiMoiNop, ngayVNCua } from "./kiem-bai.js?v=20261222kip";
 import { buoiCuaLop, buoiHomNay, maBuoi, veRoi, nhacHoc, nhacKipBai, bayNgay, suKienLich, linkGoogleLich, tepLich, tuDonHocThu } from "./nhac-hoc.js?v=20261222kip";
+import { loiNhanAnh, buoiCua } from "./loi-nhan.js?v=20261222c";
 import { maPin, laPinNgan, fbTrongNhom, nhungFacebook, layPin } from "./lien-ket.js?v=20261221";
 import { ngayVietNam, ngaySinhHopLe, hienNgaySinh, denSinhNhat } from "./sinh-nhat.js?v=20261011birthday";
 // =====================================================================
@@ -629,8 +632,9 @@ batPin();
 { const o = $("#fb-trang"), u = LIEN_HE.fanpage || "";
   if (o && /^https:\/\/www\.facebook\.com\//.test(u)) { o.hidden = false; o.innerHTML = `<summary>Bài mới trên trang Facebook của lớp</summary><iframe title="Trang Facebook của lớp" loading="lazy" src="${esc("https://www.facebook.com/plugins/page.php?" + new URLSearchParams({ href: u, tabs: "timeline", width: "340", height: "600", small_header: "true" }))}"></iframe>`; } }
 /* ---------- Kênh của lớp: mỗi tab nhúng thẳng giao diện nền tảng (TikTok, Instagram, Pinterest). Chỉ tải khi người xem cuộn tới. ---------- */
-function batMxh() {
+function batMxh(MXH_TAT = MXH) {
   const box = $("#mxh"), tab = $("#mxh-tab"), khung = $("#mxh-khung"); if (!box) return;
+  const MXH = MXH_TAT.filter(m => m.loai !== "pinterest");   // Pinterest đã hiện ở mục Bài vẽ của lớp
   if (!MXH.length) { box.hidden = true; return; }
   const ten = u => (u.match(/(?:tiktok|instagram|pinterest)\.com\/@?([^/?#]+)/) || [])[1] || "";
   const nap = (src, cu) => { document.querySelector(`script[data-mxh="${cu}"]`)?.remove(); const sc = document.createElement("script"); sc.src = src; sc.async = true; sc.dataset.mxh = cu; document.body.append(sc); };
@@ -1398,7 +1402,7 @@ const GHI_CHU = {
     // Khoá so sánh nhẹ: không ghép cả chuỗi ảnh base64 (rất nặng) mỗi lần tải lại, chỉ dùng độ dài + thời điểm đăng
     const k = [ky, !!user && isTeacher, isAdmin, XP_DONG.length, TT_DONG.length, ...ds.map(b => [b.id || "", b.luc || 0, b.anh ? b.anh.length : 0, b.top, b.hocVien, b.loai, b.ghiChu, b.chucVu, b.biDanh, biDanhCua(b), b.mau, b.hang].join("~"))].join("|");
     if (k === sig) return; sig = k;
-    if (!ds.length && !coThem()) { box.__vongCleanup?.(); box.innerHTML = `<p class="nb-rong">Chưa có bài nổi bật ${TEN[ky]}. ${ky === "tuan" ? "Anh chị sẽ cập nhật bài đẹp mỗi tuần." : `Bài tuần trước tự chuyển sang đây khi ${ky === "thang" ? "qua 1 tuần" : "qua 1 tháng"}.`}</p>`; return; }
+    if (!ds.length && !coThem()) { box.__vongCleanup?.(); box.innerHTML = `<p class="nb-rong">Chưa có Top 5 ${TEN[ky]} này. Xem bài mới đăng ngay bên dưới.</p>`; return; }
     const soThe = ds.length + (coThem() ? 1 : 0);
     box.innerHTML = `<div class="gv-stage nb-stage">${ds.map((b, i) => `<figure class="nb-card nb-tran${b.nv ? " nb-nv nv-" + nhanVienLop(b) : ""}" data-i="${i}">
         ${b.nv ? `<span class="nb-nv-tag">${esc(nhanVienTen(b))}</span>` : ""}
@@ -1439,11 +1443,24 @@ const GHI_CHU = {
     const cleanup = box.__vongCleanup;
     box.__vongCleanup = () => { captionObserver.disconnect(); cleanup?.(); };
   };
-  const chonKy = () => { if (daChon) return; ky = ["tuan", "thang", "nam"].find(k => locNoiBat(k).length) || "tuan"; $$("#nb-tabs [data-k]").forEach(x => x.setAttribute("aria-selected", x.dataset.k === ky)); };
+  const chonKy = () => { if (daChon) return; ky = ["tuan", "thang", "nam"].find(k => locNoiBat(k).length) || "tuan"; $$("#nb-tabs [data-k]").forEach(x => x.setAttribute("aria-selected", x.dataset.k === ky)); if (typeof vePin === "function") vePin(); };
   addEventListener("xephang-doi", () => ve());
   addEventListener("baive-doi", () => { chonKy(); ve(); });
   addEventListener("vaitro-doi", () => ve());
-  $$("#nb-tabs [data-k]").forEach(t => t.onclick = () => { daChon = true; ky = t.dataset.k; $$("#nb-tabs [data-k]").forEach(x => x.setAttribute("aria-selected", x === t)); ve(); });
+  $$("#nb-tabs [data-k]").forEach(t => t.onclick = () => { daChon = true; ky = t.dataset.k; $$("#nb-tabs [data-k]").forEach(x => x.setAttribute("aria-selected", x === t)); ve(); vePin(); });
+  // Bài mới đăng trên Pinterest của lớp trong tuần / tháng / năm đang chọn (data/pin-moi.json do GitHub cập nhật 3 giờ một lần)
+  const pinBox = $("#nb-pin"), SO_NGAY = { tuan: 7, thang: 31, nam: 366 };
+  let pins = null;
+  function vePin() {
+    if (!pinBox || !pins || !pins.ghim.length) return;
+    const ds = pins.ghim.filter(g => g.ngay && Date.now() - Date.parse(g.ngay) <= SO_NGAY[ky] * 864e5), link = pins.link || PINTEREST;
+    pinBox.hidden = false;
+    pinBox.innerHTML = `<div class="nb-pin-dau"><h3>Mới đăng trên Pinterest ${TEN[ky] === "năm" ? "trong năm" : TEN[ky] + " này"}${ds.length ? ` <span class="muted">· ${ds.length}${ds.length === pins.ghim.length ? "+" : ""} bài</span>` : ""}</h3><a class="btn small" href="${esc(link)}" target="_blank" rel="noopener">Xem tất cả${pins.tong ? " " + pins.tong : ""} bài ↗</a></div>
+      ${ds.length ? `<ul class="pin-ds nb-pin-ds">${ds.slice(0, 12).map(g => `<li><a href="https://www.pinterest.com/pin/${esc(g.id)}/" target="_blank" rel="noopener"><img src="${esc(g.anh)}" alt="${esc("Bài vẽ " + (g.bang || "của lớp"))}" loading="lazy" decoding="async" width="237" height="300"><span>${esc([g.bang, new Date(g.ngay).toLocaleDateString("vi-VN", { day: "numeric", month: "numeric", timeZone: "Asia/Ho_Chi_Minh" })].filter(Boolean).join(" · "))}</span></a></li>`).join("")}</ul>`
+        : `<p class="muted">${TEN[ky] === "năm" ? "Năm nay" : TEN[ky][0].toUpperCase() + TEN[ky].slice(1) + " này"} chưa có bài mới trên Pinterest.</p>`}`;
+  }
+  if (pinBox) new IntersectionObserver((es, ob) => { if (!es.some(e => e.isIntersecting)) return; ob.disconnect();
+    fetch("data/pin-moi.json", { cache: "no-cache" }).then(r => r.json()).then(d => { pins = d; vePin(); }).catch(() => {}); }, { rootMargin: "600px" }).observe(pinBox.parentElement);
   // Mặc định mở mục có bài gần nhất (tuần → tháng → năm)
   chonKy();
   ve();
@@ -3388,7 +3405,7 @@ let doiTen = [], doiTenCuaToi = null, doiTenDaTai = "";
 // Trường Khác hoặc chưa chọn → null, dùng mốc chung theo khối.
 function mocThiCuaToi() {
   const tt = myHv && !isTeacher && myHv.truongThi;
-  if (!tt) return null;
+  if (!tt || namThiCua(myHv, NAM_THI) !== NAM_THI) return null;   // khoá sau: chưa có lịch trường, dùng mốc chung
   const kh = khoiOf(myHv);
   const maTruong = ({ HUCE: "XD", SIS: "QG", NUAE: "SP" })[tt] || tt;
   const ds = LICH_THI.map(e => ({ ...e, n: daysUntil(e.ngay) }))
@@ -3403,6 +3420,7 @@ function capNhatBadgeThi() {
   if (mail && !isTeacher && !hvTuMayChu) return;
   const m = mocThiCuaToi();
   if (m) { datBadgeThi(m, m.truong); return; }
+  if (mail && !isTeacher && myHv && namThiCua(myHv, NAM_THI) !== NAM_THI) { const ng = ngayThiHV(myHv); datBadgeThi({ ngay: ng, n: daysUntil(ng) }, "năm " + ng.slice(0, 4)); return; }
   const sap = LICH_THI.map(e => ({ ...e, n: daysUntil(e.ngay) })).filter(e => e.n >= 0).sort((a, b) => a.n - b.n)[0];
   if (sap) datBadgeThi(sap, "đầu tiên");
 }
@@ -3605,7 +3623,7 @@ function thongKe(dd, hv, fb) {
   const perWeek = co28 / (span / 7);
   const c30 = dem(k30, "co"), v30 = dem(k30, "vang"), att = c30 + v30 ? c30 / (c30 + v30) : null;
   let streak = 0; for (let i = keys.length - 1; i >= 0; i--) { if (dd[keys[i]] === "vang") streak++; else if (dd[keys[i]] === "phep") continue; else break; }
-  const khoi = khoiOf(hv), gioCan = MUC_TIEU.gioCan[khoi] || 300, ngayThi = MUC_TIEU.ngayThi[khoi];
+  const khoi = khoiOf(hv), gioCan = MUC_TIEU.gioCan[khoi] || 300, ngayThi = ngayThiHV(hv);
   const daysLeft = Math.max(0, daysUntil(ngayThi)), weeksLeft = Math.max(daysLeft / 7, 0.5);
   const gio = co * MUC_TIEU.gioMoiBuoi;
   const need = Math.max(0, (gioCan - gio) / MUC_TIEU.gioMoiBuoi / weeksLeft);
@@ -4110,7 +4128,7 @@ function renderDash(show) {
             <a class="dash-them" href="#bai-tap" data-dcham>Xem bài đã chữa →</a>` : `<p class="muted">Chưa có nhận xét. Nộp bài để anh chị chữa cho em nhé.</p>`}</section>
         ${mon.length ? `<section class="dash-o dash-lt"><h2>Lộ trình của em</h2><div class="dash-mons">${mon.map(m => `<button type="button" class="dash-monb${m === dang ? " on" : ""}" data-dmon="${esc(m.ten)}"><b>${esc(m.ten)}</b><small class="num">${m.xong}/${m.tong}</small></button>`).join("")}</div></section>` : ""}
       </div>
-      <div class="dash-nhanh" role="navigation" aria-label="Truy cập nhanh">${[["#bai-tap", "📝", "Bài tập"], ["#giao-trinh", "📚", "Giáo trình"], [PINTEREST, "📌", "Bài mẫu Pinterest"], ["#thi-thu", "⏱️", "Thi thử"], ["#bai-ve", "🖼️", "Bài vẽ"], ["#xep-hang", "🏆", "Xếp hạng"]].map(([h, i, t]) => `<a href="${esc(h)}"${h.startsWith("#") ? "" : ` target="_blank" rel="noopener"`}><i aria-hidden="true">${i}</i>${t}</a>`).join("")}</div>`;
+      <div class="dash-nhanh" role="navigation" aria-label="Truy cập nhanh">${[["#bai-tap", "📝", "Bài tập"], ["#giao-trinh", "📚", "Giáo trình"], [PINTEREST, "📌", "Bài mẫu Pinterest"], ["#thi-thu", "⏱️", "Thi thử"], ["#noi-bat", "🖼️", "Bài vẽ"], ["#xep-hang", "🏆", "Xếp hạng"]].map(([h, i, t]) => `<a href="${esc(h)}"${h.startsWith("#") ? "" : ` target="_blank" rel="noopener"`}><i aria-hidden="true">${i}</i>${t}</a>`).join("")}</div>`;
     ganHomNay(box);
     $$("#dash [data-dbt]").forEach(x => x.onclick = () => { location.hash = "#bai-tap"; requestAnimationFrame(() => setTimeout(() => { const c = $(`#hw-list [data-nhac-id="bt-${CSS.escape(x.dataset.dbt)}"]`); if (c) { c.scrollIntoView({ block: "center", behavior: "smooth" }); c.classList.add("dash-sang"); setTimeout(() => c.classList.remove("dash-sang"), 2200); } }, 80)); });
     $$("#dash [data-dtiep]").forEach(x => x.onclick = () => { const l = lessons.find(y => y.id === x.dataset.dtiep); if (!l) return; khoaMuon = goc(l.khoa); lessonId = null; location.hash = "#giao-trinh"; requestAnimationFrame(() => { renderLessons(); moBai(l.id); }); });
@@ -4190,7 +4208,7 @@ function renderTiles() {
     { href: "#khoa-hoc", t: "Khóa học, eBook", d: "Video tham khảo, sách và tài liệu" },
     { href: "#goc-nghe-thuat", t: "Góc nghệ thuật", d: "Kiến thức, phim ảnh và tài liệu miễn phí" },
     { href: "#giao-trinh", t: isTeacher ? "Xem giáo trình" : "Giáo trình", d: isTeacher ? `${lessons.length} bài, kèm bài theo buổi` : `Đã học ${daHoc}/${lessons.length} bài` },
-    isTeacher && { href: "#bai-ve", t: "Đăng bài vẽ học viên", d: "Chụp bài, chọn loại bài, đăng lên web" },
+    isTeacher && { href: "#noi-bat", t: "Đăng bài vẽ học viên", d: "Chụp bài, chọn loại bài, đăng lên web" },
     isTeacher && { href: "#ban-tin", t: "Đăng bản tin", d: "Tin nổi bật tuần, hoạ cụ, lý thuyết" },
   ].filter(x => x && (isTeacher || !["#bai-tap", "#giao-trinh"].includes(x.href)));   // học viên đã có 2 mục này ở lối đi nhanh phía trên
   box.innerHTML = (!isTeacher ? theRank(tinhRank(myDiemdanh, myProgress, myFeedback, (myHv && myHv.ten) || (user && user.displayName))) + theThanhTuu(tinhThanhTuu(myDiemdanh, myProgress, myFeedback, (myHv && myHv.ten) || (user && user.displayName), homework)) : "") + tiles.map(x => `<a class="acc-tile" href="${x.href}"><b>${x.t}${x.n ? ` <span class="nbadge num">${x.n}</span>` : ""}</b><span class="muted">${esc(x.d)}</span><i aria-hidden="true">→</i></a>`).join("");
@@ -4628,13 +4646,27 @@ function capNhatNhac() {
     // Mỗi ngày một nhắc: còn bao nhiêu ngày đến kỳ thi (theo khối của học viên)
     if (!isTeacher && myHv) {
       const mocTT = mocThiCuaToi();
-      const khoiHv = khoiOf(myHv), ngayThi = mocTT ? mocTT.ngay : (MUC_TIEU.ngayThi[khoiHv] || MUC_TIEU.ngayThi["Khối H"]), conNgay = mocTT ? mocTT.n : daysUntil(ngayThi);
+      const khoiHv = khoiOf(myHv), ngayThi = mocTT ? mocTT.ngay : ngayThiHV(myHv), conNgay = mocTT ? mocTT.n : daysUntil(ngayThi);
       if (conNgay > 0) {
         const ndNhac = mocTT ? `Trường ${mocTT.truong} (${mocTT.dot}) dự kiến thi ${mocTT.hienThi}/${mocTT.ngay.slice(0, 4)}. Đây không phải lịch thi chính thức.` : `Mốc ôn luyện dự kiến ${ngayVN(ngayThi)}. Đây không phải lịch thi chính thức.`;
         ds.push({ id: "ngaythi-" + hom, icon: "🗓", muc: "", tieuDe: `Còn ${conNgay} ngày đến kỳ thi`, nd: ndNhac, link: "#giao-trinh", dich: "#my-prog" });
         // toast một lần mỗi 24 giờ (nhớ trên máy này)
         let lanBao = 0; try { lanBao = Number(localStorage.getItem("lvtt-ngaythi-bao")) || 0; } catch (e) {}
         if (Date.now() - lanBao >= 86400000) { toast(`🗓 Còn ${conNgay} ngày đến kỳ thi`); try { localStorage.setItem("lvtt-ngaythi-bao", String(Date.now())); } catch (e) {} }
+      }
+    }
+    // Lời nhắn kiểu anh chị nhắn tin: vắng buổi gần đây, nợ bài, còn bao nhiêu ngày thi (năm thi theo khoá)
+    if (!isTeacher && myHv) {
+      const vang = Object.keys(myDiemdanh || {}).filter(k => myDiemdanh[k] === "vang" && (Date.parse(hom) - Date.parse(k.slice(0, 10))) / 864e5 <= 3).sort().pop();
+      const noBai = homework.filter(h => giaoCho(h, { ...myHv, id: mail }) && !myProgress.baitap[h.id] && h.han && ngayConLai(h.han) < 0 && ngayConLai(h.han) >= -30).map(h => h.ten || "Bài tập");
+      const ngThi = mocThiCuaToi()?.ngay || ngayThiHV(myHv);
+      const gio = new Date(Date.now() + (new Date().getTimezoneOffset() + 420) * 6e4).getHours(), buoi = buoiCua(gio);   // giờ Việt Nam
+      const diem = Object.values(myFeedback || {}).filter(x => x && soDiem(x.diem) !== null && soDiem(x.diem) >= 0 && soDiem(x.diem) <= 10).sort((a, b) => (b.luc || 0) - (a.luc || 0)).slice(0, 6);
+      const diemTB = diem.length >= 2 ? diem.reduce((n, x) => n + soDiem(x.diem), 0) / diem.length : null;   // ít nhất 2 bài mới nhận xét điểm
+      const loi = loiNhanAnh({ ten: myHv.ten, vang: vang && vang.slice(0, 10), hom, noBai, conNgay: daysUntil(ngThi), namThi: ngThi.slice(0, 4), buoi, diemTB, diemDat: MUC_TIEU.diemDat });
+      if (loi) {
+        ds.unshift({ id: "anhnhan-" + hom + buoi, icon: "✉️", muc: noBai.length || vang ? "gap" : "", tieuDe: buoi === "sang" ? "Anh nhắn em buổi sáng" : buoi === "toi" ? "Anh nhắn em buổi tối" : "Anh nhắn em", nd: loi, link: noBai.length ? "#bai-tap" : "#tong-quan", ...(noBai.length ? { hw: "past" } : {}) });
+        const k = "lvkv-anhnhan-" + mail, dau = hom + (buoi || "ngay"); if (store.get(k, "") !== dau) { store.set(k, dau); toast("✉️ " + loi); }   // mỗi buổi bật lên một lần
       }
     }
     const tin = lvUnreadMsgs(), tb = lvUnreadTB();

@@ -8,3 +8,7 @@ export const giaoCho = (h, r) => (!Array.isArray(h.choHv) || !h.choHv.length || 
   && (!chonKhoa(h) || chonKhoa(h).includes(khoaCua(r)))
   && (!h.coSo || String(r.coso || "").includes(h.coSo));
 export const nhanKhoa = h => (chonKhoa(h) || []).sort((a, b) => a - b).map(tenKhoa).join(", ");
+// Ngày thi dùng chung mọi trường; năm thi theo khoá: 2K9 thi năm 2027, 2K10 năm 2028, 2K11 năm 2029.
+// md = "tháng-ngày" của mốc chung, namMacDinh = năm thi khi chưa biết năm sinh.
+export const namThiCua = (r, namMacDinh) => khoaCua(r) ? khoaCua(r) + 18 : namMacDinh;
+export const ngayThiKhoa = (r, md, namMacDinh) => namThiCua(r, namMacDinh) + "-" + md;

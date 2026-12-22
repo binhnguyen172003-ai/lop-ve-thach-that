@@ -8,3 +8,10 @@ test("giao theo khoá: tất cả, một khoá, hai khoá, kèm cơ sở; bài c
   assert.equal(nhan({ khoaHV: [2010, 2011], coSo: "Kim Quan" }), "bc"); assert.equal(nhan({ choHv: ["d"] }), "d");
   assert.equal(nhanKhoa({ khoaHV: [2011, 2009] }), "2K9, 2K11"); assert.equal(nhanKhoa({}), "");
 });
+
+test("năm thi theo khoá: 2K9 → 2027, 2K10 → 2028, chưa có năm sinh → năm mặc định", async () => {
+  const { namThiCua, ngayThiKhoa } = await import("../assets/js/giao-bai.js");
+  assert.equal(ngayThiKhoa({ namSinh: 2009 }, "05-23", 2027), "2027-05-23");
+  assert.equal(ngayThiKhoa({ ngaySinh: "2010-04-02" }, "05-23", 2027), "2028-05-23");
+  assert.equal(namThiCua({}, 2027), 2027);
+});
