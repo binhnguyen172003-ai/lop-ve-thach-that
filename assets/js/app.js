@@ -4,9 +4,10 @@ import { giaoCho, khoaCua, tenKhoa, nhanKhoa, KHOA_CHINH, namThiCua, ngayThiKhoa
 const ngayThiHV = hv => ngayThiKhoa(hv, (MUC_TIEU.ngayThi[khoiOf(hv)] || MUC_TIEU.ngayThi["Khối H"]).slice(5), NAM_THI);
 import { MAU_DE, veDe, xuatDe } from "./de-thi.js?v=20261221khoa";
 import { DRIVE_BAI_TAP, NOP_DRIVE_URL, NOP_DRIVE_THU_MUC, la2K9, driveURL } from "./drive-bai-tap.js?v=20261021drive";
-import { taoTinhDiem } from "./diem-do.js?v=20261222sis";
-import { taoKiemBai, theTienDoEm, gomBai, loaiBai, LOAI_BAI as TEN_LOAI_BT, baiMoiNop, ngayVNCua } from "./kiem-bai.js?v=20261222kip";
+import { taoTinhDiem, cachXet } from "./diem-do.js?v=20261222sis";
+import { taoKiemBai, theTienDoEm, gomBai, tinhChoEm, loaiBai, LOAI_BAI as TEN_LOAI_BT, baiMoiNop, ngayVNCua } from "./kiem-bai.js?v=20261222dc";
 import { buoiCuaLop, buoiHomNay, maBuoi, veRoi, nhacHoc, nhacKipBai, bayNgay, suKienLich, linkGoogleLich, tepLich, tuDonHocThu } from "./nhac-hoc.js?v=20261222kip";
+import { tinhNghi, goiYBai, nhacNghi, meoNgay } from "./dieu-chinh.js?v=20261222dc";
 import { loiNhanAnh, buoiCua } from "./loi-nhan.js?v=20261222c";
 import { batDay, trangThaiDay } from "./day-tb.js?v=20261222";
 import { maPin, laPinNgan, fbTrongNhom, nhungFacebook, layPin } from "./lien-ket.js?v=20261221";
@@ -2059,7 +2060,7 @@ let app, auth, db;
 
 let teachers = [], feedbackAll = {}, myFeedback = {};
 let diemdanhAll = {}, myDiemdanh = {}, myHv = null, hvTuMayChu = false, myChucVu = "", myGvDoc = null;
-let troLyDaTai = { diemDanh: false, diem: false, bai: false };
+let troLyDaTai = { diemDanh: false, diem: false, bai: false, tienDo: false };
 const fastData = createSessionData();
 let staffReady = new Set(), staffSynced = new Set(), staffSaveTimer = 0, staffRenderFrame = 0;
 const staffRole = () => isAdmin ? "admin" : "teacher";
@@ -2569,7 +2570,7 @@ async function napNoiDungBuoi(tep) {
   const st = $("#nd-buoi-st"); st.textContent = "Đang kiểm tra tệp…";
   try {
     const chuoi = await tep.text(); let d = null; try { d = JSON.parse(chuoi); } catch (e) {}
-    buoiMod = buoiMod || await import("./theo-buoi.js?v=20261222khung");
+    buoiMod = buoiMod || await import("./theo-buoi.js?v=20261222dc");
     if (!buoiMod.hopLe(d)) { st.textContent = "Tệp này không phải tệp nội dung giáo trình. Chọn lại đúng tệp."; return; }
     if (chuoi.length > 600000) { st.textContent = "Tệp quá lớn, chưa nạp được."; return; }
     await timed("Nạp nội dung theo buổi", setDoc(doc(db, "giaotrinh", "_lotrinh"), { json: chuoi, luc: Date.now(), nguoi: mail }));
@@ -2929,7 +2930,7 @@ function veKiemBai() {
   if (!isTeacher) { if (box.previousElementSibling !== $("#hw-workspace")) $("#hw-workspace").after(box); box.innerHTML = myHv ? theTienDoEm(gomBai({ homework, roster: [{ ...myHv, id: mail }], progress: { [mail]: myProgress }, feedback: { [mail]: myFeedback }, homNay, giaoCho }), esc) : ""; return; }
   if (box.previousElementSibling !== $("#hw-overview")) $("#hw-overview").after(box);
   kiemBaiM ||= taoKiemBai({ esc, toast,
-    lay: () => { const hs = roster.filter(r => r.vaiTro !== "giaovien" && !teachers.some(t => t.id === r.id)); return { homework, roster: hs, progress: progressAll, feedback: feedbackAll, homNay: ngayVietNam(), giaoCho, kip: dsKipBai(hs) }; },
+    lay: () => { const hs = roster.filter(r => r.vaiTro !== "giaovien" && !teachers.some(t => t.id === r.id)); return { homework, roster: hs, progress: progressAll, feedback: feedbackAll, homNay: ngayVietNam(), giaoCho, kip: dsKipBai(hs), sat: dsTheoSat(hs) }; },
     linkAnh: (uid, hid) => driveBaiLink(progressAll[uid], hid) || anhTrongBai(uid, hid),
     luuDuyet: (hid, uid, d) => timed("Duyệt bài", setDoc(doc(db, "nhanxet", uid), { [hid]: { ...d, hanLamLai: d.trangThai === "dat" ? "" : new Date(Date.now() + 3 * 864e5 + 7 * 36e5).toISOString().slice(0, 10), nguoiCham: tenToi(), luc: Date.now() } }, { merge: true })),
     guiTin: async (uid, nd) => {
@@ -3302,7 +3303,7 @@ function veTinhDiem() {
 let dsBuoiNhac = null, tomTatNhac = null, dsBuoiTai = null;
 function taiDsBuoi() {
   if (dsBuoiNhac || dsBuoiTai) return;
-  dsBuoiTai = import("./theo-buoi.js?v=20261222khung").then(m => { dsBuoiNhac = m.danhSachBuoi(); tomTatNhac = m.tomTat;
+  dsBuoiTai = import("./theo-buoi.js?v=20261222dc").then(m => { dsBuoiNhac = m.danhSachBuoi(); tomTatNhac = m.tomTat;
     try { capNhatNhac(); } catch (e) {} if (isTeacher) try { veKiemBai(); } catch (e) {} }).catch(() => { dsBuoiTai = null; });
 }
 const baiTiepCua = p => dsBuoiNhac ? tomTatNhac(dsBuoiNhac, { buoi: (p || {}).buoi || {}, buoiDang: (p || {}).buoiDang || "" }).dang : null;
@@ -3317,12 +3318,27 @@ function dsKipBai(hs) {
   }).filter(Boolean);
 }
 
+/* ---------- Tự điều chỉnh bài (dieu-chinh.js): một cách tính chung cho học viên và bảng của giáo viên ---------- */
+function theoSatEm(r, p, dd, fb) {
+  const hom = todayVN(), bai = homework.filter(h => giaoCho(h, r)), ten = id => (homework.find(h => h.id === id) || {}).ten || "bài gần nhất";
+  const nghi = tinhNghi({ hom, diemDanh: dd, hoiDi: p.hoiDi, ngayNop: ngayNopCua(p), veNgay: p.veNgay, lichEm: p.lichEm });
+  const no = bai.filter(h => h.han && h.han < hom && !(p.baitap || {})[h.id] && tinhChoEm(h, r, null, (fb || {})[h.id])).length;
+  const cham = Object.entries(fb || {}).filter(([, f]) => f && f.luc && f.trangThai).map(([id, f]) => ({ ten: ten(id), luc: f.luc, trangThai: f.trangThai, tieuChi: f.tieuChi, daNopLai: daNopLai(f, (p.baitap || {})[id]) }));
+  const mt = p.mucTieu || {}, c = cachXet(mt.cach);
+  return { nghi, no, goiY: goiYBai({ nghi, no, cham, soLoi: p.soLoi, ve: c ? c.ve.map(([k, t, max]) => [t, mt[k], max]) : [] }) };
+}
+// Của chính em: chờ đủ điểm danh, điểm, bài tập, tiến độ rồi mới tính, tránh nhắc nhầm lúc trang đang tải
+const theoSatCuaEm = () => !isTeacher && myHv && Object.values(troLyDaTai).every(Boolean) ? theoSatEm({ ...myHv, id: mail }, myProgress, myDiemdanh, myFeedback) : null;
+const veLaiGoiY = () => { try { renderTheoBuoi(); renderTiles(); capNhatNhac(); } catch (e) { console.warn(e); } };
+const theGoiY = g => g ? `<div class="dc-the"><span class="eyebrow">Bài dành cho em</span><b>${esc(g.ten)}</b><p>${esc(g.nd)}</p><small class="muted">${esc(g.vi)}</small></div>` : "";
+const dsTheoSat = hs => ["attendance", "progress", "feedback"].every(k => staffReady.has(k)) ? hs.map(r => ({ r, ...theoSatEm(r, progressAll[r.id] || {}, diemdanhAll[r.id], feedbackAll[r.id]) })) : null;
+
 /* ---------- Bài tập theo buổi (#theo-buoi): chỉ tải khi mở trang ---------- */
 let theoBuoi = null, theoBuoiTai = null, theoBuoiMail = "";
 function renderTheoBuoi() {
   if (location.hash !== "#giao-trinh" || $("#gt-buoi").hidden || $("#tbuoi-body").hidden || !gtBuoi) return;
   if (!theoBuoi) {
-    theoBuoiTai = theoBuoiTai || import("./theo-buoi.js?v=20261222khung").then(m => {
+    theoBuoiTai = theoBuoiTai || import("./theo-buoi.js?v=20261222dc").then(m => {
       buoiMod = m;
       theoBuoi = m.taoTheoBuoi($("#tbuoi-body"), { danhDauLam: danhDauBuoiLam, danhDauDang: danhDauBuoiDang, cuonToi,
         ghiLoi: ghiLoiBuoi, suaLT: id => { const l = lessons.find(x => x.id === id); if (l) suaBai(l); },
@@ -3334,7 +3350,7 @@ function renderTheoBuoi() {
   if (theoBuoiMail !== mail) { theoBuoi.quen(); theoBuoiMail = mail; }
   taiNoiDungBuoi();
   const g = gtBuoi;
-  theoBuoi.capNhat({ ...g, tienDo: { buoi: myProgress.buoi || {}, buoiDang: myProgress.buoiDang || "", dangMon: myProgress.dangMon || {}, soLoi: myProgress.soLoi || {} }, giaoVien: isTeacher,
+  theoBuoi.capNhat({ ...g, goiY: theGoiY(theoSatCuaEm()?.goiY), tienDo: { buoi: myProgress.buoi || {}, buoiDang: myProgress.buoiDang || "", dangMon: myProgress.dangMon || {}, soLoi: myProgress.soLoi || {} }, giaoVien: isTeacher,
     lop: isTeacher ? roster.map(r => ({ ten: r.ten || r.id, tienDo: progressAll[r.id] || {} })) : [] });
 }
 function luuBuoi(thay, traLai) {
@@ -3347,7 +3363,7 @@ function danhDauBuoiLam(id) {
 }
 // Sổ lỗi: học viên tự tích lỗi bài của từng buổi
 function ghiLoiBuoi(id, loi, co) {
-  const sl = myProgress.soLoi = myProgress.soLoi || {}, b = sl[id] = { ...(sl[id] || {}) }, cu = !!b[loi]; b[loi] = co;
+  const sl = myProgress.soLoi = myProgress.soLoi || {}, b = sl[id] = { ...(sl[id] || {}) }, cu = b[loi] || false; co = co ? Date.now() : false; b[loi] = co;   // lưu thời điểm để biết lỗi nào mới lặp lại
   luuBuoi({ soLoi: { [id]: { [loi]: co } } }, () => { const x = (myProgress.soLoi || {})[id]; if (x && x[loi] === co) x[loi] = cu; });
 }
 function danhDauBuoiDang(ma, id) {
@@ -4029,9 +4045,11 @@ function theHomNay() {
   const lich = suKienLich(o), ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
   return `<section class="dash-o hn-the" id="hn-the"><h2>Hôm nay của em</h2>
     ${hoc || (chon.length ? `<p class="muted">Hôm nay em không có lịch lên lớp.</p>` : "")}
+    ${theGoiY(theoSatCuaEm()?.goiY)}
     <div class="hn-dong"><div><b>${o.veRoi ? "Hôm nay em đã vẽ" : "Hôm nay em vẽ chưa?"}</b><span class="muted">${tuan.filter(x => x.ve).length}/7 ngày gần đây có vẽ</span></div>
       <ol class="hn-tuan" aria-label="7 ngày gần đây">${tuan.map(x => `<li class="${x.ve ? "co" : ""}${x.ngay === o.hom ? " nay" : ""}" aria-label="${TEN_NGAY[x.thu]}: ${x.ve ? "có vẽ" : "chưa vẽ"}">${x.thu}</li>`).join("")}</ol>
       ${o.veNgay[o.hom] ? `<button type="button" class="linkish" data-hn-ve>Bỏ đánh dấu</button>` : o.veRoi ? "" : `<button type="button" class="btn small primary" data-hn-ve>Em vẽ rồi</button>`}</div>
+    <p class="dc-meo"><b>Mẹo hôm nay:</b> ${esc(meoNgay(o.hom, o.homNay.map(b => b.mon).join(" ")))}</p>
     <details class="hn-lich" id="hn-lich"${(hnMo ?? !chon.length) ? " open" : ""}><summary>${chon.length ? `Buổi em đi học: <b>${chon.map(b => `${b.thu} ${b.tenCa.toLowerCase()}`).join(", ")}</b>` : "Chọn buổi em đi học để web nhắc đúng giờ"}</summary>
       <div class="hn-chon" role="group" aria-label="Buổi em đi học">${o.buoi.map(b => `<button type="button" data-hn-buoi="${maBuoi(b)}" aria-pressed="${o.lichEm.includes(maBuoi(b))}"><b>${b.thu} ${b.tenCa.toLowerCase()}</b><small>${esc(b.mon)}${/,/.test(b.noi) || !(myHv && myHv.coso) || !b.noi.includes(myHv.coso) ? `, ${esc(b.noi)}` : ""}</small></button>`).join("")}</div>
       <p class="muted">Web chỉ nhắc khi em đang mở. Muốn điện thoại tự báo cả khi tắt web, thêm vào lịch máy một lần:</p>
@@ -4365,9 +4383,11 @@ let xhDS = [], xhLoi = false, xhTai = false;
 
 /* ===== Vinh danh trên trang chủ: học viên tiêu biểu trong tháng (danh sách gọn kiểu Top rank cũ, ảnh thật) + một dải ban cán sự lớp =====
    Lưu ở bảng xephang: loai "vinhdanh" (hang 1–3 nếu xếp Nhất, Nhì, Ba), "cansu" (chucVu), "thanhtuu" (huy hiệu anh chị trao). anh: ảnh đã nén.
-   Quản lý thêm / sửa / xoá ngay trên trang chủ; kèm cộng hoặc bớt XP nếu cần. */
+   Ô "tu-<tháng>-n" do mã trên Google tự tính mỗi ngày (đi học, nộp bài, điểm cao). Quản lý thêm / sửa / xoá thêm bằng tay; bản tay luôn đứng trước bản tự động. */
+const laTu = x => /^tu-/.test(x.id || "");
 const CAN_SU = ["Lớp trưởng", "Lớp phó", "Lớp phó học tập", "Tổ trưởng"], VD_HANG = { 1: "Nhất", 2: "Nhì", 3: "Ba" };
-const vdAnh = x => /^data:image\/(webp|jpeg|png);base64,/.test(x.anh || "") ? x.anh : AVATAR[x.hocVien] || "";
+// Ảnh của mục này; chưa có thì dùng lại ảnh đã đăng gần nhất của chính bạn đó (tải một lần, tháng sau tự có)
+const vdAnh = x => { const co = y => /^data:image\/(webp|jpeg|png);base64,/.test(y.anh || ""); return co(x) ? x.anh : (xhDS.find(y => y.hocVien === x.hocVien && co(y)) || {}).anh || AVATAR[x.hocVien] || ""; };
 const vdHinh = (x, w, h) => vdAnh(x) ? `<img src="${esc(vdAnh(x))}" alt="${esc(x.hocVien)}" loading="lazy" decoding="async" width="${w}" height="${h}">` : `<span class="vd-ini" aria-hidden="true">${esc(initials(x.hocVien))}</span>`;
 function veVinhDanh() {
   const box = $("#vd-body"); if (!box) return;
@@ -4376,19 +4396,20 @@ function veVinhDanh() {
   $("#vd-thang") && ($("#vd-thang").textContent = `tháng ${thang + 1}/${nam}`);
   const vinh = xhDS.filter(x => (x.loai === "vinhdanh" || x.loai === "thanhtuu") && x.hocVien);
   let ds = vinh.filter(x => cungThang(x.luc || 0)), cu = false;
+  ds = [...ds.filter(x => !laTu(x)), ...ds.filter(laTu).filter(x => !ds.some(y => !laTu(y) && y.loai === "vinhdanh" && y.hocVien === x.hocVien)).sort((a, b) => a.id.localeCompare(b.id))];
   if (!ds.length) { ds = vinh.slice(0, 6); cu = !!ds.length; }
   // Nhất, Nhì, Ba lên đầu (trùng hạng thì lấy bạn mới nhất), còn lại theo ngày
   const hang = new Map(); [1, 2, 3].forEach(h => { const x = ds.find(y => y.loai === "vinhdanh" && Number(y.hang) === h); if (x) hang.set(x, h); });
   ds = [...hang.keys(), ...ds.filter(x => !hang.has(x))];
   const cs = []; xhDS.filter(x => x.loai === "cansu" && x.hocVien).forEach(x => { if (!cs.some(y => y.chucVu === x.chucVu && y.hocVien === x.hocVien)) cs.push(x); });
   cs.sort((a, b) => CAN_SU.indexOf(a.chucVu) - CAN_SU.indexOf(b.chucVu));
-  const sua = x => isAdmin ? `<span class="vd-nut">${x.loai === "thanhtuu" ? "" : `<button type="button" class="linkish" data-vds="${esc(x.id)}">Sửa</button>`}<button type="button" class="linkish" data-vdx="${esc(x.id)}">Xoá</button></span>` : "";
+  const sua = x => isAdmin ? `<span class="vd-nut">${x.loai === "thanhtuu" ? "" : `<button type="button" class="linkish" data-vds="${esc(x.id)}">Sửa</button>`}<button type="button" class="linkish" data-vdx="${esc(x.id)}">${laTu(x) ? "Ẩn bạn này" : "Xoá"}</button></span>` : "";
   const dong = x => { const h = hang.get(x);
     return `<li class="${h ? "h" + h : ""}"><span class="vd-hinh">${vdHinh(x, 72, 72)}${h ? `<i class="num" aria-hidden="true">${h}</i>` : ""}</span>
       <span class="vd-chu"><b>${esc(x.hocVien)}</b><small>${x.loai === "thanhtuu" ? "🏆 " + esc((THANH_TUU.find(a => a.ma === x.ma) || {}).ten || "Thành tựu") + (x.ghiChu ? " · " : "") : ""}${esc(x.ghiChu || "")}</small>${sua(x)}</span>
       <span class="vd-phai">${h ? "Hạng " + VD_HANG[h] : fmtDate(x.luc).replace(/\/\d{4}$/, "")}</span></li>`; };
   box.innerHTML = `
-    ${isAdmin ? `<div class="ctas vd-ql"><button class="btn primary small" type="button" id="vd-them">+ Vinh danh</button><button class="btn small" type="button" id="vd-cs">+ Ban cán sự</button><a class="btn small" href="#xep-hang">Cộng / bớt XP</a></div>` : ""}
+    ${isAdmin ? `<p class="muted vd-cu">Danh sách tự cập nhật lúc 6h, 20h và 22h theo buổi học, bài nộp và điểm trong tháng. Bấm Sửa để thêm ảnh.</p><div class="ctas vd-ql"><button class="btn primary small" type="button" id="vd-them">+ Vinh danh</button><button class="btn small" type="button" id="vd-cs">+ Ban cán sự</button><a class="btn small" href="#xep-hang">Cộng / bớt XP</a></div>` : ""}
     ${ds.length ? `${cu ? `<p class="muted vd-cu">Tháng này chưa có vinh danh mới. Gần đây nhất:</p>` : ""}<ol class="vd-list">${ds.map(dong).join("")}</ol>`
       : !xhTai ? `<p class="muted">${xhLoi ? "Chưa tải được mục này. Em mở lại trang sau ít phút nhé." : "Đang tải…"}</p>`
       : `<p class="muted">Tháng này chưa có vinh danh. Anh chị sẽ cập nhật khi có bạn đạt thành tích.</p>`}
@@ -4396,10 +4417,19 @@ function veVinhDanh() {
   $("#vd-them") && ($("#vd-them").onclick = () => moVinhDanh("vinhdanh"));
   $("#vd-cs") && ($("#vd-cs").onclick = () => moVinhDanh("cansu"));
   box.querySelectorAll("[data-vds]").forEach(b => b.onclick = () => { const x = xhDS.find(y => y.id === b.dataset.vds); if (x) moVinhDanh(x.loai, x); });
-  box.querySelectorAll("[data-vdx]").forEach(b => confirmButton(b, () => deleteDoc(doc(db, "xephang", b.dataset.vdx)).then(() => toast("Đã xoá."))));
+  box.querySelectorAll("[data-vdx]").forEach(b => { const x = xhDS.find(y => y.id === b.dataset.vdx); confirmButton(b, () => xoaVinhDanh(x), laTu(x) ? "Bấm lần nữa để ẩn" : undefined); });
+}
+// Mục tự động: xoá thôi thì hôm sau mã lại ghi, nên đánh dấu ở hồ sơ để mã bỏ qua bạn đó
+async function xoaVinhDanh(x) {
+  const b = writeBatch(db); b.delete(doc(db, "xephang", x.id));
+  if (laTu(x)) { const hv = roster.filter(r => String(r.ten || "").trim() === x.hocVien);
+    if (hv.length !== 1) return toast(hv.length ? "Có hai bạn trùng tên, chưa ẩn được. Đổi tên một bạn cho khác rồi thử lại." : "Chưa tải xong danh sách học viên, thử lại sau.", "err");
+    b.set(doc(db, "hocvien", hv[0].id), { anVinhDanh: true }, { merge: true }); }
+  await b.commit(); toast(laTu(x) ? "Đã ẩn. Bạn này sẽ không tự lên vinh danh nữa." : "Đã xoá.");
 }
 function moVinhDanh(loai, cu) {
   const ten = [...new Set(roster.map(r => r.ten).filter(Boolean))].sort((a, b) => a.localeCompare(b, "vi")), cs = loai === "cansu";
+  const tu = cu && laTu(cu);   // sửa mục tự động = lưu thành mục của quản lý, mã không ghi đè
   const chon = (v, n) => String(v) === String(n) ? " selected" : ""; let anh = (cu && cu.anh) || "", dangNen = false;
   const h = moHop(`<form class="vd-f" id="f-vd"><h3>${cu ? "Sửa" : "Thêm"} ${cs ? "ban cán sự" : "vinh danh"}</h3>
     <label>Học viên<input id="vd-ten" list="vd-ds-ten" required maxlength="80" placeholder="Gõ họ tên học viên" value="${esc(cu?.hocVien || "")}"></label>
@@ -4418,13 +4448,14 @@ function moVinhDanh(loai, cu) {
   $("#f-vd").onsubmit = async e => {
     e.preventDefault(); if (dangNen) return;
     const hv = $("#vd-ten").value.trim(), nut = e.target.querySelector("[type=submit]"); if (!hv) return;
-    const d = { hocVien: hv, loai, luc: cu?.luc || Date.now(), nguoi: tenToi() };
+    const d = { hocVien: hv, loai, luc: (!tu && cu?.luc) || Date.now(), nguoi: tenToi() };
     if (cs) { d.chucVu = $("#vd-cv").value; d.ghiChu = d.chucVu; } else { d.ghiChu = $("#vd-gc").value.trim(); const n = Number($("#vd-hang").value); if (n) d.hang = n; }
     if (anh) d.anh = anh;
     const xp = Number($("#vd-xp")?.value || 0);
     $("#vd-st").textContent = "Đang lưu…"; nut.disabled = true;
     try {
-      const b = writeBatch(db); b.set(cu ? doc(db, "xephang", cu.id) : doc(collection(db, "xephang")), d);
+      const b = writeBatch(db); b.set(cu && !tu ? doc(db, "xephang", cu.id) : doc(collection(db, "xephang")), d);
+      const an = !cs && roster.filter(r => r.anVinhDanh && String(r.ten || "").trim() === hv); if (an && an.length === 1) b.set(doc(db, "hocvien", an[0].id), { anVinhDanh: false }, { merge: true });   // vinh danh tay = cho hiện lại
       if (xp) b.set(doc(collection(db, "xephang")), { hocVien: hv, loai: "xp", xp, ghiChu: d.ghiChu, luc: d.luc, nguoi: d.nguoi });
       await timed("Lưu vinh danh", b.commit()); toast("Đã lưu vinh danh."); h.dong();
     } catch (err) { nut.disabled = false; $("#vd-st").textContent = err && err.code === "permission-denied" ? "Máy chủ không cho lưu. Đăng nhập lại bằng tài khoản quản lý rồi thử." : err && err.code === "resource-exhausted" ? "Máy chủ đang hết lượt trong ngày, thử lại sau 15h." : "Chưa lưu được, kiểm tra mạng."; }
@@ -4476,7 +4507,8 @@ function renderXHQL() {
 }
 function veDSXH() {
   const el = $("#xh-ds"); if (!el) return;
-  el.innerHTML = xhDS.length ? `<h4>Đã trao gần đây</h4><ul class="xh-ds">${xhDS.slice(0, 20).map(x => `<li><b>${esc(x.hocVien)}</b>
+  const tay = xhDS.filter(x => !laTu(x));
+  el.innerHTML = tay.length ? `<h4>Đã trao gần đây</h4><ul class="xh-ds">${tay.slice(0, 20).map(x => `<li><b>${esc(x.hocVien)}</b>
     <span>${x.loai === "xp" ? `${Number(x.xp) > 0 ? "+" : ""}${Number(x.xp) || 0} XP` : x.loai === "vinhdanh" ? "⭐ Vinh danh" : x.loai === "cansu" ? "👑 " + esc(x.chucVu || "Cán sự") : "🏆 " + esc((THANH_TUU.find(a => a.ma === x.ma) || {}).ten || x.ma)}</span>
     <small>${esc(x.ghiChu || "")} · ${esc(x.nguoi || "")} · ${fmtDate(x.luc)}</small>${isAdmin ? `<button type="button" class="linkish" data-xxh="${esc(x.id)}">Xoá</button>` : ""}</li>`).join("")}</ul>` : "";
   el.querySelectorAll("[data-xxh]").forEach(b => confirmButton(b, () => deleteDoc(doc(db, "xephang", b.dataset.xxh))));
@@ -4791,6 +4823,7 @@ function capNhatHocTapTroLy() {
     nhanXetGanNhat: diem.slice(0, 3).map(x => ({ diem: soDiem(x.diem), nhanXet: String(x.nhanXet || '').slice(0, 350) })) });
 }
 const THU = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
+let henNghi = 0;
 function capNhatNhac() {
   const t = window.__troLy; if (!t || !user) return;
   capNhatHocTapTroLy();
@@ -4853,7 +4886,17 @@ function capNhatNhac() {
       const gio = new Date(Date.now() + (new Date().getTimezoneOffset() + 420) * 6e4).getHours(), buoi = buoiCua(gio);   // giờ Việt Nam
       const diem = Object.values(myFeedback || {}).filter(x => x && soDiem(x.diem) !== null && soDiem(x.diem) >= 0 && soDiem(x.diem) <= 10).sort((a, b) => (b.luc || 0) - (a.luc || 0)).slice(0, 6);
       const diemTB = diem.length >= 2 ? diem.reduce((n, x) => n + soDiem(x.diem), 0) / diem.length : null;   // ít nhất 2 bài mới nhận xét điểm
-      const loi = loiNhanAnh({ ten: myHv.ten, vang: vang && vang.slice(0, 10), hom, noBai, conNgay: daysUntil(ngThi), namThi: ngThi.slice(0, 4), buoi, diemTB, diemDat: MUC_TIEU.diemDat });
+      // Mốc nghỉ 3 / 7 / 14 ngày: mỗi mốc bật lên một lần; hôm đó không bật thêm lời nhắn sáng, tối
+      const nghi = nhacNghi(myHv.ten, theoSatCuaEm()?.nghi), kn = "lvkv-nghi-" + mail;
+      if (nghi) {
+        ds.unshift({ ...nghi, link: "#tong-quan", dich: "#hn-the" });
+        if ((store.get(kn, null) || {}).id !== nghi.id && !henNghi) henNghi = setTimeout(() => {   // đợi 4 giây cho dữ liệu mới nhất về rồi mới bật
+          henNghi = 0; const n = myHv && nhacNghi(myHv.ten, theoSatCuaEm()?.nghi), k = "lvkv-nghi-" + mail;
+          if (n && (store.get(k, null) || {}).id !== n.id) { store.set(k, { id: n.id, hom }); toast(`${n.icon} ${n.tieuDe}. ${n.nd}`); }
+        }, 4000);
+      }
+      const nghiHomNay = !!nghi && (henNghi || (store.get(kn, null) || {}).hom === hom);
+      const loi = nghiHomNay ? null : loiNhanAnh({ ten: myHv.ten, vang: vang && vang.slice(0, 10), hom, noBai, conNgay: daysUntil(ngThi), namThi: ngThi.slice(0, 4), buoi, diemTB, diemDat: MUC_TIEU.diemDat });
       if (loi) {
         ds.unshift({ id: "anhnhan-" + hom + buoi, icon: "✉️", muc: noBai.length || vang ? "gap" : "", tieuDe: buoi === "sang" ? "Anh nhắn em buổi sáng" : buoi === "toi" ? "Anh nhắn em buổi tối" : "Anh nhắn em", nd: loi, link: noBai.length ? "#bai-tap" : "#tong-quan", ...(noBai.length ? { hw: "past" } : {}) });
         const k = "lvkv-anhnhan-" + mail, dau = hom + (buoi || "ngay"); if (store.get(k, "") !== dau) { store.set(k, dau); toast("✉️ " + loi); }   // mỗi buổi bật lên một lần
@@ -5331,7 +5374,7 @@ async function onUser(u) {
   staffReady = new Set(); staffSynced = new Set(); window.__rosterReady = false;
   roster = []; requests = []; teachers = []; progressAll = {}; feedbackAll = {};
   for (const k in anhCho) delete anhCho[k];
-  diemdanhAll = {}; myDiemdanh = {}; myHv = null; hvTuMayChu = false; troLyDaTai = { diemDanh: false, diem: false, bai: false }; lvReset(); khoMon = {}; khoGD = []; donAll = []; donCuaToi = []; donNhap = []; donTam = {}; khoLoi = ""; khoDaTai = false;
+  diemdanhAll = {}; myDiemdanh = {}; myHv = null; hvTuMayChu = false; troLyDaTai = { diemDanh: false, diem: false, bai: false, tienDo: false }; lvReset(); khoMon = {}; khoGD = []; donAll = []; donCuaToi = []; donNhap = []; donTam = {}; khoLoi = ""; khoDaTai = false;
   if (prevMail && prevMail !== mail) fastData.clear(prevMail);
   if (prevMail && prevMail !== mail) { resourceDocs = []; resourceCache.clear(prevMail); }
   if (prevMail && prevMail !== mail) try { localStorage.removeItem(DATA_KEY + prevMail); } catch (e) {} // máy dùng chung: xoá dữ liệu người trước
@@ -5478,11 +5521,11 @@ async function onUser(u) {
     if (attendanceCache) { myDiemdanh = attendanceCache; troLyDaTai.diemDanh = true; }
     // Tiến độ đồng bộ trực tiếp: học trên điện thoại thì máy tính cũng thấy ngay, không ghi đè lẫn nhau
     listen(doc(db, "tiendo", mail), d => { const x = d.exists() ? d.data() : {};
-      myProgress = { bai: x.bai || {}, baitap: x.baitap || {}, xem: x.xem || {}, driveBai: x.driveBai || {}, driveHistory: x.driveHistory || {}, buoi: x.buoi || {}, buoiDang: x.buoiDang || "", dangMon: x.dangMon || {}, soLoi: x.soLoi || {}, lichEm: x.lichEm || [], hoiDi: x.hoiDi || {}, veNgay: x.veNgay || {}, mucTieu: x.mucTieu || null }; veTinhDiem(); saveData(); renderLessons(); renderTheoBuoi(); renderResources(); renderHomework(); renderTiles(); });
-    listen(doc(db, "nhanxet", mail), d => { troLyDaTai.diem = true; myFeedback = d.exists() ? d.data() : {}; renderHomework(); renderMyProg(); saveData(); });
+      troLyDaTai.tienDo = true; myProgress = { bai: x.bai || {}, baitap: x.baitap || {}, xem: x.xem || {}, driveBai: x.driveBai || {}, driveHistory: x.driveHistory || {}, buoi: x.buoi || {}, buoiDang: x.buoiDang || "", dangMon: x.dangMon || {}, soLoi: x.soLoi || {}, lichEm: x.lichEm || [], hoiDi: x.hoiDi || {}, veNgay: x.veNgay || {}, mucTieu: x.mucTieu || null }; veTinhDiem(); saveData(); renderLessons(); renderTheoBuoi(); renderResources(); renderHomework(); renderTiles(); });
+    listen(doc(db, "nhanxet", mail), d => { troLyDaTai.diem = true; myFeedback = d.exists() ? d.data() : {}; renderHomework(); renderMyProg(); saveData(); veLaiGoiY(); });
     listen(doc(db, "anhbaitap", mail), d => { myAnhBT = d.exists() ? d.data() : {}; renderHomework(); });
     // Điểm danh của chính em (lỗi quyền thì im lặng, panel vẫn hiện hướng dẫn)
-    listen(doc(db, "diemdanh", mail), d => { troLyDaTai.diemDanh = true; myDiemdanh = d.exists() ? d.data() : {}; fastData.write(mail, "student", "attendance", myDiemdanh); renderMyProg(); }, () => renderMyProg());
+    listen(doc(db, "diemdanh", mail), d => { troLyDaTai.diemDanh = true; myDiemdanh = d.exists() ? d.data() : {}; fastData.write(mail, "student", "attendance", myDiemdanh); renderMyProg(); veLaiGoiY(); }, () => renderMyProg());
     renderMyProg();
   }
   // Giáo trình ít đổi. Học viên chỉ nghe MỘT dấu phiên bản (giaotrinh/_meta); dấu đổi mới tải lại cả bộ, nên vừa ít lượt đọc vừa thấy ngay bài mới.

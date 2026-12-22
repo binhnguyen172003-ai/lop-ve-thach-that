@@ -5065,3 +5065,9 @@ nav.on-hero .wrap .nav-phan .nav-p:not([aria-pressed="true"]),nav.on-hero .wrap>
 .dk-them summary::after{content:"+";margin-left:auto;font-size:1.3rem;line-height:1;color:var(--accent)}
 .dk-them[open] summary::after{content:"–"}
 .dk-them[open]{padding-bottom:14px}
+/* Tự điều chỉnh bài: gợi ý cho em, mẹo mỗi ngày */
+.dc-the{display:grid;gap:4px;margin:12px 0;padding:14px 16px;border:1px solid var(--rule);border-left:4px solid var(--accent);border-radius:12px;background:var(--sheet)}
+.dc-the p{margin:0;line-height:1.55}.dc-the .eyebrow{margin:0}
+.tbuoi-goiy .dc-the{margin:0 0 16px}
+.dc-meo{margin:0;padding:12px 0;border-bottom:1px solid var(--rule);line-height:1.55}
+.kb-muc{font-size:1rem;margin:16px 0 8px}

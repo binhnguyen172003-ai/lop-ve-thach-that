@@ -90,3 +90,16 @@ test("lời nhắn sáng: máy bật thông báo thì đẩy, chưa bật mà c�
   assert.equal(m.thu.length, 1); assert.equal(m.thu[0].to, "b@x.com");
   assert.match(m.thu[0].body, /Buổi hôm qua anh không thấy em đi học/);   // Chi có mặt, đã nộp: không email
 });
+
+test("tự vinh danh: đúng tháng, xếp theo độ chăm, bỏ giáo viên, bạn đã ẩn và bạn ít hoạt động; ghi đúng 5 ô, không lộ Gmail; lỗi không làm hỏng việc khác", () => {
+  const luc = Date.parse("2026-12-23T10:00:00+07:00"), cu = Date.parse("2026-12-20T10:00:00+07:00"), m = may(), ghi = [];
+  const hvs = [["a@x", { ten: "An" }], ["b@x", { ten: "Bình" }], ["c@x", { ten: "Chi", anVinhDanh: true }], ["d@x", { ten: "Dũng" }], ["g@x", { ten: "GV", vaiTro: "giaovien" }]];
+  const bais = [["b1", {}], ["b2", {}]], nop = { baitap: { b1: luc, b2: luc, daxoa: luc } }, hoc = { "2026-12-01_toi": "co", "2026-12-22_toi": "co", "2026-12-23_toi": "muon", "cs:2026-12-22_toi": "Bình Phú", "2026-12-24_toi": "vang" };
+  const td = { "a@x": nop, "b@x": { baitap: { b1: luc, b2: cu } }, "c@x": nop, "d@x": { baitap: { b1: luc } }, "g@x": nop }, dd = { "a@x": hoc, "b@x": hoc, "c@x": hoc, "g@x": hoc }, nx = { "a@x": { b1: { diem: "8,5", luc }, b2: { diem: 7, luc } } };
+  m.ctx.UrlFetchApp.fetch = (u, o) => { ghi.push([o.method, u.split("/documents/")[1], o.payload && JSON.parse(o.payload).fields]); return { getResponseCode: () => 200, getContentText: () => "{}" }; };
+  m.ctx.tuVinhDanh(hvs, bais, td, dd, nx);
+  assert.deepEqual(ghi.map(g => g[0] + " " + g[1]), ["patch xephang/tu-2026-12-1", "patch xephang/tu-2026-12-2", "delete xephang/tu-2026-12-3", "delete xephang/tu-2026-12-4", "delete xephang/tu-2026-12-5"]);
+  assert.equal(ghi[0][2].hocVien.stringValue, "An"); assert.equal(ghi[0][2].ghiChu.stringValue, "Đi học 2 buổi · nộp 2 bài · 1 bài từ 8 điểm"); assert.equal(ghi[0][2].hang.integerValue, "1");
+  assert.equal(ghi[1][2].ghiChu.stringValue, "Đi học 2 buổi · nộp 1 bài"); assert.ok(!JSON.stringify(ghi).includes("@"));
+  m.ctx.UrlFetchApp.fetch = () => { throw new Error("mất mạng"); }; assert.equal(m.ctx.tuVinhDanh(hvs, bais, td, dd, nx), null);
+});

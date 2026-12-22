@@ -54,6 +54,7 @@ export function taoTheoBuoi(box, { danhDauLam, danhDauDang, ghiLoi, cuonToi, veL
     box.innerHTML = `<details class="card tbuoi-mo"><summary><span><span class="eyebrow">Cách học</span><strong>${esc(md.tieuDe)}</strong></span><i aria-hidden="true">+</i></summary>
         <p class="tbuoi-loi">${esc(md.loi || "")}</p>
         <div class="tbuoi-muc">${(md.muc || []).map(m => `<div><h3>${esc(m.ten)}</h3><${m.soThuTu ? "ol" : "ul"}>${m.y.map(dongY).join("")}</${m.soThuTu ? "ol" : "ul"}></div>`).join("")}</div><div class="tbuoi-chua-gan"></div></details>
+      <div class="tbuoi-goiy"></div>
       <div class="tbuoi-tom"></div>
       <div class="tbuoi-luoi"><details class="tbuoi-ds"><summary>Danh sách buổi</summary><div class="tbuoi-ds-trong"></div></details><article class="lesson tbuoi-bai" tabindex="-1" aria-live="polite"></article></div>
       <div class="card tbuoi-lop" hidden></div>`;
@@ -75,6 +76,7 @@ export function taoTheoBuoi(box, { danhDauLam, danhDauDang, ghiLoi, cuonToi, veL
     if (!mo) mo = t.dang.id;
     const i = Math.max(0, ds.findIndex(b => b.id === mo)), b = ds[i], pt = t.tong ? Math.round(t.lam / t.tong * 100) : 0, dang = tienDo.buoiDang === b.id;
     const dl = demLoi(soLoi, ds), cu = $(".tbuoi-ds-trong").scrollTop;
+    $(".tbuoi-goiy").innerHTML = giaoVien ? "" : tt.goiY || "";
     $(".tbuoi-tom").innerHTML = giaoVien ? `<p class="muted">Anh chị đang xem như học viên. Tiến độ và lỗi của cả lớp ở cuối trang.</p>` : `<div class="tbuoi-so"><b>${t.lam}/${t.tong} buổi${t.lamMR ? ` · ${t.lamMR} mở rộng` : ""}</b>
       <div class="tbuoi-thanh" role="progressbar" aria-label="Bài về nhà đã làm" aria-valuemin="0" aria-valuemax="${t.tong}" aria-valuenow="${t.lam}"><i style="width:${pt}%"></i></div></div>
       <button class="btn small" type="button" data-tbuoi="${esc(t.dang.id)}">Học tiếp: ${esc(t.dang.nhan)} →</button>

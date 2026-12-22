@@ -22,7 +22,7 @@ test("Giáo trình gộp: kiến thức nằm trong buổi, có sổ lỗi, đ�
   const loi = await moTrang(page, DAY_DU), kt = page.locator(".tbuoi-bai .tbuoi-kt");
   await expect(kt).toBeVisible(); await expect(page.locator(".gt-che-nut:visible")).toHaveCount(0);
   await page.click('[data-tbuoi-loi="hinh"]'); await expect(page.locator('[data-tbuoi-loi="hinh"]')).toHaveAttribute("aria-pressed", "true");
-  expect(await page.evaluate(() => gtGhi.at(-1)[1].soLoi)).toEqual({ "keo-net-dan-net": { hinh: true } });
+  expect(await page.evaluate(() => gtGhi.at(-1)[1].soLoi["keo-net-dan-net"].hinh > 1e12)).toBe(true);
   await page.click("[data-tbuoi-so]"); await expect(page.locator(".tbuoi-soloi")).toContainText("Sai hình");
   await page.click('#course-tabs [data-c="Hình hoạ người · Khối H"]'); await expect(page.locator(".tbuoi-ds-trong h3")).toHaveCount(5);
   await expect(kt).toBeVisible(); await expect(page.locator(".tbuoi-bai li.co-buoc ol li").first()).toBeAttached();
