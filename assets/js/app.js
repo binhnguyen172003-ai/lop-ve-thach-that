@@ -992,7 +992,7 @@ function theRank(t) {
       <ul class="rk-chi"><li>${t.buoi} buổi đi học</li><li>${t.baiTap} bài tập đã nộp</li><li>${t.baiHoc} bài giáo trình</li><li>${t.gioi} bài điểm ≥ 8</li>${t.dang ? `<li>${t.dang} bài được đăng lên web</li>` : ""}<li>${t.nb} bài nổi bật</li>${t.thuong ? `<li>+${t.thuong} XP thưởng</li>` : ""}</ul>
       <button class="btn small rk-mo" type="button" data-rk="">Xem bảng hạng & cách leo rank</button>
       <details class="rk-cach"><summary>Cách leo hạng ▾</summary>
-        <p>Mỗi buổi đi học +${XP.buoi} XP · nộp 1 bài tập +${XP.baiTap} · học xong 1 bài giáo trình +${XP.baiHoc} · bài được chấm từ 8 điểm +${XP.diemGioi} · bài vẽ được anh chị đăng lên web +${XP.dangWeb} · có bài lên Top nổi bật +${XP.noiBat} (Top 1 thêm +${XP.top1}).</p>
+        <p>Mỗi buổi đi học +${XP.buoi} XP · nộp 1 bài tập +${XP.baiTap} · học xong 1 bài giáo trình +${XP.baiHoc} · bài được chấm từ 8 điểm +${XP.diemGioi} · bài vẽ được anh chị đăng lên web +${XP.dangWeb}.</p>
         <div class="rk-list">${RANK.map((r, j) => `<span class="${j === t.i ? "on" : ""}">${huyHieu(r, j, "sm")}<small>${r.xp}+</small></span>`).join("")}</div>
       </details></div></div>`;
 }
@@ -1207,7 +1207,6 @@ const cachXpHTML = () => `<ul class="xh-xpl">
     <li><b>+${XP.baiHoc}</b><span>Mỗi bài giáo trình học xong</span></li>
     <li><b>+${XP.diemGioi}</b><span>Mỗi bài được chấm từ 8 điểm</span></li>
     <li><b>+${XP.dangWeb}</b><span>Mỗi bài vẽ được anh chị đăng lên web (từ ${DANG_WEB_TU.split("-").reverse().join("/")})</span></li>
-    <li><b>+${XP.noiBat}</b><span>Có bài lên Bài vẽ nổi bật</span></li>
     <li><b>+${XP.top1}</b><span>Thêm nếu bài đạt Top 1</span></li></ul>`;
 const ttCardHTML = a => `${huyHieuTT(a, 4, "lg")}<b>${a.ten}</b><span>${a.mo}</span>
       <ol>${a.moc.map((m, j) => `<li style="--cc:${CAP[j + 1].mau}"><i>${CAP[j + 1].ten}</i>${m} ${a.dv}</li>`).join("")}</ol>${a.trao ? `<small>Anh chị trao</small>` : ""}`;
@@ -1397,7 +1396,7 @@ const GHI_CHU = {
     const thu = x => x.nv ? 0 : (x.top || 99);
     return ds.sort((a, b) => thu(a) - thu(b)).slice(0, 10).map(b => b.nv ? { ...b, tg: true, top: 0 } : b); };
   const coThem = () => !!(user && isTeacher);
-  const theThem = i => `<figure class="nb-card nb-add" data-i="${i}" data-add="1" role="button" tabindex="0" aria-label="Thêm bài vẽ mới"><div class="nb-add-in"><span class="nb-plus" aria-hidden="true">+</span><b>Thêm bài vẽ</b><small>Đăng ảnh bài học viên${isAdmin ? "<br>Chọn Top 5 ở trang Quản lý" : ""}</small></div></figure>`;
+  const theThem = i => `<figure class="nb-card nb-add" data-i="${i}" data-add="1" role="button" tabindex="0" aria-label="Thêm bài vẽ mới"><div class="nb-add-in"><span class="nb-plus" aria-hidden="true">+</span><b>Thêm bài vẽ</b><small>Đăng ảnh bài học viên</small></div></figure>`;
   let sig = "";
   const ve = () => {
     const ds = locNoiBat(ky).slice(0, 10);
@@ -1453,13 +1452,23 @@ const GHI_CHU = {
   // Bài mới đăng trên Pinterest của lớp trong tuần / tháng / năm đang chọn (data/pin-moi.json do GitHub cập nhật 3 giờ một lần)
   const pinBox = $("#nb-pin"), SO_NGAY = { tuan: 7, thang: 31, nam: 366 };
   let pins = null;
+  // Cả mục chỉ còn bài trên Pinterest (anh chỉ đăng bài đẹp lên đó): lọc theo bảng, mới đăng trước, xem thêm dần
+  let bang = "", soHien = 24;
   function vePin() {
     if (!pinBox || !pins || !pins.ghim.length) return;
-    const ds = pins.ghim.filter(g => g.ngay && Date.now() - Date.parse(g.ngay) <= SO_NGAY[ky] * 864e5), link = pins.link || PINTEREST;
+    const tatCa = pins.ghim, cacBang = [...new Set(tatCa.map(g => g.bang).filter(Boolean))], ds = tatCa.filter(g => !bang || g.bang === bang), link = pins.link || PINTEREST;
+    const tenBang = t => { const w = String(t).toLowerCase().split(/\s+/).map(x => /^(hau|mtcn|sis|huce|nuae|mt2|mt1)$/.test(x) ? x.toUpperCase() : x).join(" "); return w.charAt(0).toUpperCase() + w.slice(1); };
+    const ngay = g => g.ngay ? new Date(g.ngay).toLocaleDateString("vi-VN", { day: "numeric", month: "numeric", timeZone: "Asia/Ho_Chi_Minh" }) : "";
+    // 5 bài mới nhất hiện to, các bài trước hiện ô nhỏ bên dưới
+    const o = (g, nhanh) => `<li><a href="https://www.pinterest.com/pin/${esc(g.id)}/" target="_blank" rel="noopener"><img src="${esc(g.anhLon || g.anh)}" alt="${esc("Bài vẽ " + (g.bang || "của lớp"))}" ${nhanh ? 'loading="eager"' : 'loading="lazy"'} decoding="async" width="300" height="300"><span>${esc([g.bang && tenBang(g.bang), ngay(g)].filter(Boolean).join(" · "))}</span></a></li>`;
     pinBox.hidden = false;
-    pinBox.innerHTML = `<div class="nb-pin-dau"><h3>Mới đăng trên Pinterest ${TEN[ky] === "năm" ? "trong năm" : TEN[ky] + " này"}${ds.length ? ` <span class="muted">· ${ds.length}${ds.length === pins.ghim.length ? "+" : ""} bài</span>` : ""}</h3><a class="btn small" href="${esc(link)}" target="_blank" rel="noopener">Xem tất cả${pins.tong ? " " + pins.tong : ""} bài ↗</a></div>
-      ${ds.length ? `<ul class="pin-ds nb-pin-ds">${ds.slice(0, 12).map(g => `<li><a href="https://www.pinterest.com/pin/${esc(g.id)}/" target="_blank" rel="noopener"><img src="${esc(g.anh)}" alt="${esc("Bài vẽ " + (g.bang || "của lớp"))}" loading="lazy" decoding="async" width="237" height="300"><span>${esc([g.bang, new Date(g.ngay).toLocaleDateString("vi-VN", { day: "numeric", month: "numeric", timeZone: "Asia/Ho_Chi_Minh" })].filter(Boolean).join(" · "))}</span></a></li>`).join("")}</ul>`
-        : `<p class="muted">${TEN[ky] === "năm" ? "Năm nay" : TEN[ky][0].toUpperCase() + TEN[ky].slice(1) + " này"} chưa có bài mới trên Pinterest.</p>`}`;
+    pinBox.innerHTML = `<div class="nb-pin-dau"><div class="filters" role="group" aria-label="Lọc theo chủ đề">${[["", "Tất cả"], ...cacBang.map(b => [b, tenBang(b)])].map(([v, t]) => `<button type="button" class="chip-btn" data-pb="${esc(v)}" aria-pressed="${v === bang}">${esc(t)}</button>`).join("")}</div>
+        <a class="btn small" href="${esc(link)}" target="_blank" rel="noopener">Xem tất cả${pins.tong ? " " + pins.tong : ""} bài ↗</a></div>
+      <ul class="nb-pin-moi">${ds.slice(0, 5).map((g, i) => o(g, i < 2)).join("")}</ul>
+      ${ds.length > 5 ? `<h3 class="nb-pin-truoc">Các bài trước</h3><ul class="nb-pin-luoi">${ds.slice(5, 5 + soHien).map(g => o(g)).join("")}</ul>` : ""}
+      ${ds.length > 5 + soHien ? `<div class="nb-pin-them"><button type="button" class="btn" data-pin-them>Xem thêm ${Math.min(24, ds.length - 5 - soHien)} bài</button></div>` : ""}`;
+    pinBox.querySelectorAll("[data-pb]").forEach(b => b.onclick = () => { bang = b.dataset.pb; soHien = 24; vePin(); pinBox.querySelector(`[data-pb="${CSS.escape(bang)}"]`)?.focus(); });
+    pinBox.querySelector("[data-pin-them]")?.addEventListener("click", () => { soHien += 24; vePin(); });
   }
   if (pinBox) new IntersectionObserver((es, ob) => { if (!es.some(e => e.isIntersecting)) return; ob.disconnect();
     fetch("data/pin-moi.json", { cache: "no-cache" }).then(r => r.json()).then(d => { pins = d; vePin(); }).catch(() => {}); }, { rootMargin: "600px" }).observe(pinBox.parentElement);
@@ -2302,8 +2311,8 @@ function renderAccount(pending) {
     setStep(1); return;
   }
   const quyen = ds => `<ul class="quyen">${ds.map(x => `<li>${x}</li>`).join("")}</ul>`;
-  if (isAdmin) { $("#who-status").innerHTML = `<span class="chip">Quản lý</span>` + quyen(["Quản lý học viên: đi học, tiến độ, % đỗ", "Chọn Top 5 bài vẽ nổi bật tuần", "Duyệt tài khoản, cộng XP, kho hoạ cụ", "Sửa giáo trình, đăng bài vẽ, bản tin"]); setStep(4); return; }
-  if (isTeacher) { $("#who-status").innerHTML = `<span class="chip">${esc(myChucVu || "Giáo viên")}</span>` + quyen(["Điểm danh học viên", "Giao bài & chấm bài tập", "Đăng ảnh bài vẽ học viên", "Đăng bản tin nổi bật tuần"]) + `<p class="muted quyen-note">Top 5 bài nổi bật do quản lý chọn.</p>`; setStep(4); return; }
+  if (isAdmin) { $("#who-status").innerHTML = `<span class="chip">Quản lý</span>` + quyen(["Quản lý học viên: đi học, tiến độ, % đỗ", "Duyệt tài khoản, cộng XP, kho hoạ cụ", "Sửa giáo trình, đăng bài vẽ, bản tin"]); setStep(4); return; }
+  if (isTeacher) { $("#who-status").innerHTML = `<span class="chip">${esc(myChucVu || "Giáo viên")}</span>` + quyen(["Điểm danh học viên", "Giao bài & chấm bài tập", "Đăng ảnh bài vẽ học viên", "Đăng bản tin nổi bật tuần"]) ; setStep(4); return; }
   if (approved) { $("#who-status").innerHTML = `<span class="chip ok">Đã duyệt</span> Em đã vào học được rồi.`; setStep(4); return; }
   if (pendingReq && !editingReq) {
     $("#who-status").innerHTML = `<span class="chip line">Chờ duyệt</span>`;
@@ -4215,7 +4224,7 @@ function renderTiles() {
   const moBai = homework.filter(h => !h.han || h.han >= today).length;
   const tiles = [
     { href: "#lam-viec", t: "Trao đổi", n: tin + tb + viec, d: tin + tb + viec ? [tin && `${tin} tin nhắn mới`, tb && `${tb} thông báo mới`, viec && `${viec} việc chưa xong`].filter(Boolean).join(" · ") : (isTeacher ? "Nhắn tin, thông báo, giao việc" : "Nhắn anh chị, xem thông báo của lớp") },
-    isAdmin && { href: "#duyet", t: "Quản lý học viên", n: reqCount, d: `${roster.length} học viên · % đỗ · Top 5 tuần` + (reqCount ? ` · ${reqCount} chờ duyệt` : "") },
+    isAdmin && { href: "#duyet", t: "Quản lý học viên", n: reqCount, d: `${roster.length} học viên · % đỗ` + (reqCount ? ` · ${reqCount} chờ duyệt` : "") },
     isTeacher && { href: "#diem-danh", t: "Điểm danh", d: "Điểm danh buổi hôm nay" },
     { href: "#bai-tap", t: isTeacher ? "Giao & chấm bài tập" : "Bài tập", d: moBai ? `${moBai} bài đang mở` : "Chưa có bài đang mở" },
     { href: "#tai-khoan", t: "Tài khoản", d: "Thông tin cá nhân, ảnh đại diện và đăng xuất" },
@@ -5936,8 +5945,7 @@ function moDangBai(sua) {
       <label>Link kèm theo (không bắt buộc)<input id="bv-link" type="url" inputmode="url" maxlength="300" placeholder="https://… (video, bài đăng Facebook)" value="${esc(s.link || "")}"></label>
       ${isAdmin ? `<label class="check"><input type="checkbox" id="bv-mau"${s.mau ? " checked" : ""}> Bài mẫu giáo viên (hiện trong Bài nổi bật)</label>` : ""}
       </div></details>
-      ${sua ? "" : isAdmin ? `<label>Đưa lên Bài vẽ nổi bật<select id="bv-top"><option value="0">Không — chỉ vào mục Bài vẽ học viên</option>${[1, 2, 3, 4, 5].map(k => `<option value="${k}">Top ${k} tuần này</option>`).join("")}</select></label>`
-        : `<p class="muted hop-ghi">Bài vào mục <b>Bài vẽ học viên</b>. Quản lý sẽ chọn Top 5 bài nổi bật mỗi tuần.</p>`}
+      ${sua ? "" : `<p class="muted hop-ghi">Bài được lưu trên web và cộng XP cho học viên. Bài đẹp muốn khoe ở mục Bài vẽ của lớp thì đăng lên Pinterest của lớp.</p>`}
       <div class="hop-nut"><button class="btn primary" type="submit" id="bv-gui">${sua ? "Lưu thay đổi" : "Đăng bài"}</button><button class="btn" type="button" data-dong>Huỷ</button></div>
       <p class="status" id="bv-st" role="status"></p>
     </form>`, sua ? "Sửa bài vẽ" : "Đăng bài vẽ học viên");
@@ -6318,6 +6326,8 @@ async function nenLaiAnhCu(nut) {
   toast(xong ? `Đã nén lại ${xong} ảnh cũ.` : loi ? "Chưa nén được ảnh nào, thử lại sau." : "Các ảnh đã đủ nhẹ, không cần nén thêm.", loi && !xong ? "err" : undefined);
 }
 function renderTop5() {
+  // Top 5 đã bỏ (12/2026): mục Bài vẽ của lớp lấy bài từ Pinterest. XP các bạn đã nhận vẫn giữ nguyên.
+  return;
   const box = $("#ql-top5"); if (!box || !isAdmin) return;
   const gan = BAIVE_DONG.filter(b => (Date.parse(todayVN()) - Date.parse(b.ngay || "2000-01-01")) / 864e5 <= 45).sort((a, b) => (b.luc || 0) - (a.luc || 0));
   const o = k => BAIVE_DONG.find(b => tuanNay(b) && b.hang === k);
