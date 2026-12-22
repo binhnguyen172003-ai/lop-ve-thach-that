@@ -5005,3 +5005,4 @@ p.hv-day{margin:10px 0;padding:8px 12px}
 .tk-box .tk-in{margin:10px;padding:0 8px 0 14px;gap:12px;border:1px solid var(--rule,rgba(255,255,255,.14));border-radius:12px;background:rgba(255,255,255,.04)}
 .tk-box .tk-in input#tk-q{border:0!important;box-shadow:none!important;background:transparent!important;padding:0 4px!important;min-height:50px;border-radius:0}
 .tk-box .tk-in:focus-within{border-color:var(--accent)}
+.tbuoi-chung{margin-top:10px;font-size:.9rem}.tbuoi-chung summary{cursor:pointer;color:var(--graphite)}.tbuoi-chung ul{margin:6px 0 0}
