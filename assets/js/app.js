@@ -1465,10 +1465,11 @@ const GHI_CHU = {
     pinBox.innerHTML = `<div class="nb-pin-dau"><div class="filters" role="group" aria-label="Lọc theo chủ đề">${[["", "Tất cả"], ...cacBang.map(b => [b, tenBang(b)])].map(([v, t]) => `<button type="button" class="chip-btn" data-pb="${esc(v)}" aria-pressed="${v === bang}">${esc(t)}</button>`).join("")}</div>
         <a class="btn small" href="${esc(link)}" target="_blank" rel="noopener">Xem tất cả${pins.tong ? " " + pins.tong : ""} bài ↗</a></div>
       <ul class="nb-pin-moi">${ds.slice(0, 5).map((g, i) => o(g, i < 2)).join("")}</ul>
-      ${ds.length > 5 ? `<h3 class="nb-pin-truoc">Các bài trước</h3><ul class="nb-pin-luoi">${ds.slice(5, 5 + soHien).map(g => o(g)).join("")}</ul>` : ""}
-      ${ds.length > 5 + soHien ? `<div class="nb-pin-them"><button type="button" class="btn" data-pin-them>Xem thêm ${Math.min(24, ds.length - 5 - soHien)} bài</button></div>` : ""}`;
+      ${ds.length > 5 ? `<div class="nb-pin-truoc"><h3>Các bài trước <span class="muted">· ${ds.length - 5} bài</span></h3><span class="nb-pin-nut"><button type="button" class="gv-nav" data-pin-cuon="-1" aria-label="Xem bài mới hơn">‹</button><button type="button" class="gv-nav" data-pin-cuon="1" aria-label="Xem bài cũ hơn">›</button></span></div>
+        <ul class="nb-pin-luoi" tabindex="0" aria-label="Các bài trước, vuốt ngang để xem">${ds.slice(5).map(g => o(g)).join("")}</ul>` : ""}`;
     pinBox.querySelectorAll("[data-pb]").forEach(b => b.onclick = () => { bang = b.dataset.pb; soHien = 24; vePin(); pinBox.querySelector(`[data-pb="${CSS.escape(bang)}"]`)?.focus(); });
-    pinBox.querySelector("[data-pin-them]")?.addEventListener("click", () => { soHien += 24; vePin(); });
+    const hang = pinBox.querySelector(".nb-pin-luoi");
+    pinBox.querySelectorAll("[data-pin-cuon]").forEach(b => b.onclick = () => hang?.scrollBy({ left: Number(b.dataset.pinCuon) * hang.clientWidth * .8, behavior: "smooth" }));
   }
   if (pinBox) new IntersectionObserver((es, ob) => { if (!es.some(e => e.isIntersecting)) return; ob.disconnect();
     fetch("data/pin-moi.json", { cache: "no-cache" }).then(r => r.json()).then(d => { pins = d; vePin(); }).catch(() => {}); }, { rootMargin: "600px" }).observe(pinBox.parentElement);
