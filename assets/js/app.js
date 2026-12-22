@@ -7,7 +7,7 @@ import { DRIVE_BAI_TAP, NOP_DRIVE_URL, NOP_DRIVE_THU_MUC, la2K9, driveURL } from
 import { taoTinhDiem } from "./diem-do.js?v=20261222sis";
 import { taoKiemBai, theTienDoEm, gomBai, loaiBai, LOAI_BAI as TEN_LOAI_BT, baiMoiNop, ngayVNCua } from "./kiem-bai.js?v=20261222kip";
 import { buoiCuaLop, buoiHomNay, maBuoi, veRoi, nhacHoc, nhacKipBai, bayNgay, suKienLich, linkGoogleLich, tepLich, tuDonHocThu } from "./nhac-hoc.js?v=20261222kip";
-import { loiNhanAnh } from "./loi-nhan.js?v=20261222b";
+import { loiNhanAnh, buoiCua } from "./loi-nhan.js?v=20261222c";
 import { maPin, laPinNgan, fbTrongNhom, nhungFacebook, layPin } from "./lien-ket.js?v=20261221";
 import { ngayVietNam, ngaySinhHopLe, hienNgaySinh, denSinhNhat } from "./sinh-nhat.js?v=20261011birthday";
 // =====================================================================
@@ -4674,10 +4674,13 @@ function capNhatNhac() {
       const vang = Object.keys(myDiemdanh || {}).filter(k => myDiemdanh[k] === "vang" && (Date.parse(hom) - Date.parse(k.slice(0, 10))) / 864e5 <= 3).sort().pop();
       const noBai = homework.filter(h => giaoCho(h, { ...myHv, id: mail }) && !myProgress.baitap[h.id] && h.han && ngayConLai(h.han) < 0 && ngayConLai(h.han) >= -30).map(h => h.ten || "Bài tập");
       const ngThi = mocThiCuaToi()?.ngay || ngayThiHV(myHv);
-      const loi = loiNhanAnh({ ten: myHv.ten, vang: vang && vang.slice(0, 10), hom, noBai, conNgay: daysUntil(ngThi), namThi: ngThi.slice(0, 4) });
+      const gio = new Date(Date.now() + (new Date().getTimezoneOffset() + 420) * 6e4).getHours(), buoi = buoiCua(gio);   // giờ Việt Nam
+      const diem = Object.values(myFeedback || {}).filter(x => x && soDiem(x.diem) !== null && soDiem(x.diem) >= 0 && soDiem(x.diem) <= 10).sort((a, b) => (b.luc || 0) - (a.luc || 0)).slice(0, 6);
+      const diemTB = diem.length >= 2 ? diem.reduce((n, x) => n + soDiem(x.diem), 0) / diem.length : null;   // ít nhất 2 bài mới nhận xét điểm
+      const loi = loiNhanAnh({ ten: myHv.ten, vang: vang && vang.slice(0, 10), hom, noBai, conNgay: daysUntil(ngThi), namThi: ngThi.slice(0, 4), buoi, diemTB, diemDat: MUC_TIEU.diemDat });
       if (loi) {
-        ds.unshift({ id: "anhnhan-" + hom, icon: "✉️", muc: "gap", tieuDe: "Anh nhắn em", nd: loi, link: noBai.length ? "#bai-tap" : "#tong-quan", ...(noBai.length ? { hw: "past" } : {}) });
-        const k = "lvkv-anhnhan-" + mail; if (store.get(k, "") !== hom) { store.set(k, hom); toast("✉️ " + loi); }
+        ds.unshift({ id: "anhnhan-" + hom + buoi, icon: "✉️", muc: noBai.length || vang ? "gap" : "", tieuDe: buoi === "sang" ? "Anh nhắn em buổi sáng" : buoi === "toi" ? "Anh nhắn em buổi tối" : "Anh nhắn em", nd: loi, link: noBai.length ? "#bai-tap" : "#tong-quan", ...(noBai.length ? { hw: "past" } : {}) });
+        const k = "lvkv-anhnhan-" + mail, dau = hom + (buoi || "ngay"); if (store.get(k, "") !== dau) { store.set(k, dau); toast("✉️ " + loi); }   // mỗi buổi bật lên một lần
       }
     }
     const tin = lvUnreadMsgs(), tb = lvUnreadTB();
