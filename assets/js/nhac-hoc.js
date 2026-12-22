@@ -29,8 +29,26 @@ export function buoiHomNay({ hom, thu, buoi, lichEm, diemDanh, hoiDi }) {
 // Hôm nay đã cầm bút: em tự báo, đã nộp bài, hoặc đã đi học
 export const veRoi = ({ hom, veNgay, ngayNop, homNay }) => !!(veNgay || {})[hom] || (ngayNop || []).includes(hom) || (homNay || []).some(b => daDi(b.dd) || b.tra === "co");
 
-export function nhacHoc({ hom, phut, homNay, veRoi: ve, conBai }) {
-  const ds = [];
+// Bài về nhà gọn một dòng để nhắc: một ý thì giữ nguyên, nhiều ý thì kể tên từng phần
+export const nhaGon = b => { const n = (b && b.nha) || [], t = n.length > 1 ? "Làm đủ: " + n.map(x => String(x).split(":")[0].trim().toLowerCase()).join(", ") + "." : String(n[0] || ""); return t.length > 160 ? t.slice(0, 157).trimEnd() + "…" : t; };
+// Có lịch học hôm nay, buổi đã xong mà chưa nộp bài nào trong ngày: nhắc vẽ gì ở nhà để kịp chuyên đề
+export function nhacKipBai({ hom, phut, homNay, ngayNop, baiTiep }) {
+  const da = (homNay || []).filter(b => (khungGio(b.gio)[1] || 0) <= phut);
+  if (!da.length || (ngayNop || []).includes(hom)) return null;
+  const mon = [...new Set(da.map(b => b.mon))].join(" / "), nha = nhaGon(baiTiep);
+  return { id: "kip-" + hom, icon: "📌", muc: "gap", tieuDe: `Hôm nay em có buổi ${mon} nhưng chưa có bài nộp`,
+    nd: baiTiep ? `Tối nay vẽ ở nhà để kịp lớp: ${baiTiep.nhan} – ${baiTiep.ten}.${nha ? " " + nha : ""} Vẽ xong chụp ảnh nộp trên web.` : "Tối nay vẽ lại bài trên lớp hôm nay, sửa đúng lỗi anh chị đã chỉ, rồi chụp ảnh nộp trên web." };
+}
+// Tin giáo viên gửi riêng: có lịch hôm nay mà chưa có bài
+export function tinKipBai(ten, mon, baiTiep) {
+  const goi = String(ten || "").trim().split(/\s+/).pop() || "em", nha = nhaGon(baiTiep);
+  return `${goi} ơi, hôm nay em có lịch buổi ${mon} mà anh chưa thấy bài của em trên web.\n` +
+    (baiTiep ? `Để kịp chuyên đề của lớp, tối nay em vẽ bài ${baiTiep.nhan} – ${baiTiep.ten}.${nha ? `\nBài về nhà: ${nha}` : ""}\n` : "Tối nay em vẽ lại bài trên lớp, sửa đúng lỗi anh chị đã chỉ.\n") +
+    "Vẽ xong em chụp ảnh nộp trên web giúp anh. Nếu hôm nay em nghỉ thì nhắn anh một câu nhé.";
+}
+
+export function nhacHoc({ hom, phut, homNay, veRoi: ve, conBai, ngayNop, baiTiep }) {
+  const ds = [], kip = nhacKipBai({ hom, phut, homNay, ngayNop, baiTiep });
   homNay.forEach(b => {
     if (b.dd || b.tra) return;                                             // đã điểm danh hoặc em đã trả lời thì thôi hỏi
     const [tu] = khungGio(b.gio), con = tu - phut;
@@ -38,7 +56,8 @@ export function nhacHoc({ hom, phut, homNay, veRoi: ve, conBai }) {
     else if (con > 0) ds.push({ id: "saptoi-" + b.khoa, icon: "⏰", muc: "gap", tieuDe: `Còn ${conLai(con)} là tới buổi ${b.mon}`, nd: `${b.gio}, ${b.noi}. Mang theo bài về nhà để anh chị xem.` });
     else if (con <= -15) ds.push({ id: "dihoc-" + b.khoa, icon: "📍", muc: "gap", tieuDe: "Hôm nay em đã đến lớp chưa?", nd: `Buổi ${b.mon} bắt đầu lúc ${String(b.gio).split(/[–-]/)[0]}. Bấm để trả lời.` });
   });
-  if (phut >= GIO_NHAC_VE && !ve) ds.push({ id: "ve-" + hom, icon: "✏️", muc: "gap", tieuDe: "Sắp hết ngày rồi, hôm nay em đã vẽ chưa?",
+  if (kip) ds.push(kip);
+  else if (phut >= GIO_NHAC_VE && !ve) ds.push({ id: "ve-" + hom, icon: "✏️", muc: "gap", tieuDe: "Sắp hết ngày rồi, hôm nay em đã vẽ chưa?",
     nd: conBai ? `Em còn ${conBai} bài chưa nộp. Vẽ một chút tối nay cho đỡ dồn.` : "Kéo nét 15 phút cũng được, miễn là ngày nào cũng cầm bút." });
   return ds;
 }
