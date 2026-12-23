@@ -8,6 +8,7 @@ import { taoTinhDiem, cachXet } from "./diem-do.js?v=20261222sis";
 import { taoKiemBai, theTienDoEm, gomBai, tinhChoEm, loaiBai, LOAI_BAI as TEN_LOAI_BT, baiMoiNop, ngayVNCua } from "./kiem-bai.js?v=20261222dc";
 import { buoiCuaLop, buoiHomNay, maBuoi, veRoi, nhacHoc, nhacKipBai, bayNgay, suKienLich, linkGoogleLich, tepLich, tuDonHocThu } from "./nhac-hoc.js?v=20261222kip";
 import { tinhNghi, goiYBai, nhacNghi, meoNgay } from "./dieu-chinh.js?v=20261222loi";
+import { dangNghi, sapNghi, dotNghi, ngayTrongNghi, datNghi, hocLai, nhanNghi, congNgay } from "./tam-nghi.js?v=20261223";
 import { loiNhanAnh, buoiCua } from "./loi-nhan.js?v=20261222mot";
 import { batDay, trangThaiDay } from "./day-tb.js?v=20261222";
 import { maPin, laPinNgan, fbTrongNhom, nhungFacebook, layPin } from "./lien-ket.js?v=20261221";
@@ -2873,7 +2874,7 @@ function renderHomework() {
   $("#hw-list").innerHTML = list.map(h => {
     const n = ngayConLai(h.han); const [, m, d] = String(h.han).split("-");
     const due = !h.han ? "Chưa đặt hạn nộp" : n < 0 ? `Hết hạn ${d}/${m}` : n === 0 ? "Hạn nộp hôm nay" : `Hạn ${d}/${m} · còn ${n} ngày`;
-    const nhan = roster.filter(r => giaoCho(h, r)), students = nhan.length;
+    const nhan = roster.filter(r => nhanBai(h, r)), students = nhan.length;
     const submitted = nhan.filter(r => (progressAll[r.id] || {}).baitap && progressAll[r.id].baitap[h.id]).length;
     const graded = nhan.filter(r => (feedbackAll[r.id] || {})[h.id]).length;
     const fb = myFeedback[h.id];
@@ -2992,7 +2993,7 @@ function veKiemBai() {
   if (!isTeacher) { if (box.previousElementSibling !== $("#hw-workspace")) $("#hw-workspace").after(box); box.innerHTML = myHv ? theTienDoEm(gomBai({ homework, roster: [{ ...myHv, id: mail }], progress: { [mail]: myProgress }, feedback: { [mail]: myFeedback }, homNay, giaoCho }), esc) : ""; return; }
   if (box.previousElementSibling !== $("#hw-overview")) $("#hw-overview").after(box);
   kiemBaiM ||= taoKiemBai({ esc, toast,
-    lay: () => { const hs = roster.filter(r => r.vaiTro !== "giaovien" && !teachers.some(t => t.id === r.id)); return { homework, roster: hs, progress: progressAll, feedback: feedbackAll, homNay: ngayVietNam(), giaoCho, kip: dsKipBai(hs), sat: dsTheoSat(hs) }; },
+    lay: () => { const hs = roster.filter(r => r.vaiTro !== "giaovien" && !teachers.some(t => t.id === r.id)); return { homework, roster: hs, progress: progressAll, feedback: feedbackAll, homNay: ngayVietNam(), giaoCho: nhanBai, kip: dsKipBai(hs.filter(r => !dangNghi(r, todayVN()))), sat: dsTheoSat(hs.filter(r => !dangNghi(r, todayVN()))) }; },
     linkAnh: (uid, hid) => (nutChua(uid, hid) + driveBaiLink(progressAll[uid], hid)) || anhTrongBai(uid, hid),
     luuDuyet: luuDuyetBai,
     guiTin: async (uid, nd) => {
@@ -3023,7 +3024,7 @@ function tongHopBaiTap() {
   if (!box) { box = document.createElement("div"); box.id = "bt-tong"; ($("#kiem-bai") || $("#hw-overview")).after(box); }
   if (!homework.length || !roster.length) { box.innerHTML = ""; return; }
   const dong = homework.map(h => {
-    const ds = roster.filter(r => giaoCho(h, r));
+    const ds = roster.filter(r => nhanBai(h, r));
     const fbs = ds.map(r => (feedbackAll[r.id] || {})[h.id]).filter(Boolean);
     const nop = ds.filter(r => (progressAll[r.id] || {}).baitap && progressAll[r.id].baitap[h.id]).length;
     const diems = fbs.map(f => soDiem(f.diem)).filter(x => x !== null);
@@ -3037,7 +3038,7 @@ function tongHopBaiTap() {
 }
 function gradeTable(h) {
   if (!roster.length) return `<div class="grade"><p class="muted">Chưa có học viên nào được duyệt.</p></div>`;
-  const items = roster.filter(r => giaoCho(h, r)).map(r => {
+  const items = roster.filter(r => nhanBai(h, r)).map(r => {
     const done = (progressAll[r.id] || {}).baitap && progressAll[r.id].baitap[h.id];
     const fb = (feedbackAll[r.id] || {})[h.id] || {};
     const k1 = `${h.id}|${r.id}|diem`, k2 = `${h.id}|${r.id}|nx`;
@@ -3370,6 +3371,8 @@ function taiDsBuoi() {
 }
 const baiTiepCua = p => dsBuoiNhac ? tomTatNhac(dsBuoiNhac, { buoi: (p || {}).buoi || {}, buoiDang: (p || {}).buoiDang || "" }).dang : null;
 const ngayNopCua = p => Object.values((p || {}).baitap || {}).map(v => ngayVNCua(nopLuc(v))).filter(Boolean);
+// Bài tính cho em: được giao, và không rơi vào lúc em tạm nghỉ (đã nộp thì vẫn tính)
+function nhanBai(h, r) { return giaoCho(h, r) && (!!progressAll[r.id]?.baitap?.[h.id] || !!feedbackAll[r.id]?.[h.id] || !(dangNghi(r, todayVN()) || dangNghi(r, h.han))); }
 // Học viên có lịch buổi hôm nay, buổi đã xong mà chưa nộp bài nào trong ngày
 function dsKipBai(hs) {
   taiDsBuoi();
@@ -3383,14 +3386,14 @@ function dsKipBai(hs) {
 /* ---------- Tự điều chỉnh bài (dieu-chinh.js): một cách tính chung cho học viên và bảng của giáo viên ---------- */
 function theoSatEm(r, p, dd, fb) {
   const hom = todayVN(), bai = homework.filter(h => giaoCho(h, r)), ten = id => (homework.find(h => h.id === id) || {}).ten || "bài gần nhất";
-  const nghi = tinhNghi({ hom, diemDanh: dd, hoiDi: p.hoiDi, ngayNop: ngayNopCua(p), veNgay: p.veNgay, lichEm: p.lichEm, ngayNghi });
+  const nghi = tinhNghi({ hom, diemDanh: dd, hoiDi: p.hoiDi, ngayNop: ngayNopCua(p), veNgay: p.veNgay, lichEm: p.lichEm, ngayNghi: [...ngayNghi, ...ngayTrongNghi(r, congNgay(hom, -90), hom)] });
   const no = bai.filter(h => h.han && h.han < hom && !(p.baitap || {})[h.id] && tinhChoEm(h, r, null, (fb || {})[h.id])).length;
   const cham = Object.entries(fb || {}).filter(([, f]) => f && f.luc && f.trangThai).map(([id, f]) => ({ ten: ten(id), luc: f.luc, trangThai: f.trangThai, tieuChi: f.tieuChi, daNopLai: daNopLai(f, (p.baitap || {})[id]) }));
   const mt = p.mucTieu || {}, c = cachXet(mt.cach);
   return { nghi, no, goiY: goiYBai({ nghi, no, cham, soLoi: p.soLoi, ve: c ? c.ve.map(([k, t, max]) => [t, mt[k], max]) : [] }) };
 }
 // Của chính em: chờ đủ điểm danh, điểm, bài tập, tiến độ rồi mới tính, tránh nhắc nhầm lúc trang đang tải
-const theoSatCuaEm = () => !isTeacher && myHv && Object.values(troLyDaTai).every(Boolean) ? theoSatEm({ ...myHv, id: mail }, myProgress, myDiemdanh, myFeedback) : null;
+const theoSatCuaEm = () => !isTeacher && myHv && !dangNghi(myHv, todayVN()) && Object.values(troLyDaTai).every(Boolean) ? theoSatEm({ ...myHv, id: mail }, myProgress, myDiemdanh, myFeedback) : null;
 const veLaiGoiY = () => { try { renderTheoBuoi(); renderTiles(); capNhatNhac(); } catch (e) { console.warn(e); } };
 const theGoiY = g => g ? `<div class="dc-the"><span class="eyebrow">Bài dành cho em</span><b>${esc(g.ten)}</b><p>${esc(g.nd)}</p><small class="muted">${esc(g.vi)}</small></div>` : "";
 const dsTheoSat = hs => ["attendance", "progress", "feedback"].every(k => staffReady.has(k)) ? hs.map(r => ({ r, ...theoSatEm(r, progressAll[r.id] || {}, diemdanhAll[r.id], feedbackAll[r.id]) })) : null;
@@ -3685,10 +3688,10 @@ function renderRoster() {
     roster.map(r => {
       const p = progressAll[r.id]; const n = p && p.bai ? lessons.filter(l => p.bai[l.id]).length : 0;
       // Tên ở trên, Gmail + năm sinh ở dưới (một cột, tên không bị xuống dòng từng chữ)
-      return `<tr class="hv-dong"><td class="hv-o"><b>${esc(r.ten || "(chưa có tên)")}</b><small>${esc(r.gmail || r.id)}</small>${r.ngaySinh ? `<small class="num">Sinh ngày ${esc(hienNgaySinh(r.ngaySinh))}</small>` : r.namSinh ? `<small class="num">Sinh năm ${esc(r.namSinh)}</small>` : ""}</td><td data-l="Chương trình">${esc(r.chuongTrinh || r.lop)}${(() => { const k = khoaCuaHv(r); return `<details class="kc-gon"><summary><b class="num">${k.length}/${KHOA_GOC.length}</b> khoá${k.length ? ": " + esc(k.join(", ")) : ""} <span class="linkish">Sửa</span></summary>${oChonKhoa(r.id, k)}</details>`; })()}</td><td data-l="Cơ sở">${esc(r.coso)}</td>
+      return `<tr class="hv-dong"><td class="hv-o"><b>${esc(r.ten || "(chưa có tên)")}</b>${chipNghi(r)}<small>${esc(r.gmail || r.id)}</small>${r.ngaySinh ? `<small class="num">Sinh ngày ${esc(hienNgaySinh(r.ngaySinh))}</small>` : r.namSinh ? `<small class="num">Sinh năm ${esc(r.namSinh)}</small>` : ""}</td><td data-l="Chương trình">${esc(r.chuongTrinh || r.lop)}${(() => { const k = khoaCuaHv(r); return `<details class="kc-gon"><summary><b class="num">${k.length}/${KHOA_GOC.length}</b> khoá${k.length ? ": " + esc(k.join(", ")) : ""} <span class="linkish">Sửa</span></summary>${oChonKhoa(r.id, k)}</details>`; })()}</td><td data-l="Cơ sở">${esc(r.coso)}</td>
         <td data-l="Điện thoại" class="num">${r.sdt ? "HV: " + esc(r.sdt) : ""}${r.sdtPh ? "<br>PH: " + esc(r.sdtPh) : ""}</td>
         <td data-l="Đã học" class="num">${n}/${total}</td><td data-l="Ngày duyệt" class="num">${fmtDate(r.duyetLuc)}</td>
-        <td class="hv-nut"><button class="btn small" data-nghi="${esc(r.id)}">Cho nghỉ</button>${teachers.some(t => t.id === r.id) ? `<span class="chip ok">Đang là GV</span>` : `<button class="btn small" data-lengv="${esc(r.id)}">Trao quyền GV</button>`}</td></tr>`;
+        <td class="hv-nut">${nutNghi(r)}${teachers.some(t => t.id === r.id) ? `<span class="chip ok">Đang là GV</span>` : `<button class="btn small" data-lengv="${esc(r.id)}">Trao quyền GV</button>`}</td></tr>`;
     }).join("") + `</tbody>`;
   $$("#roster [data-nghi]").forEach(b => b.onclick = () => moChoNghi(b.dataset.nghi));
   // Trao quyền giáo viên cho học viên (vẫn giữ hồ sơ học viên; gỡ quyền thì trở lại học viên)
@@ -3704,12 +3707,32 @@ function renderRoster() {
 }
 
 // Học viên nghỉ: gỡ khỏi lớp (giữ kết quả cũ, học lại thì duyệt lại là có đủ) hoặc xoá luôn dữ liệu học
+const chipNghi = r => { const h = todayVN(), n = dangNghi(r, h), s = !n && sapNghi(r, h); return n || s ? `<span class="chip ${n ? "warn" : "line"} hv-tam">${esc(n ? nhanNghi(n) : nhanNghi(s).replace("Tạm nghỉ", "Sẽ nghỉ"))}${(n || s).lyDo ? ` · ${esc((n || s).lyDo)}` : ""}</span>` : ""; };
+const nutNghi = r => `<button type="button" class="btn small" data-nghi="${esc(r.id)}">${dangNghi(r, todayVN()) ? "Đi học lại" : sapNghi(r, todayVN()) ? "Sửa lịch nghỉ" : "Cho nghỉ"}</button>`;
 function moChoNghi(id) {
   const x = roster.find(y => y.id === id); if (!x || !isAdmin) return;
+  const hom = todayVN(), dang = dangNghi(x, hom), cu = dang || sapNghi(x, hom);
   const { el, dong } = moHop(`<h3>${esc(x.ten || id)} nghỉ học?</h3><p class="muted">${esc(x.gmail || id)}${x.coso ? " · " + esc(x.coso) : ""}</p>
-    <div class="nghi-o"><b>Gỡ khỏi lớp</b><p>Em không vào lớp học trên web được nữa và mất khỏi danh sách. Điểm danh, bài nộp, nhận xét vẫn giữ; em học lại thì duyệt lại là có đủ.</p><button type="button" class="btn primary" data-go>Gỡ khỏi lớp</button></div>
+    <form class="nghi-o nghi-tam" id="f-tam"><b>${cu ? esc(nhanNghi(cu)) : "Tạm nghỉ"}</b><p>Em vẫn vào web được và giữ nguyên kết quả. Trong lúc nghỉ, web không điểm danh, không nhắc bài, không tính vắng hay nợ bài. Tới ngày học lại web tự đưa em vào danh sách.</p>
+      ${cu ? `<button type="button" class="btn primary" data-lai>${dang ? "Đi học lại từ hôm nay" : "Bỏ lịch nghỉ này"}</button>` : ""}
+      <div class="nghi-ngay"><label>Nghỉ từ ngày<input type="date" name="tu" required value="${esc(cu ? cu.tu : hom)}"></label><label>Ngày đi học lại<input type="date" name="den" value="${esc(cu ? cu.den : "")}"></label></div>
+      <div class="nghi-nhanh" role="group" aria-label="Chọn nhanh ngày đi học lại"><button type="button" class="btn small" data-n="7">1 tuần</button><button type="button" class="btn small" data-n="14">2 tuần</button><button type="button" class="btn small" data-n="thang">Đầu tháng sau</button><button type="button" class="btn small" data-n="">Chưa hẹn ngày</button></div>
+      <label>Lý do (nếu có)<input name="lyDo" maxlength="120" placeholder="VD: bận thi học kỳ" value="${esc(cu ? cu.lyDo || "" : "")}"></label>
+      <button type="submit" class="btn${cu ? "" : " primary"}">${cu ? "Lưu thay đổi" : "Cho tạm nghỉ"}</button></form>
+    <div class="nghi-o"><b>Gỡ khỏi lớp</b><p>Em không vào lớp học trên web được nữa và mất khỏi danh sách. Điểm danh, bài nộp, nhận xét vẫn giữ; em học lại thì duyệt lại là có đủ.</p><button type="button" class="btn" data-go>Gỡ khỏi lớp</button></div>
     <div class="nghi-o"><b>Xoá tài khoản</b><p>Gỡ khỏi lớp và xoá luôn điểm danh, nhận xét, tiến độ, không lấy lại được. Ảnh bài trên Drive vẫn còn.</p><button type="button" class="btn danger" data-xoa>Xoá tài khoản</button></div>
     <div class="hop-nut"><button type="button" class="btn" data-dong>Huỷ</button></div>`, "Học viên nghỉ học");
+  const f = el.querySelector("#f-tam"), luu = async (ds, xong, nut) => { nut.disabled = true;
+    try { await timed("Tạm nghỉ", setDoc(doc(db, "hocvien", id), { tamNghi: ds }, { merge: true })); const r = roster.find(y => y.id === id); if (r) r.tamNghi = ds; dong(); toast(xong); refreshStaffData(); }
+    catch (e) { nut.disabled = false; toast("Chưa lưu được. Kiểm tra mạng rồi bấm lại.", "err"); } };
+  f.querySelectorAll("[data-n]").forEach(b => b.onclick = () => { const tu = f.tu.value || hom, [y, m] = tu.split("-").map(Number);
+    f.den.value = !b.dataset.n ? "" : b.dataset.n === "thang" ? `${m === 12 ? y + 1 : y}-${pad2(m % 12 + 1)}-01` : congNgay(tu, Number(b.dataset.n)); });
+  f.onsubmit = e => { e.preventDefault(); const tu = f.tu.value, den = f.den.value;
+    if (!tu) return toast("Chọn ngày bắt đầu nghỉ.", "err");
+    if (den && den <= tu) return toast("Ngày đi học lại phải sau ngày bắt đầu nghỉ.", "err");
+    if (den && den <= hom) return toast("Ngày đi học lại đã qua. Chọn ngày sau hôm nay.", "err");
+    luu(datNghi(x, hom, { tu, den, lyDo: f.lyDo.value }), `${x.ten || "Em"} tạm nghỉ ${den ? `tới ${ngayVN(den)}` : "chưa hẹn ngày học lại"} ✓`, f.querySelector("[type=submit]")); };
+  const lai = f.querySelector("[data-lai]"); if (lai) lai.onclick = () => luu(hocLai(x, hom), dang ? `${x.ten || "Em"} đi học lại từ hôm nay ✓` : "Đã bỏ lịch nghỉ ✓", lai);
   confirmButton(el.querySelector("[data-go]"), () => deleteDoc(doc(db, "hocvien", id)).then(() => dong()), "Bấm lần nữa để gỡ");
   confirmButton(el.querySelector("[data-xoa]"), async () => {
     await deleteDoc(doc(db, "hocvien", id));   // gỡ quyền vào lớp trước, phần sau có hỏng thì em cũng đã ra khỏi lớp
@@ -3778,11 +3801,11 @@ function thongKe(dd, hv, fb) {
   const co = dem(keys, "co"), vang = dem(keys, "vang"), phep = dem(keys, "phep");
   const k28 = keys.filter(k => cach(k.slice(0, 10), today) < 28), k30 = keys.filter(k => cach(k.slice(0, 10), today) < 30);
   const trackedDays = keys.length ? Math.min(28, cach(keys[0].slice(0, 10), today) + 1) : 0;
-  const span = Math.max(7, trackedDays);
+  const span = Math.max(7, trackedDays - ngayTrongNghi(hv, congNgay(today, 1 - Math.max(1, trackedDays)), today).length);   // thời gian tạm nghỉ không kéo số buổi mỗi tuần xuống
   const co28 = dem(k28, "co"), records28 = k28.length;
   const perWeek = co28 / (span / 7);
   const c30 = dem(k30, "co"), v30 = dem(k30, "vang"), att = c30 + v30 ? c30 / (c30 + v30) : null;
-  let streak = 0; for (let i = keys.length - 1; i >= 0; i--) { if (dd[keys[i]] === "vang") streak++; else if (dd[keys[i]] === "phep") continue; else break; }
+  let streak = 0; for (let i = keys.length - 1; i >= 0; i--) { if (dotNghi(hv).some(n => n.tu > keys[i].slice(0, 10) && n.tu <= today)) break; if (dd[keys[i]] === "vang") streak++; else if (dd[keys[i]] === "phep") continue; else break; }
   const khoi = khoiOf(hv), gioCan = MUC_TIEU.gioCan[khoi] || 300, ngayThi = ngayThiHV(hv);
   const daysLeft = Math.max(0, daysUntil(ngayThi)), weeksLeft = Math.max(daysLeft / 7, 0.5);
   const gio = co * MUC_TIEU.gioMoiBuoi;
@@ -3825,9 +3848,11 @@ const coMat = v => v === "co" || v === "muon" || v === "bu";
 const csHoc = (r, key) => (diemdanhAll[r.id] || {})["cs:" + key] || r.coso || "";
 // học viên thuộc danh sách cơ sở cs của ca key: đã điểm danh ở cs, hoặc chưa điểm danh nơi khác và cơ sở gốc là cs
 const thuocCS = (r, cs, key) => thuocDanhSachCa(r, diemdanhAll[r.id], cs, key);
+// Đang tạm nghỉ thì không nằm trong danh sách ca, trừ khi anh chị đã điểm danh hoặc tự thêm em vào ca đó
+function nghiCa(r, key) { const d = diemdanhAll[r.id] || {}; return !d[key] && !(d["ds:" + key] && d["ds:" + key] !== GO_KHOI_CA) && dangNghi(r, key.slice(0, 10)); }
 function hocVienDiemDanh(cs, search, sort, key) {
   const words = timTen(search).split(" ").filter(Boolean);
-  return roster.filter(r => thuocCS(r, cs, key) && words.every(w => timTen(r.ten).includes(w)))
+  return roster.filter(r => thuocCS(r, cs, key) && !nghiCa(r, key) && words.every(w => timTen(r.ten).includes(w)))
     .map(r => ({ r, t: thongKe(diemdanhAll[r.id], r, feedbackAll[r.id]) }))
     .sort((a, b) => {
       const name = soSanhTenHocVien(a.r, b.r);
@@ -3901,6 +3926,8 @@ function renderAttend() {
     + (!khoa ? `<button type="button" class="btn small dd-them" id="dd-them-hv">＋ Thêm học viên vào ca</button>` : "");
   // Tổng kết ca đang chọn: chia ô rõ ràng thay vì một dòng chữ dài
   $("#dd-sum").innerHTML = `<span class="dds-t">Đang hiển thị <b>${ds.length}</b>/${roster.length} học viên</span>` + (ds.length ? `<span class="dds co"><b class="num">${n("co") + n("muon") + n("bu")}</b>Có mặt${n("muon") ? ` · ${n("muon")} muộn` : ""}${n("bu") ? ` · ${n("bu")} bù` : ""}</span><span class="dds vang"><b class="num">${n("vang")}</b>Vắng KP</span><span class="dds phep"><b class="num">${n("phep")}</b>Phép</span><span class="dds chua"><b class="num">${ds.length - daDD - ds.filter(noiKhac).length}</b>Chưa điểm danh</span>` : "");
+  { const tam = khoa ? [] : roster.filter(r => thuocCS(r, cs, key) && nghiCa(r, key)).sort(soSanhTenHocVien);
+    if (tam.length) $("#dd-sum").insertAdjacentHTML("beforeend", `<details class="dd-tam"><summary>${tam.length} bạn tạm nghỉ</summary><ul>${tam.map(r => `<li><b>${esc(r.ten)}</b> <span class="muted">${esc(nhanNghi(nghiCa(r, key)))}</span></li>`).join("")}</ul></details>`); }
   if ($("#dd-nghi")) $("#dd-nghi").onclick = e => doiNgayNghi(ngay, e.currentTarget);
   const empty = khoa ? "Ca này anh/chị không được phân công dạy." : roster.length ? "Không tìm thấy học viên phù hợp. Thử đổi tên tìm kiếm hoặc cơ sở." : "Chưa có học viên nào được duyệt.";
   $("#dd-list").innerHTML = rows.length ? rows.map(({ r, t }) => `<li class="dd-hv"><div><b>${esc(r.ten)}</b> ${(t2 => huyHieu(t2.r, t2.i, "xs", r.ten))(tinhRank(diemdanhAll[r.id], progressAll[r.id], feedbackAll[r.id], r.ten))}<span class="muted">${esc(r.chuongTrinh || r.lop || "")}${r.coso ? " · " + esc(r.coso) : ""}</span><span class="dd-history">${t.records28 ? `Đã đi ${t.co28} buổi trong 4 tuần` : "Chưa có điểm danh trong 4 tuần"}</span>${baoCuaEm(r, ngay, ca)}${(diemdanhAll[r.id] || {})["gc:" + key] ? `<span class="dd-gc">📝 ${esc(diemdanhAll[r.id]["gc:" + key])}</span>` : ""}</div>
@@ -3990,14 +4017,14 @@ function moThemHocVienCa(key, coSoDangXem) {
   const chon = new Set(), tim = h.el.querySelector("#dd-them-tim"), cs = h.el.querySelector("#dd-them-cs"), ds = h.el.querySelector("#dd-them-ds");
   const ve = () => {
     const q = timTen(tim.value), loc = roster.filter(r => !q || timTen(`${r.ten} ${r.coso || ""} ${r.id}`).includes(q)).sort(soSanhTenHocVien);
-    ds.innerHTML = loc.length ? loc.map(r => { const daCo = thuocCS(r, cs.value, key);
-      return `<label class="dd-chon"><input type="checkbox" value="${esc(r.id)}"${daCo ? " disabled" : chon.has(r.id) ? " checked" : ""}><span><b>${esc(r.ten)}</b><small>${esc(r.coso || "Chưa có cơ sở")} · ${esc(r.id)}</small></span>${daCo ? '<small>Đã có trong ca</small>' : ""}</label>`; }).join("") : '<p class="muted">Không tìm thấy học viên.</p>';
+    ds.innerHTML = loc.length ? loc.map(r => { const daCo = thuocCS(r, cs.value, key) && !nghiCa(r, key);
+      return `<label class="dd-chon"><input type="checkbox" value="${esc(r.id)}"${daCo ? " disabled" : chon.has(r.id) ? " checked" : ""}><span><b>${esc(r.ten)}</b><small>${esc(r.coso || "Chưa có cơ sở")} · ${esc(r.id)}${nghiCa(r, key) ? " · đang tạm nghỉ" : ""}</small></span>${daCo ? '<small>Đã có trong ca</small>' : ""}</label>`; }).join("") : '<p class="muted">Không tìm thấy học viên.</p>';
     ds.querySelectorAll("input:not(:disabled)").forEach(x => x.onchange = () => x.checked ? chon.add(x.value) : chon.delete(x.value));
   };
   tim.oninput = ve; cs.onchange = () => { chon.clear(); ve(); }; ve();
   h.el.querySelector("#dd-them-luu").onclick = async e => {
     if (!duoc.includes(cs.value)) return toast("Chọn cơ sở được phân công.", "err");
-    const ids = [...chon].filter(id => { const r = roster.find(x => x.id === id); return r && !thuocCS(r, cs.value, key); });
+    const ids = [...chon].filter(id => { const r = roster.find(x => x.id === id); return r && (!thuocCS(r, cs.value, key) || nghiCa(r, key)); });
     if (!ids.length) return toast("Chọn học viên chưa có trong ca này.", "err");
     if (ids.length > 100) return toast("Mỗi lần chỉ thêm tối đa 100 học viên.", "err");
     e.currentTarget.disabled = true;
@@ -4055,7 +4082,7 @@ function phanCongDD(ngay, ca, cs, daDD) {
   const cua = (caPhanCong(ngay, ca) || []).filter(c => c.gv === mail);
   if (khoaDD(ngay, ca)) return `<p class="dd-bao bad">Ca này anh/chị không được phân công dạy. Chỉ điểm danh được ca và cơ sở mình được xếp.</p>`;
   const toi = cua.find(c => c.coSo === cs);
-  const bu = cs ? `<details class="dd-bu"><summary>＋ Học viên học bù / chuyển sang ${esc(cs)} ca này</summary><div class="dd-bu-o"><input id="dd-bu-tim" list="dd-bu-ds" placeholder="Gõ tên học viên" autocomplete="off"><datalist id="dd-bu-ds">${roster.filter(x => !thuocCS(x, cs, `${ngay}_${ca}`)).map(x => `<option value="${esc(`${x.ten} · ${x.gmail || x.id}`)}">`).join("")}</datalist><button type="button" class="btn small" id="dd-bu-them">Thêm · Học bù</button></div></details>` : "";
+  const bu = cs ? `<details class="dd-bu"><summary>＋ Học viên học bù / chuyển sang ${esc(cs)} ca này</summary><div class="dd-bu-o"><input id="dd-bu-tim" list="dd-bu-ds" placeholder="Gõ tên học viên" autocomplete="off"><datalist id="dd-bu-ds">${roster.filter(x => !thuocCS(x, cs, `${ngay}_${ca}`) || nghiCa(x, `${ngay}_${ca}`)).map(x => `<option value="${esc(`${x.ten} · ${x.gmail || x.id}`)}">`).join("")}</datalist><button type="button" class="btn small" id="dd-bu-them">Thêm · Học bù</button></div></details>` : "";
   const xong = toi ? (toi.ddXong ? `<p class="dd-bao ok">✓ Đã xong điểm danh ca này (${daDD} em) lúc ${new Date(toi.ddXong).toTimeString().slice(0, 5)}.</p>`
     : `<p class="dd-bao warn">Đã điểm danh <b>${daDD}</b> em. Điểm danh xong các em có mặt / vắng thì bấm <button type="button" class="btn small primary" id="dd-xong" data-id="${esc(toi.id)}">Xong điểm danh</button></p>`) : "";
   return xong + bu;
@@ -4115,7 +4142,7 @@ function updBadges() {
 let hnMo = null;
 function homNayCuaEm() {
   const hom = todayVN(), thu = todayKey(), d = new Date(Date.now() + 7 * 36e5), buoi = buoiCuaLop(THOI_GIAN_BIEU, CA_HOC, (myHv && myHv.coso) || "");
-  const o = { hom, ngayNghi, thu, phut: d.getUTCHours() * 60 + d.getUTCMinutes(), buoi, lichEm: myProgress.lichEm || [], diemDanh: myDiemdanh, hoiDi: myProgress.hoiDi, veNgay: myProgress.veNgay || {},
+  const o = { hom, ngayNghi: [...ngayNghi, ...ngayTrongNghi(myHv, congNgay(hom, -90), congNgay(hom, 7))], thu, phut: d.getUTCHours() * 60 + d.getUTCMinutes(), buoi, lichEm: myProgress.lichEm || [], diemDanh: myDiemdanh, hoiDi: myProgress.hoiDi, veNgay: myProgress.veNgay || {},
     ngayNop: Object.values(myProgress.baitap || {}).map(v => ngayVNCua(nopLuc(v))).filter(Boolean) };
   o.homNay = buoiHomNay(o); o.veRoi = veRoi(o); taiDsBuoi(); o.baiTiep = baiTiepCua(myProgress);
   o.daVe = n => !!o.veNgay[n] || o.ngayNop.includes(n) || CA_HOC.some(c => coMat((myDiemdanh || {})[`${n}_${c.ma}`]) || (o.hoiDi || {})[`${n}_${c.ma}`] === "co");
@@ -4127,8 +4154,10 @@ function theHomNay() {
   const hoc = o.homNay.map(b => { const da = b.dd ? { co: "Đã điểm danh", muon: "Đã điểm danh", bu: "Đã điểm danh", vang: "Vắng", phep: "Nghỉ có phép" }[b.dd] || "" : b.tra === "co" ? "Em đã báo đến lớp" : b.tra === "nghi" ? "Em đã báo nghỉ" : "";
     return `<div class="hn-dong"><div><b>Buổi ${esc(b.mon)}</b><span class="muted">${esc(b.gio)}, ${esc(b.noi)}</span></div>${da ? `<span class="hn-kq">${da}${!b.dd ? ` <button type="button" class="linkish" data-hn-di="${b.khoa}|">Sửa</button>` : ""}</span>` : `<span class="hn-nut"><button type="button" class="btn small primary" data-hn-di="${b.khoa}|co">Em đã đến lớp</button><button type="button" class="btn small" data-hn-di="${b.khoa}|nghi">Hôm nay em nghỉ</button></span>`}</div>`; }).join("");
   const lich = suKienLich(o), ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  const tam = dangNghi(myHv, o.hom);
   return `<section class="dash-o hn-the" id="hn-the"><h2>Hôm nay của em</h2>
-    ${hoc || (chon.length ? `<p class="muted">Hôm nay em không có lịch lên lớp.</p>` : "")}
+    ${tam ? `<p class="hn-tam"><b>Em đang tạm nghỉ.</b> ${tam.den ? `Hẹn em đi học lại ngày ${esc(ngayVN(tam.den))}.` : "Khi nào đi học lại thì nhắn anh nhé."} Trong thời gian này web không nhắc bài, không tính vắng.</p>` : ""}
+    ${hoc || (chon.length && !tam ? `<p class="muted">Hôm nay em không có lịch lên lớp.</p>` : "")}
     ${theGoiY(theoSatCuaEm()?.goiY)}
     <div class="hn-dong"><div><b>${o.veRoi ? "Hôm nay em đã vẽ" : "Hôm nay em vẽ chưa?"}</b><span class="muted">${tuan.filter(x => x.ve).length}/7 ngày gần đây có vẽ</span></div>
       <ol class="hn-tuan" aria-label="7 ngày gần đây">${tuan.map(x => `<li class="${x.ve ? "co" : ""}${x.ngay === o.hom ? " nay" : ""}" aria-label="${TEN_NGAY[x.thu]}: ${x.ve ? "có vẽ" : "chưa vẽ"}">${x.thu}</li>`).join("")}</ol>
@@ -4258,7 +4287,7 @@ function renderDash(show) {
       const n = h.han ? ngayConLai(h.han) : null;
       hv.forEach(r => { if (!giaoCho(h, r)) return; const nop = progressAll[r.id]?.baitap?.[h.id], fb = feedbackAll[r.id]?.[h.id];
         if ((nop && !fb) || daNopLai(fb, nop)) canCham++;
-        if (!nop && n !== null && n >= -7 && n <= 2) chuaNop.add(r.id); });
+        if (!nop && n !== null && n >= -7 && n <= 2 && nhanBai(h, r)) chuaNop.add(r.id); });
     });
     const viec = tacVuM ? tacVuM.dem().mo : 0;
     const o = (href, cls, so, chu) => `<a class="dash-so ${cls}" href="${href}"><b class="num">${so}</b><span>${chu}</span></a>`;
@@ -4926,8 +4955,10 @@ function capNhatNhac() {
         toast("🎂 Chúc mừng sinh nhật em! " + loiChuc);
       }
     }
+  const emNghi = !isTeacher && !!dangNghi(myHv, hom);   // đang tạm nghỉ: không nhắc bài, lịch, ngày thi; tin nhắn và thông báo lớp vẫn hiện
   try {
-    if (!isTeacher) {
+    if (emNghi) { /* không nhắc học */ }
+    else if (!isTeacher) {
       const o = homNayCuaEm(), dich = { link: "#tong-quan", dich: "#hn-the" };
       nhacHoc(o).forEach(x => ds.push({ ...x, ...(x.id.startsWith("kip-") ? { link: "#theo-buoi", dich: "#gt-buoi" } : dich) }));
       if (!o.lichEm.length) ds.push({ id: "chonlich-" + hom, icon: "🎨", muc: "", tieuDe: "Chọn buổi em đi học", nd: "Chọn một lần, web nhắc em trước giờ học.", ...dich });
@@ -4936,7 +4967,7 @@ function capNhatNhac() {
         if (canLamLai(fb, nop)) ds.push({ id: "ll-" + h.id + (fb.luc || ""), icon: "⚠️", muc: "gap", tieuDe: `Làm lại: ${h.ten}`, nd: `Chưa đạt ${chuaDat(fb).join(", ") || "tiêu chí"}${fb.hanLamLai ? ` · hạn ${ngayVN(fb.hanLamLai)}` : ""}. Làm lại rồi bấm Nộp lại.`, link: "#bai-tap", hw: "open", dich: `[data-nhac-id="${CSS.escape("bt-" + h.id)}"]` });
         else if (!nop && h.han) { const n = ngayConLai(h.han), dich = `[data-nhac-id="${CSS.escape("bt-" + h.id)}"]`;
           if (n >= 0 && n <= 2) ds.push({ id: "han-" + h.id, icon: "⏰", muc: n === 0 ? "gap" : "", tieuDe: `${n === 0 ? "Hôm nay" : n === 1 ? "Ngày mai" : "Còn 2 ngày"} hết hạn: ${h.ten}`, nd: "Chưa đánh dấu nộp bài.", link: "#bai-tap", hw: "open", dich });
-          else if (n < 0 && n >= -7) ds.push({ id: "tre-" + h.id, icon: "🐢", muc: "gap", tieuDe: `Quá hạn: ${h.ten}`, nd: "Nộp muộn còn hơn không nộp. Nộp xong nhắn anh chị một câu nhé.", link: "#bai-tap", hw: "past", dich }); }
+          else if (n < 0 && n >= -7 && !dangNghi(myHv, h.han)) ds.push({ id: "tre-" + h.id, icon: "🐢", muc: "gap", tieuDe: `Quá hạn: ${h.ten}`, nd: "Nộp muộn còn hơn không nộp. Nộp xong nhắn anh chị một câu nhé.", link: "#bai-tap", hw: "past", dich }); }
       });
     } else {
       const choCham = homework.reduce((a, h) => a + roster.filter(r => { if (!giaoCho(h, r)) return false; const fb = feedbackAll[r.id]?.[h.id], nop = progressAll[r.id]?.baitap?.[h.id]; return (nop && !fb) || daNopLai(fb, nop); }).length, 0);
@@ -4952,7 +4983,7 @@ function capNhatNhac() {
       if (!lichDaBao.has(dau)) { lichDaBao.add(dau); toast(`⏰ ${x.ten || "Nhắc việc"}${x.nd ? ": " + x.nd : ""}`); }
     });
     // Mỗi ngày một nhắc: còn bao nhiêu ngày đến kỳ thi (theo khối của học viên)
-    if (!isTeacher && myHv) {
+    if (!isTeacher && myHv && !emNghi) {
       const mocTT = mocThiCuaToi();
       const khoiHv = khoiOf(myHv), ngayThi = mocTT ? mocTT.ngay : ngayThiHV(myHv), conNgay = mocTT ? mocTT.n : daysUntil(ngayThi);
       if (conNgay > 0) {
@@ -4964,9 +4995,9 @@ function capNhatNhac() {
       }
     }
     // Lời nhắn kiểu anh chị nhắn tin: vắng buổi gần đây, nợ bài, còn bao nhiêu ngày thi (năm thi theo khoá)
-    if (!isTeacher && myHv) {
+    if (!isTeacher && myHv && !emNghi) {
       const vang = Object.keys(myDiemdanh || {}).filter(k => myDiemdanh[k] === "vang" && (Date.parse(hom) - Date.parse(k.slice(0, 10))) / 864e5 <= 3).sort().pop();
-      const noBai = homework.filter(h => giaoCho(h, { ...myHv, id: mail }) && !myProgress.baitap[h.id] && h.han && ngayConLai(h.han) < 0 && ngayConLai(h.han) >= -30).map(h => h.ten || "Bài tập");
+      const noBai = homework.filter(h => giaoCho(h, { ...myHv, id: mail }) && !myProgress.baitap[h.id] && h.han && ngayConLai(h.han) < 0 && ngayConLai(h.han) >= -30 && !dangNghi(myHv, h.han)).map(h => h.ten || "Bài tập");
       const ngThi = mocThiCuaToi()?.ngay || ngayThiHV(myHv);
       const gio = new Date(Date.now() + (new Date().getTimezoneOffset() + 420) * 6e4).getHours(), buoi = buoiCua(gio);   // giờ Việt Nam
       const diem = Object.values(myFeedback || {}).filter(x => x && soDiem(x.diem) !== null && soDiem(x.diem) >= 0 && soDiem(x.diem) <= 10).sort((a, b) => (b.luc || 0) - (a.luc || 0)).slice(0, 6);
@@ -6543,40 +6574,41 @@ addEventListener("hashchange", () => {
 function renderQL() {
   const box = $("#ql-tong"); if (!box || !isAdmin || deSau("duyet", renderQL)) return;
   const hom = todayVN(), d = new Date(hom + "T00:00:00Z"), thu2 = new Date(d.getTime() - ((d.getUTCDay() + 6) % 7) * 864e5).toISOString().slice(0, 10);
-  const all = roster.map(r => {
+  const tatCa = roster.map(r => {
     const dd = diemdanhAll[r.id] || {}, t = thongKe(dd, r, feedbackAll[r.id]), p = progressAll[r.id] || {};
     const daHoc = lessons.filter(l => (p.bai || {})[l.id]).length, nop = Object.values(p.baitap || {}).filter(Boolean).length;
     const tuan = Object.keys(dd).filter(k => k.slice(0, 10) >= thu2 && k.slice(0, 10) <= hom && coMat(dd[k])).length;
     return { r, t, daHoc, nop, tuan };
   });
+  const all = tatCa.filter(x => !dangNghi(x.r, hom)), soTam = tatCa.length - all.length;   // số liệu chung chỉ tính bạn đang đi học
   const coDL = all.filter(x => x.t.pass !== null), tb = a => a.length ? a.reduce((s, v) => s + v, 0) / a.length : null;
   const passTB = tb(coDL.map(x => x.t.pass)), attTB = tb(all.filter(x => x.t.att !== null).map(x => x.t.att));
   const diTuan = all.filter(x => x.tuan > 0).length, canNhac = all.filter(x => x.t.keys.length && x.t.muc !== "ok").length;
   const nhom = [["cao", "≥ 70%", x => x.t.pass >= 70], ["vua", "40–69%", x => x.t.pass >= 40 && x.t.pass < 70], ["thap", "< 40%", x => x.t.pass !== null && x.t.pass < 40], ["chua", "Chưa có dữ liệu", x => x.t.pass === null]]
     .map(([k, t, f]) => ({ k, t, n: all.filter(f).length }));
   const words = timTen(qlLoc.q).split(" ").filter(Boolean);
-  const rows = all.filter(x => (!qlLoc.cs || String(x.r.coso || "").includes(qlLoc.cs)) && words.every(w => timTen(x.r.ten).includes(w)))
-    .sort((a, b) => qlLoc.sx === "ten" ? soSanhTenHocVien(a.r, b.r)
+  const rows = tatCa.filter(x => (!qlLoc.cs || String(x.r.coso || "").includes(qlLoc.cs)) && words.every(w => timTen(x.r.ten).includes(w)))
+    .sort((a, b) => Number(!!dangNghi(a.r, hom)) - Number(!!dangNghi(b.r, hom)) || (qlLoc.sx === "ten" ? soSanhTenHocVien(a.r, b.r)
       : qlLoc.sx === "do" ? (a.t.pass ?? 101) - (b.t.pass ?? 101)
       : qlLoc.sx === "it" ? a.t.co28 - b.t.co28
-      : ({ bad: 0, warn: 1, ok: 2 }[a.t.keys.length ? a.t.muc : "ok"] - { bad: 0, warn: 1, ok: 2 }[b.t.keys.length ? b.t.muc : "ok"]) || (a.t.pass ?? 101) - (b.t.pass ?? 101));
+      : ({ bad: 0, warn: 1, ok: 2 }[a.t.keys.length ? a.t.muc : "ok"] - { bad: 0, warn: 1, ok: 2 }[b.t.keys.length ? b.t.muc : "ok"]) || (a.t.pass ?? 101) - (b.t.pass ?? 101)));
   const dangGo = document.activeElement && document.activeElement.id === "ql-q";
   const tong = lessons.length || 0;
   const pages = Math.max(1, Math.ceil(rows.length / QL_PAGE_SIZE));
   qlLoc.page = Math.min(qlLoc.page, pages - 1);
   const visibleRows = rows.slice(qlLoc.page * QL_PAGE_SIZE, (qlLoc.page + 1) * QL_PAGE_SIZE);
   const bang = rows.length ? visibleRows.map(({ r, t, daHoc, nop, tuan }) => `<tr class="${t.keys.length ? t.muc : ""}">
-      <td data-l="Học viên"><div><b>${esc(r.ten)}</b><span class="muted">${esc(r.chuongTrinh || r.lop || t.khoi)}${r.coso ? " · " + esc(r.coso) : ""}</span></div></td>
+      <td data-l="Học viên"><div><b>${esc(r.ten)}</b>${chipNghi(r)}<span class="muted">${esc(r.chuongTrinh || r.lop || t.khoi)}${r.coso ? " · " + esc(r.coso) : ""}</span></div></td>
       <td data-l="Đi học" class="num"><div><b>${tuan}</b> buổi tuần này<span class="muted">${t.records28 ? t.co28 + " buổi / 4 tuần" : "chưa điểm danh"}${t.streak >= 2 ? ` · vắng liền ${t.streak}` : ""}</span></div></td>
       <td data-l="Chuyên cần" class="num"><div>${t.att === null ? "–" : Math.round(t.att * 100) + "%"}</div></td>
       <td data-l="Tiến độ"><div><div class="ql-bar"><i style="width:${tong ? Math.round(daHoc / tong * 100) : 0}%"></i></div><span class="muted num">${daHoc}/${tong} bài · giờ ${t.gio}/${t.gioCan}</span></div></td>
       <td data-l="Bài tập" class="num"><div>${nop}/${homework.filter(h => giaoCho(h, r)).length} nộp<span class="muted">${t.avg === null ? "chưa có điểm" : "TB " + nf1(t.avg)}</span></div></td>
       <td data-l="Dự báo đỗ"><div><span class="pill ${t.keys.length ? t.muc : ""}">${t.pass === null ? "Chưa có" : t.pass + "%"}</span></div></td>
-      <td><button type="button" class="btn small" data-qlmsg="${esc(r.id)}">Tin PH</button> <button type="button" class="btn small" data-nghi="${esc(r.id)}">Cho nghỉ</button></td></tr>`).join("")
+      <td><button type="button" class="btn small" data-qlmsg="${esc(r.id)}">Tin PH</button> ${nutNghi(r)}</td></tr>`).join("")
     : `<tr><td colspan="7" class="muted" role="status">${roster.length ? "Không có học viên phù hợp bộ lọc." : qlRosterError || (window.__rosterReady ? "Chưa có học viên nào được duyệt." : "Đang tải danh sách học viên…")}</td></tr>`;
   box.innerHTML = `<h2 class="ql-h2" id="ql-tong-h">Học viên đi học · tiến độ · % đỗ</h2>
     <div class="ql-kpi">
-      <div><span>Học viên</span><b class="num">${all.length}</b></div>
+      <div><span>Đang học</span><b class="num">${all.length}${soTam ? `<small> · ${soTam} tạm nghỉ</small>` : ""}</b></div>
       <div><span>Đi học tuần này</span><b class="num">${diTuan}<small>/${all.length}</small></b></div>
       <div><span>Chuyên cần 30 ngày</span><b class="num">${attTB === null ? "–" : Math.round(attTB * 100) + "%"}</b></div>
       <div class="hl"><span>% đỗ dự báo TB</span><b class="num">${passTB === null ? "–" : Math.round(passTB) + "%"}</b></div>
@@ -6624,7 +6656,7 @@ function renderQL() {
   $("#ql-cs").onchange = e => { qlLoc.cs = e.target.value; qlLoc.page = 0; renderQL(); };
   $("#ql-sx").onchange = e => { qlLoc.sx = e.target.value; qlLoc.page = 0; renderQL(); };
   $$("#ql-tong [data-nghi]").forEach(b => b.onclick = () => moChoNghi(b.dataset.nghi));
-  $$("#ql-tong [data-qlmsg]").forEach(b => b.onclick = () => { const x = all.find(o => o.r.id === b.dataset.qlmsg); if (!x) return;
+  $$("#ql-tong [data-qlmsg]").forEach(b => b.onclick = () => { const x = tatCa.find(o => o.r.id === b.dataset.qlmsg); if (!x) return;
     const msg = tinNhanPhuHuynh(x.r, x.t);
     try { navigator.clipboard.writeText(msg).then(() => toast("Đã chép tin nhắn. Dán vào Zalo gửi phụ huynh."), () => moHop(`<h3>Tin nhắn phụ huynh</h3><textarea class="dd-msg" readonly rows="8">${esc(msg)}</textarea>`)); }
     catch (e) { moHop(`<h3>Tin nhắn phụ huynh</h3><textarea class="dd-msg" readonly rows="8">${esc(msg)}</textarea>`); } });

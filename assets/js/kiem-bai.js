@@ -1,3 +1,4 @@
+import { dangNghi } from "./tam-nghi.js?v=20261223";
 import { tinKipBai } from "./nhac-hoc.js?v=20261222kip";
 import { tinNghi, TEN_GOI_Y } from "./dieu-chinh.js?v=20261222dc";
 // KIỂM TRA BÀI & TRỢ LÝ BÁO CÁO: gom bài mới gửi, duyệt nhanh, bạn chậm bài, tiến độ từng em.
@@ -17,8 +18,8 @@ export function trangThaiBai(h, nop, fb, homNay) {
   if (n) return "cho";
   return h.han && h.han < homNay ? "tre" : "chua";
 }
-// Bài hết hạn trước ngày em được duyệt vào lớp thì không tính là em nợ bài.
-export const tinhChoEm = (h, r, nop, fb) => !!(nop || fb) || !(h.han && r.duyetLuc && h.han < ngayVNCua(r.duyetLuc));
+// Bài hết hạn trước ngày em được duyệt vào lớp, hoặc trong lúc em tạm nghỉ, thì không tính là em nợ bài.
+export const tinhChoEm = (h, r, nop, fb) => !!(nop || fb) || !(h.han && ((r.duyetLuc && h.han < ngayVNCua(r.duyetLuc)) || dangNghi(r, h.han)));
 
 export function gomBai({ homework, roster, progress, feedback, homNay, giaoCho }) {
   const dong = [];

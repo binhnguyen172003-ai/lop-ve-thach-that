@@ -5124,3 +5124,9 @@ nav.on-hero .wrap .nav-phan .nav-p:not([aria-pressed="true"]),nav.on-hero .wrap>
 .teacher>h3{margin-top:28px}
 .tbuoi-kt ul+h3{margin-top:28px}
 .tbuoi-bai>h2+p{margin-top:12px}
+
+/* Tạm nghỉ */
+.nghi-tam{width:100%}.nghi-tam label{display:grid;gap:4px;width:100%;margin:0}.nghi-ngay{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}.nghi-ngay label{min-width:0}.nghi-ngay input{min-width:0;width:100%}
+.nghi-nhanh{display:flex;flex-wrap:wrap;gap:6px}.chip.hv-tam{display:table;margin:4px 0;padding:4px 10px;border-radius:10px;white-space:normal;text-align:left}
+.hn-tam{padding:12px 14px;border-radius:12px;background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.dd-tam{flex-basis:100%}.dd-tam ul{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:4px}

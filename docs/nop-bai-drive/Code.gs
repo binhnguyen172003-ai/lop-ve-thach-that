@@ -190,17 +190,19 @@ function docBang(ten) {
   } while (trang);
   return ds;
 }
+// Học viên tạm nghỉ (hocvien.tamNghi = [{tu, den, lyDo}], den = ngày học lại, trống là chưa hẹn): không nhắc, không tính vắng hay nợ bài. Giống assets/js/tam-nghi.js.
+const tamNghiNgay = (h, ngay) => (Array.isArray(h.tamNghi) ? h.tamNghi : []).filter(n => n && n.tu && ngay && n.tu <= ngay && (!n.den || ngay < n.den))[0] || null;
 // Gom theo khoá: còn bao nhiêu ngày thi, ai nộp hôm nay, ai còn nợ bài đã tới hạn
 function tongHopKhoa(hvs, bais, tds, nay) {
   const homNay = Date.parse(nay + "T00:00:00+07:00"), tien = {}; tds.forEach(([m, t]) => { tien[m] = t.baitap || {}; });
   const namCua = h => Number(h.namSinh || String(h.ngaySinh || "").slice(0, 4)) || 0;
   const giao = (b, m, h) => (!(b.choHv || []).length || b.choHv.indexOf(m) >= 0) && (!(b.khoaHV || []).length || b.khoaHV.map(Number).indexOf(namCua(h)) >= 0) && (!b.coSo || String(h.coso || "").indexOf(b.coSo) >= 0);
   const nhom = {};
-  hvs.filter(([, h]) => !h.vaiTro || h.vaiTro === "hocvien").forEach(([m, h]) => {
+  hvs.filter(([, h]) => (!h.vaiTro || h.vaiTro === "hocvien") && !tamNghiNgay(h, nay)).forEach(([m, h]) => {
     const nam = namCua(h), k = KHOA_CHINH.indexOf(nam) >= 0 ? nam : 0, g = nhom[k] || (nhom[k] = { nop: [], no: [], soHv: 0 }); g.soHv++;
     const ten = h.ten || m, td = tien[m] || {}, coBai = bais.filter(([, b]) => giao(b, m, h));
     const nopNay = coBai.filter(([id]) => Number(td[id]) >= homNay).map(([, b]) => b.ten || "Bài tập");
-    const no = coBai.filter(([id, b]) => !td[id] && b.han && b.han <= nay && b.han >= Utilities.formatDate(new Date(homNay - 30 * 864e5), "Asia/Ho_Chi_Minh", "yyyy-MM-dd")).map(([, b]) => b.ten || "Bài tập");
+    const no = coBai.filter(([id, b]) => !td[id] && b.han && !tamNghiNgay(h, b.han) && b.han <= nay && b.han >= Utilities.formatDate(new Date(homNay - 30 * 864e5), "Asia/Ho_Chi_Minh", "yyyy-MM-dd")).map(([, b]) => b.ten || "Bài tập");
     if (nopNay.length) g.nop.push([ten, nopNay.join(", ")]);
     if (no.length) g.no.push([ten, no.join(", ")]);
   });
@@ -249,18 +251,20 @@ function tinhHinhSang(hvs, bais, td, dd, nx, nay) {
   const homNay = Date.parse(nay + "T00:00:00+07:00"), ngay = n => new Date(homNay - n * 864e5 + 7 * 36e5).toISOString().slice(0, 10), qua = ngay(1), truoc30 = ngay(30);
   const namCua = h => Number(h.namSinh || String(h.ngaySinh || "").slice(0, 4)) || 0;
   const giao = (b, m, h) => (!(b.choHv || []).length || b.choHv.indexOf(m) >= 0) && (!(b.khoaHV || []).length || b.khoaHV.map(Number).indexOf(namCua(h)) >= 0) && (!b.coSo || String(h.coso || "").indexOf(b.coSo) >= 0);
-  const r = { soHv: 0, diHoc: [], vang: [], nop: [], choCham: [], chuY: [] };
+  const r = { soHv: 0, diHoc: [], vang: [], nop: [], choCham: [], chuY: [], tamNghi: [], hocLai: [] };
   hvs.filter(([, h]) => (!h.vaiTro || h.vaiTro === "hocvien") && h.nghiHoc !== true).forEach(([m, h]) => {
+    const tam = tamNghiNgay(h, nay); if (tam) { r.tamNghi.push((h.ten || m) + (tam.den ? " (học lại " + tam.den.split("-").reverse().slice(0, 2).join("/") + ")" : " (chưa hẹn ngày)")); return; }
+    if ((Array.isArray(h.tamNghi) ? h.tamNghi : []).some(x => x && x.den === nay)) r.hocLai.push(h.ten || m);
     const ten = h.ten || m, d = dd[m] || {}, nop = (td[m] || {}).baitap || {}, n = nx[m] || {}, lyDo = []; let nang = 0; r.soHv++;
     const buoi = Object.keys(d).filter(k => /^\d{4}-\d\d-\d\d/.test(k) && k.slice(0, 10) < nay).sort(), oQua = buoi.filter(k => k.slice(0, 10) === qua).map(k => d[k]);
     if (oQua.some(x => ["co", "muon", "bu"].indexOf(x) >= 0)) r.diHoc.push(ten);
     else if (oQua.indexOf("vang") >= 0) r.vang.push([ten, "Không phép"]); else if (oQua.indexOf("phep") >= 0) r.vang.push([ten, "Có phép"]);
-    let lien = 0; for (let i = buoi.length - 1; i >= 0; i--) { if (d[buoi[i]] === "vang") lien++; else if (d[buoi[i]] !== "phep") break; }
+    let lien = 0; for (let i = buoi.length - 1; i >= 0; i--) { if ((Array.isArray(h.tamNghi) ? h.tamNghi : []).some(x => x && x.tu > buoi[i].slice(0, 10) && x.tu <= nay)) break; if (d[buoi[i]] === "vang") lien++; else if (d[buoi[i]] !== "phep") break; }
     if (lien >= 2) { lyDo.push("Vắng không phép " + lien + " buổi liền"); nang += lien * 2; }
     const cua = bais.filter(([, b]) => giao(b, m, h));
     const nopQua = cua.filter(([id]) => Number(nop[id]) >= homNay - 864e5 && Number(nop[id]) < homNay).map(([, b]) => b.ten || "Bài tập"); if (nopQua.length) r.nop.push([ten, nopQua.join(", ")]);
     const cho = cua.filter(([id]) => Number(nop[id]) >= homNay - 30 * 864e5 && !n[id]).map(([, b]) => b.ten || "Bài tập"); if (cho.length) r.choCham.push([ten, cho.join(", ")]);
-    const no = cua.filter(([id, b]) => !nop[id] && b.han && b.han < nay && b.han >= truoc30).length;
+    const no = cua.filter(([id, b]) => !nop[id] && b.han && !tamNghiNgay(h, b.han) && b.han < nay && b.han >= truoc30).length;
     if (no >= 2) { lyDo.push("Nợ " + no + " bài quá hạn"); nang += no; }
     const diem = Object.keys(n).map(k => n[k]).filter(x => x && typeof x === "object").map(x => [parseFloat(String(x.diem === undefined ? "" : x.diem).replace(",", ".")), x.luc || 0]).filter(([v]) => v >= 0 && v <= 10).sort((a, b) => b[1] - a[1]).slice(0, 6);
     const tb = diem.length >= 2 ? diem.reduce((a, [v]) => a + v, 0) / diem.length : null;
@@ -278,6 +282,7 @@ function guiBaoCaoSang() {
     const r = tinhHinhSang(docBang("hocvien"), docBang("baitap").filter(([id]) => !/^_de-/.test(id)), bang("tiendo"), bang("diemdanh"), bang("nhanxet"), nay), don = docBang("yeucau").length, coDD = r.diHoc.length + r.vang.length;
     tieuDe = "Tình hình lớp sáng " + dm + ": " + r.chuY.length + " bạn cần chú ý, " + r.choCham.length + " bạn chờ chấm bài";
     html = P("<b>" + r.soHv + "</b> học viên. Hôm qua: " + (coDD ? "<b>" + r.diHoc.length + "</b> bạn đi học, <b>" + r.vang.length + "</b> bạn vắng" : "chưa có điểm danh") + ", <b>" + r.nop.length + "</b> bạn nộp bài." + (don ? " Đang có <b>" + don + "</b> yêu cầu chờ duyệt." : ""))
+      + (r.hocLai.length ? P("Hôm nay hết tạm nghỉ, đi học lại: <b>" + anChu(r.hocLai.join(", ")) + "</b>") : "") + (r.tamNghi.length ? P("Đang tạm nghỉ " + r.tamNghi.length + " bạn: " + anChu(r.tamNghi.join(", "))) : "")
       + H("Cần chú ý") + (r.chuY.length ? bangMail(["Học viên", "Lý do"], r.chuY) : P("Không có bạn nào."))
       + (r.vang.length ? H("Vắng hôm qua") + bangMail(["Học viên", "Loại"], r.vang) : "")
       + (r.choCham.length ? H("Bài chờ chấm (30 ngày gần đây)") + bangMail(["Học viên", "Bài"], r.choCham) : "")
@@ -371,10 +376,10 @@ function guiNhacHocVien(buoi) {
   const giao = (b, m, h) => (!(b.choHv || []).length || b.choHv.indexOf(m) >= 0) && (!(b.khoaHV || []).length || b.khoaHV.map(Number).indexOf(namCua(h)) >= 0) && (!b.coSo || String(h.coso || "").indexOf(b.coSo) >= 0);
   const nghi = lopNghi(nay);
   let conThu = Math.max(0, MailApp.getRemainingDailyQuota() - 5), day = 0, thu = 0, hong = 0;
-  hvs.filter(([, h]) => !h.vaiTro || h.vaiTro === "hocvien").forEach(([m, h]) => {
+  hvs.filter(([, h]) => (!h.vaiTro || h.vaiTro === "hocvien") && !tamNghiNgay(h, nay)).forEach(([m, h]) => {
     const t = td[m] || {}, nop = t.baitap || {}, d = dd[m] || {};
     const vang = Object.keys(d).filter(k => /^\d{4}-\d\d-\d\d/.test(k) && d[k] === "vang" && k.slice(0, 10) <= nay && (homNay - Date.parse(k.slice(0, 10) + "T00:00:00+07:00")) / 864e5 <= 3).sort().pop();
-    const noBai = bais.filter(([id, b]) => giao(b, m, h) && !nop[id] && b.han && b.han < nay && b.han >= truoc30).map(([, b]) => b.ten || "Bài tập");
+    const noBai = bais.filter(([id, b]) => giao(b, m, h) && !nop[id] && b.han && !tamNghiNgay(h, b.han) && b.han < nay && b.han >= truoc30).map(([, b]) => b.ten || "Bài tập");
     const diem = Object.keys(nx[m] || {}).map(k => nx[m][k]).filter(x => x && typeof x === "object").map(x => [parseFloat(String(x.diem === undefined ? "" : x.diem).replace(",", ".")), x.luc || 0]).filter(([n]) => n >= 0 && n <= 10).sort((a, b) => b[1] - a[1]).slice(0, 6);
     const diemTB = diem.length >= 2 ? diem.reduce((a, [n]) => a + n, 0) / diem.length : null;
     const nam = namCua(h) ? namCua(h) + 18 : 2027, conNgay = Math.round((Date.parse(nam + "-" + NGAY_THI + "T00:00:00+07:00") - homNay) / 864e5);
