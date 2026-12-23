@@ -35,9 +35,9 @@ export const MO_DAU = {
 export const PHAN_BUOI = [
   { phan: "Khối cơ bản – Khối đơn", ghiChu: "1 khối", tuChon: false, buoi: [
     { id: "keo-net-dan-net", ten: "Kéo nét, đan nét",
-      lop: "Tập 3 phần: kéo nét, đan nét và bảng sắc độ chia ô.",
-      nha: ["Kéo nét: kín 1 tờ giấy, kéo nhiều hướng, nối từ điểm A sang điểm B.", "Đan nét: đan kín cả 1 tờ giấy.", "Bảng sắc độ: chia thành từng ô, mỗi ô một độ, đậm dần."],
-      luuY: [["Kéo nét", "thẳng, liền, đi đúng từ A sang B, không đọng đầu nét."], ["Đan nét", "cách đều nhau, không trùng, không dính, không bết."], ["Bảng ô", "ô nào đều ô đó, các ô tách rõ độ đậm."], ["Lực tay", "giữ đều tay. Muốn đậm thì đan thêm lớp, không ấn mạnh."]] },
+      lop: "Tập 4 phần: kéo nét, đan nét, thang chuyển mềm và thang sắc độ chia ô.",
+      nha: ["Kéo nét: kín 1 tờ giấy, kéo nhiều hướng, nối từ điểm A sang điểm B.", "Đan nét: đan kín cả 1 tờ giấy.", "Thang chuyển mềm: chuyển liền từ sáng sang tối.", "Thang sắc độ: chia thành từng ô, mỗi ô một độ, đậm dần."],
+      luuY: [["Kéo nét", "thẳng, liền, đi đúng từ A sang B, không đọng đầu nét."], ["Đan nét", "cách đều nhau, không trùng, không dính, không bết."], ["Thang chuyển mềm", "chuyển từ từ, không bị gãy ở giữa."], ["Thang sắc độ", "ô nào đều ô đó, các ô tách rõ độ đậm."], ["Lực tay", "giữ đều tay. Muốn đậm thì đan thêm lớp, không ấn mạnh."]] },
     { id: "khoi-lap-phuong", ten: "Khối lập phương",
       lop: "Vẽ 1 khối lập phương thấy 3 mặt. Học cách đo cạnh và chia 3 độ sáng tối.",
       nha: ["Vẽ lại khối lập phương như trên lớp, sửa những lỗi đã gặp ở lớp."],
