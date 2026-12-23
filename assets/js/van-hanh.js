@@ -4,10 +4,11 @@
 //  Dữ liệu nằm trên Firestore; quyền đọc/ghi kiểm tra ở máy chủ (firestore.rules).
 // =====================================================================
 import { CA_HOC, THOI_GIAN_BIEU, VIEC_CUOI_BUOI, TIEU_CHI_THI } from "../../data/noi-dung.js?v=20261010bh";
+import { taoBangCong, laCong } from "./bang-cong.js?v=20261224a";
 
 let tuanLich = 0, csLich = "", thangCC = 0, gvCC = "", viewCC = "hom", tkbSeq = 0; // chấm công: tháng đang xem (0 = tháng này), giáo viên đang xem // lịch phân công dạy: tuần đang xem (0 = tuần này), cơ sở đang xem
 let C = null, huy = [], dongHo = 0, anhThi = [], tabVH = "", locSC = "mo", timBG = "", locNK = "", chiCaToi = false;
-const D = { thi: [], bai: [], ca: [], doica: [], bg: [], suco: [], truc: {}, kt: [], nk: [], bl: [], dc: [], sua: [], loi: "" };
+const D = { thi: [], bai: [], ca: [], doica: [], bg: [], suco: [], truc: {}, kt: [], nk: [], bl: [], dc: [], sua: [], bang: {}, loi: "" };
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -27,6 +28,10 @@ const chon = (id, ds, cur = "") => `<select id="${id}">${ds.map(([v, t]) => `<op
 const chonCS = (id, cur) => chon(id, CO_SO.map(c => [c, c]), cur);
 const chonCa = (id, cur) => chon(id, CA_HOC.map(c => [c.ma, `Ca ${c.ten.toLowerCase()} · ${c.gio}`]), cur);
 const val = id => ($("#" + id)?.value || "").trim();
+// Chấm công không cần xếp ca trước (bang-cong.js)
+const BC = taoBangCong({ C: () => C, D, esc, tenCa, gioCa, ngayVN, TEN_THU, CO_SO, tkb: () => THOI_GIAN_BIEU, guiNut: (...a) => guiNut(...a), xacNhan: (...a) => xacNhan(...a), ve: () => { ve(); C?.doiCa?.(); }, thang: () => thangDangXem() });
+export const theChamCong = ca => C && C.isTeacher && D.caReady && !D.loi ? BC.theBao(ca) : "";
+export const lamChamCong = (loai, id, btn) => BC.lam(loai, id, btn);
 
 /* ================= Khởi động ================= */
 let ganMoTab = false, cacheTimer = 0;
@@ -58,6 +63,7 @@ export function batDau(ctx) {
   };
   // Lịch ca được đăng ký trước các dữ liệu vận hành khác.
   if (C.isTeacher) nghe(query(collection(db, "caday"), orderBy("ngay")), r => { D.ca = r; D.caReady = true; C.fastData?.write(C.mail, cacheRole, "shifts", { ca: r }); if (C.doiCa) C.doiCa(); });
+  if (C.isTeacher) { const u = onSnapshot(C.fs.doc(db, "caday", "_bang"), d => { if (C !== ctx) return; D.bang = (d.data && d.data()) || {}; ve(); }, () => {}); huy.push(u); C.themHuy(u); }   // ký hiệu giáo viên, link trang tính
   nghe(query(collection(db, "thithu"), orderBy("tao", "desc")), r => D.thi = r);
   nghe(C.isTeacher ? collection(db, "thithubai") : query(collection(db, "thithubai"), where("mail", "==", C.mail)), r => D.bai = r);
   nghe(collection(db, "trucnhat"), r => { D.truc = {}; r.forEach(x => D.truc[x.id] = x); });
@@ -75,13 +81,13 @@ export function batDau(ctx) {
   const nav = $('#acc-nav [data-acc="van-hanh"]');
   if (nav) nav.innerHTML = C.isTeacher ? '<i aria-hidden="true">🛠️</i>Vận hành <span class="nbadge num" id="acc-vh-n" hidden></span>' : '<i aria-hidden="true">🧹</i>Trực nhật';
   if ($("#vh-h1")) $("#vh-h1").textContent = C.isTeacher ? "Vận hành lớp" : "Trực nhật & báo sự cố";
-  if ($("#vh-intro")) $("#vh-intro").textContent = C.isTeacher ? "Ca dạy, bàn giao học viên, báo thiếu đồ, trực nhật cuối buổi" + (C.isAdmin ? ", hoạ cụ và nhật ký sửa dữ liệu." : ".") : "Xem lịch trực nhật và báo thiếu đồ, đồ hỏng ở lớp.";
+  if ($("#vh-intro")) $("#vh-intro").textContent = C.isTeacher ? "Chấm công, ca dạy, bàn giao học viên, báo thiếu đồ, trực nhật" + (C.isAdmin ? ", hoạ cụ và nhật ký sửa dữ liệu." : ".") : "Xem lịch trực nhật và báo thiếu đồ, đồ hỏng ở lớp.";
   ve();
 }
 export function dung() {
   clearTimeout(cacheTimer); cancelAnimationFrame(veHen); D.caReady = false;
   huy.forEach(u => { try { u(); } catch (e) {} }); huy = []; C = null; clearInterval(dongHo); anhThi = [];
-  Object.assign(D, { thi: [], bai: [], ca: [], doica: [], bg: [], suco: [], truc: {}, kt: [], nk: [], bl: [], dc: [], sua: [], loi: "" });
+  Object.assign(D, { thi: [], bai: [], ca: [], doica: [], bg: [], suco: [], truc: {}, kt: [], nk: [], bl: [], dc: [], sua: [], bang: {}, loi: "" });
   ["#tt-body", "#vh-body"].forEach(s => { if ($(s)) $(s).innerHTML = ""; });
 }
 let veHen = 0;
@@ -118,7 +124,7 @@ async function guiNut(btn, viec, nhan) {
 }
 function demViec() {
   const el = $("#acc-vh-n"); if (!el || !C) return;
-  const n = C.isAdmin ? D.suco.filter(s => s.trangThai === "moi").length + D.doica.filter(d => d.trangThai === "cho").length : 0;
+  const n = C.isAdmin ? D.suco.filter(s => s.trangThai === "moi").length + D.doica.filter(d => d.trangThai === "cho" && !laCong(d)).length + BC.choDuyet().length : 0;
   el.textContent = n; el.hidden = !n;
 }
 
@@ -299,10 +305,10 @@ function veVH() {
   const box = $("#vh-body"); if (!box) return;
   if (!C) { box.innerHTML = ""; return; }
   if (D.loi) { box.innerHTML = hopLoi(); C.moHoaCu?.(false); return; }
-  const tabs = C.isTeacher ? [["ca", "📅 Ca dạy"], ["cc", C.isAdmin ? "👀 Theo dõi GV" : "🗓 Chấm công"], ["bg", "🔁 Bàn giao"], ["sc", "🧰 Sự cố"], ["tn", "🧹 Trực nhật"], ...(C.isAdmin ? [["hc", "🛒 Hoạ cụ"], ["nk", "🕘 Nhật ký sửa"]] : [])] : [["tn", "🧹 Trực nhật"], ["sc", "🧰 Báo thiếu đồ, sự cố"]];
+  const tabs = C.isTeacher ? [["cc", "🗓 Chấm công"], ["ca", "📅 Ca dạy"], ["bg", "🔁 Bàn giao"], ["sc", "🧰 Sự cố"], ["tn", "🧹 Trực nhật"], ...(C.isAdmin ? [["hc", "🛒 Hoạ cụ"], ["nk", "🕘 Nhật ký sửa"]] : [])] : [["tn", "🧹 Trực nhật"], ["sc", "🧰 Báo thiếu đồ, sự cố"]];
   if (!tabs.some(t => t[0] === tabVH)) tabVH = tabs[0][0];
-  const scMoi = C.isAdmin ? D.suco.filter(s => s.trangThai === "moi").length : 0, dcCho = C.isAdmin ? D.doica.filter(d => d.trangThai === "cho").length : 0;
-  const so = k => { const n = k === "sc" ? scMoi : k === "ca" ? dcCho : 0; return n ? ` <span class="nbadge num">${n}</span>` : ""; };
+  const scMoi = C.isAdmin ? D.suco.filter(s => s.trangThai === "moi").length : 0, dcCho = C.isAdmin ? D.doica.filter(d => d.trangThai === "cho" && !laCong(d)).length : 0, ccCho = C.isAdmin ? BC.choDuyet().length : 0;
+  const so = k => { const n = k === "sc" ? scMoi : k === "ca" ? dcCho : k === "cc" ? ccCho : 0; return n ? ` <span class="nbadge num">${n}</span>` : ""; };
   // giữ nội dung đang gõ khi dữ liệu mới về: không vẽ lại khi người dùng đang nhập trong khung này
   const dangGo = box.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
   if (dangGo && box.dataset.tab === tabVH) { const l = box.querySelector(".vh-ds-ngoai"); if (l && !l.contains(document.activeElement)) { l.innerHTML = danhSach(); ganDanhSach(); } return; }
@@ -336,6 +342,7 @@ function xacNhan(btn, viec, hoi = "Bấm lần nữa để chắc chắn") {
 function hanhDongVH(loai, id, btn) {
   const { db, fs: { doc, setDoc, deleteDoc } } = C;
   const nk = D.nk.find(x => x.id === id), sc = D.suco.find(x => x.id === id), dc = D.doica.find(x => x.id === id);
+  if (/^bc-/.test(loai)) return BC.lam(loai, id, btn);
   if (loai === "cc-thang") { thangCC = id === "0" ? 0 : thangCC + Number(id); return ve(); }
   if (loai === "cc-gv") { gvCC = id; return ve(); }
   if (loai === "cc-ngay") return moNgayCong(id);
@@ -433,7 +440,7 @@ function dsCa() {
   const hom = C.homNay(), het = (() => { const d = new Date(hom + "T12:00:00"); d.setDate(d.getDate() + 14); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; })();
   const caoCa = c => CA_HOC.findIndex(x => x.ma === c.ca);
   const ds = D.ca.filter(c => c.ngay >= hom && c.ngay <= het && (!chiCaToi || c.gv === C.mail)).sort((a, b) => a.ngay.localeCompare(b.ngay) || caoCa(a) - caoCa(b));
-  const choDC = new Set(D.doica.filter(d => d.trangThai === "cho").map(d => d.ca));
+  const choDC = new Set(D.doica.filter(d => d.trangThai === "cho" && !laCong(d)).map(d => d.ca));
   let h = lichPhanCong() + `<label class="vh-check"><input type="checkbox" id="ca-toi"${chiCaToi ? " checked" : ""}> Chỉ ca của tôi</label>`;
   const nhom = {}; ds.forEach(c => (nhom[c.ngay] ||= []).push(c));
   h += Object.keys(nhom).length ? Object.entries(nhom).map(([n, cs]) => `<div class="vh-ngay${n === hom ? " hom" : ""}"><h3>${TEN_THU[thuCua(n)]} ${ngayVN(n)}${n === hom ? ' <span class="chip">Hôm nay</span>' : ""}</h3>
@@ -442,7 +449,7 @@ function dsCa() {
       <div class="vh-nut">${choDC.has(c.id) ? '<span class="chip warn">Đang xin đổi</span>' : c.gv === C.mail ? `<button class="btn small" type="button" data-x="doi-ca" data-id="${esc(c.id)}">Xin đổi ca</button>` : ""}
       ${C.isAdmin ? `<button class="btn small" type="button" data-x="xoa-ca" data-id="${esc(c.id)}">Xoá</button>` : ""}</div></div>`).join("")}</div>`).join("")
     : `<p class="muted vh-trong">${chiCaToi ? "Anh/chị chưa có ca nào trong 2 tuần tới." : C.isAdmin ? "Chưa xếp ca nào trong 2 tuần tới. Dùng khung “Xếp ca dạy” ở trên." : "Quản lý chưa xếp ca trong 2 tuần tới."}</p>`;
-  const dcs = D.doica.filter(d => C.isAdmin ? d.trangThai === "cho" : true).slice(0, 20);
+  const dcs = D.doica.filter(d => d.loai !== "cong" && (!C.isAdmin || d.trangThai === "cho")).slice(0, 20);
   if (dcs.length) {
     const gv = C.giaoVien();
     h += `<h3 class="vh-h2">${C.isAdmin ? "Yêu cầu đổi ca chờ duyệt" : "Yêu cầu đổi ca của tôi"}</h3>` + dcs.map(d => { const ca = D.ca.find(x => x.id === d.ca);
@@ -587,10 +594,10 @@ function gvTrongThang(thang) {
 }
 const bangThang = thang => gvTrongThang(thang).map(gv => tinhLuong(gv, thang)).sort((a, b) => String(a.ten).localeCompare(String(b.ten), "vi"));
 function paneCC() {
-  return `<p class="muted cc-intro">${C.isAdmin ? "Giáo viên tự <b>Vô ca</b> / <b>Kết ca</b>. Ca tối vào sau <b>19:00</b> là muộn, ra trước <b>21:00</b> là về sớm — web chỉ ghi nhận, không tự trừ lương. Lương = ca hợp lệ + trợ cấp + thưởng − khấu trừ." : "<span>Đến lớp bấm <b>Vô ca</b> (ca tối trước 19:00), về bấm <b>Kết ca</b> (từ 21:00).</span><span>Giờ đã ghi không tự sửa được — sai thì bấm <b>Báo sai giờ</b> để quản lý duyệt.</span>"}</p>`;
+  return `<p class="muted cc-intro">${C.isAdmin ? "Giáo viên bấm <b>Tôi dạy ca này</b> hoặc <b>Dạy thay</b> là có công, không cần xếp ca trước. Bảng công tự ghi sang Google Trang tính, tối nào cũng có báo cáo qua Gmail lúc 22h." : "<span>Dạy ca nào bấm ca đó, trong ngày. Dạy thay ai thì bấm <b>Dạy thay</b> rồi chọn tên.</span>"}</p>`;
 }
 function dsCC() {
-  const views = C.isAdmin ? [["hom", "Hôm nay"], ["thang", "Chấm công tháng"], ["luong", "Bảng lương"]] : [["hom", "Ca hôm nay"], ["thang", "Công & KPI"], ["luong", "Phiếu lương"]];
+  const views = C.isAdmin ? [["hom", "Hôm nay"], ["thang", "Bảng công"], ["luong", "Bảng lương"]] : [["hom", "Hôm nay"], ["thang", "Công của tôi"], ["luong", "Phiếu lương"]];
   if (!views.some(v => v[0] === viewCC)) viewCC = "hom";
   return `<div class="tabs cc-view" role="tablist" aria-label="Chấm công">${views.map(([k, t]) => `<button type="button" class="tab" role="tab" data-x="cc-view" data-id="${k}" aria-selected="${viewCC === k}">${t}</button>`).join("")}</div>`
     + ({ hom: viewHom, thang: viewThang, luong: viewLuong })[viewCC]();
@@ -601,17 +608,18 @@ function thangNav() {
 }
 /* ---------- Hôm nay ---------- */
 function viewHom() {
-  if (!C.isAdmin) return caHomNay() + suaCuaToi();
+  const daXep = D.ca.some(c => c.ngay === C.homNay() && !c.nguon && typeof c.cong !== "number");   // ca xếp trước thì vẫn Vô ca, Kết ca như cũ
+  if (!C.isAdmin) return BC.theBao() + (daXep ? caHomNay() : "") + BC.yeuCauCuaToi() + suaCuaToi();
   const hom = C.homNay(), ngay = Number(hom.slice(8)), [y, m] = hom.split("-").map(Number);
   const bao = ngay >= 28 ? `<div class="cc-bao">💰 <b>Cuối tháng ${m}/${y}:</b> kiểm tra bảng công, duyệt thưởng rồi <b>chốt bảng lương</b> để gửi lương. <button type="button" class="btn small primary" data-x="cc-view" data-id="luong">Mở bảng lương</button></div>` : "";
-  return bao + theoDoiHomNay() + hocVienHomNay() + chiPhiNhanSu() + suaChoDuyet();
+  return bao + BC.yeuCauCho() + BC.baoCaoHomNay() + (daXep ? theoDoiHomNay() : "") + hocVienHomNay() + chiPhiNhanSu() + suaChoDuyet();
 }
 function trangThaiCa(c) {
   const [v, r] = mocCa(c), bay = Date.now(), th = thieuCham(c);
   if (th) return ["bad", TEN_THIEU[th]];
   if (c.ra) return phutSom(c) ? ["warn", `Về sớm ${phutSom(c)} phút`] : ["ok", "Đã kết ca"];
   if (c.vao) return laMuon(c) ? ["warn", `Đang dạy · muộn ${phutMuon(c)} phút`] : ["ok", "Đang dạy"];
-  if (typeof c.cong === "number") return ["", "Quản lý đã chấm"];
+  if (typeof c.cong === "number") return c.cong ? ["ok", c.thay ? `Dạy thay ${c.thay}` : "Đã tính công"] : ["bad", "Không dạy"];
   return v && bay > v ? ["bad", "Chưa vô ca"] : ["", "Chưa tới giờ"];
 }
 // học viên không có lịch cố định theo ca, nên "xong điểm danh" do anh chị dạy ca đó bấm xác nhận
@@ -724,14 +732,15 @@ function viewThang() {
   const thang = thangDangXem(), [y, m] = thang.split("-").map(Number);
   const loc = C.isAdmin ? `<div class="lpc-cs cc-loc"><button type="button" class="tab" data-x="cc-gv" data-id="" aria-selected="${!gvCC}">Tất cả</button>${C.giaoVien().map(g => `<button type="button" class="tab" data-x="cc-gv" data-id="${esc(g.id)}" aria-selected="${gvCC === g.id}">${esc(g.ten || g.id)}</button>`).join("")}</div>` : "";
   const lich = `<section class="card cc" aria-label="Lịch chấm công tháng"><div class="cc-dau">${thangNav()}${loc}</div>${luoiThang(thang, C.isAdmin ? gvCC : C.mail)}</section>`;
-  if (!C.isAdmin) { const L = tinhLuong(C.mail, thang); return kpiToi(L) + lich + caCuaToi(L); }
+  if (!C.isAdmin) { const L = tinhLuong(C.mail, thang); return kpiToi(L) + `<p class="bc-chan"><button type="button" class="btn" data-x="bc-xin" data-id="">Xin sửa công</button></p>` + lich + caCuaToi(L); }
   const bang = bangThang(thang);
+  if (!bang.length) return BC.bangThang(thang, thangNav());
   const dong = bang.map(L => { const g = gvCua(L.gv), t = thongKeCC(L), kp = kpiCua(L, g); return `<tr><td class="hv-o"><b>${esc(L.ten)}</b><small>${esc(L.cv)}${g.mon ? " · " + esc(g.mon) : ""}</small></td>
     <td class="num">${t.ngay}</td><td class="num">${t.ca}</td><td class="num"><b>${soN(L.cong)}</b></td><td class="num">${t.muon ? `${t.muon} <small>(${t.phutMuon}′)</small>` : ""}</td><td class="num">${t.som ? `${t.som} <small>(${t.phutSom}′)</small>` : ""}</td>
     <td class="num">${t.thieu ? `<span class="chip bad">${t.thieu}</span>` : ""}</td><td class="num">${t.vang || ""}${t.chua ? ` <span class="chip warn">${t.chua} chưa chấm</span>` : ""}</td>
     <td><span class="chip ${kp.du ? "ok" : "bad"}" title="${esc(kp.muc.map(x => x[0] + ": " + x[2]).join(" · "))}">${kp.du ? "Đủ KPI" : "Thiếu KPI"}</span> <button type="button" class="linkish" data-x="cc-kpi" data-id="${esc(L.gv)}">Chỉ tiêu</button></td></tr>`; }).join("");
-  return lich + `<h3 class="vh-h2">Tổng hợp công tháng ${m}/${y}</h3>${bang.length ? `<div class="roster-wrap cc-bang-o"><table class="roster cc-bang cc-summary"><thead><tr><th>Giáo viên</th><th>Ngày đi</th><th>Số ca</th><th>Công</th><th>Đi muộn</th><th>Về sớm</th><th>Thiếu chấm</th><th>Vắng</th><th>KPI</th></tr></thead><tbody>${dong}</tbody></table></div>
-    <div class="vh-nut"><button type="button" class="btn small" data-x="cc-csv">Tải bảng công tháng (Excel)</button></div>` : `<p class="muted vh-trong">Tháng ${m}/${y} chưa có ca nào. Xếp ca ở mục Ca dạy, mỗi ca là một buổi công.</p>`}`;
+  return BC.bangThang(thang, thangNav()) + `<details class="card ui-help"><summary>Đi muộn, về sớm, KPI từng người</summary>${bang.length ? `<div class="roster-wrap cc-bang-o"><table class="roster cc-bang cc-summary"><thead><tr><th>Giáo viên</th><th>Ngày đi</th><th>Số ca</th><th>Công</th><th>Đi muộn</th><th>Về sớm</th><th>Thiếu chấm</th><th>Vắng</th><th>KPI</th></tr></thead><tbody>${dong}</tbody></table></div>
+    <div class="vh-nut"><button type="button" class="btn small" data-x="cc-csv">Tải bảng công tháng (Excel)</button></div>` : `<p class="muted vh-trong">Tháng ${m}/${y} chưa có ca nào. Xếp ca ở mục Ca dạy, mỗi ca là một buổi công.</p>`}</details>`;
 }
 function kpiToi(L) {
   const kp = kpiCua(L, gvCua(C.mail)), t = kp.t;
@@ -745,7 +754,7 @@ function caCuaToi(L) {
   return `<h3 class="vh-h2">Các ca trong tháng</h3><div class="roster-wrap cc-bang-o"><table class="roster cc-bang"><thead><tr><th>Ngày</th><th>Ca · cơ sở</th><th>Vào</th><th>Ra</th><th>Ghi nhận</th><th></th></tr></thead><tbody>${L.dong.map(r => `<tr>
     <td class="num">${TEN_THU[thuCua(r.ngay)]} ${ngayVN(r.ngay)}</td><td>${esc(tenCa(r.ca))} · ${esc(r.coSo)}</td><td class="num">${r.vao ? gioPhut(r.vao) : "—"}</td><td class="num">${r.ra ? gioPhut(r.ra) : "—"}</td>
     <td>${[r.muon ? `<span class="chip warn">Muộn ${r.muon}′</span>` : "", r.som ? `<span class="chip warn">Về sớm ${r.som}′</span>` : "", r.thieu ? `<span class="chip bad">${TEN_THIEU[r.thieu]}</span>` : "", r.vang ? '<span class="chip bad">Vắng</span>' : "", r.trung ? '<span class="chip">Trùng ca</span>' : ""].join(" ") || (r.cong ? `<span class="chip ok">${soN(r.cong)} công</span>` : '<span class="muted">—</span>')}</td>
-    <td>${r.ngay <= C.homNay() ? `<button type="button" class="linkish" data-x="cc-sua" data-id="${esc(r.id)}">Báo sai giờ</button>` : ""}</td></tr>`).join("")}</tbody></table></div>`;
+    <td>${r.ngay <= C.homNay() ? r.vao ? `<button type="button" class="linkish" data-x="cc-sua" data-id="${esc(r.id)}">Báo sai giờ</button>` : `<button type="button" class="linkish" data-x="bc-xin" data-id="${esc([r.ngay, r.ca, r.coSo].join("|"))}">Xin sửa</button>` : ""}</td></tr>`).join("")}</tbody></table></div>`;
 }
 /* ---------- Bảng lương ---------- */
 function phieuLuong(L) {

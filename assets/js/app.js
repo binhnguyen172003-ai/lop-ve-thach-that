@@ -122,7 +122,7 @@ const troLyPromise = new Promise(resolve => sauKhungDau(() => resolve(import("./
 let vanHanhP = null, vanHanhM = null;
 let tacVuP = null, tacVuM = null;
 const taiTacVu = () => tacVuP ||= import("./tac-vu.js?v=20261014audit1").then(m => tacVuM = m).catch(e => { tacVuP = null; console.warn("Chưa tải được phần tác vụ", e); });
-const taiVanHanh = () => vanHanhP ||= import("./van-hanh.js?v=20261223a").then(m => vanHanhM = m).catch(e => { vanHanhP = null; console.warn("Chưa tải được phần vận hành", e); });
+const taiVanHanh = () => vanHanhP ||= import("./van-hanh.js?v=20261224a").then(m => vanHanhM = m).catch(e => { vanHanhP = null; console.warn("Chưa tải được phần vận hành", e); });
 window.__appOk = true;
 document.querySelectorAll(".slow-bar").forEach(el => el.remove());
 
@@ -441,6 +441,7 @@ function route() {
   if (h === "nop-bai") { window.__nopNhanh = true; history.replaceState(history.state, "", "#tong-quan"); return route(); }   // biểu tượng app "Nộp bài"
   // Đặt hoạ cụ: học viên mở hộp đặt ở Tổng quan, quản lý mở thẻ Hoạ cụ trong Vận hành (link trong thư nhắc)
   if (h === "hoa-cu" && !isAdmin) { window.__moHoaCu = true; history.replaceState(history.state, "", "#tong-quan"); return route(); }
+  if (h === "cham-cong") { try { sessionStorage.setItem("vh-mo", "cc"); } catch (e) {} if (vanHanhM) vanHanhM.moThe(); history.replaceState(history.state, "", "#van-hanh"); return route(); }
   if (h === "hoa-cu" || h === "kho") { try { sessionStorage.setItem("vh-mo", "hc"); } catch (e) {} if (vanHanhM) vanHanhM.moThe(); history.replaceState(history.state, "", "#van-hanh"); return route(); }
   if (h === "theo-buoi") { window.__gtChe = "buoi"; window.__gtMoBuoi = true; history.replaceState(history.state, "", "#giao-trinh"); return route(); }
   if (h && !PAGES.includes(h)) {
@@ -3985,12 +3986,14 @@ function renderAttend() {
   const lopNghi = ngayNghi.includes(ngay);
   $("#dd-phan").innerHTML = (lopNghi ? `<p class="dd-bao warn">${esc(ngayVN(ngay))} lớp nghỉ. Web không nhắc điểm danh, không nhắc đi học ngày này.</p>` : "")
     + (isAdmin ? `<button type="button" class="btn small" id="dd-nghi" aria-pressed="${lopNghi}">${lopNghi ? "Bỏ ngày nghỉ" : "Lớp nghỉ ngày này"}</button>` : "")
+    + (ngay === todayVN() ? vanHanhM?.theChamCong?.(ca) || "" : "")
     + phanCongDD(ngay, ca, cs, daDD)
     + (!khoa ? `<button type="button" class="btn small dd-them" id="dd-them-hv">＋ Thêm học viên vào ca</button>` : "");
   // Tổng kết ca đang chọn: chia ô rõ ràng thay vì một dòng chữ dài
   $("#dd-sum").innerHTML = tongDD(ds, key, cs);
   { const tam = khoa ? [] : roster.filter(r => thuocCS(r, cs, key) && nghiCa(r, key)).sort(soSanhTenHocVien);
     if (tam.length) $("#dd-sum").insertAdjacentHTML("beforeend", `<details class="dd-tam"><summary>${tam.length} bạn tạm nghỉ</summary><ul>${tam.map(r => `<li><b>${esc(r.ten)}</b> <span class="muted">${esc(nhanNghi(nghiCa(r, key)))}</span></li>`).join("")}</ul></details>`); }
+  $("#dd-phan").querySelectorAll("[data-x^=bc-]").forEach(b => b.onclick = () => vanHanhM.lamChamCong(b.dataset.x, b.dataset.id, b));
   if ($("#dd-nghi")) $("#dd-nghi").onclick = e => doiNgayNghi(ngay, e.currentTarget);
   const empty = khoa ? "Ca này anh/chị không được phân công dạy." : roster.length ? "Không tìm thấy học viên phù hợp. Thử đổi tên tìm kiếm hoặc cơ sở." : "Chưa có học viên nào được duyệt.";
   $("#dd-list").classList.toggle("dd-doc", rows.length > 20);   // điện thoại: đông quá 20 em thì xếp dọc cho nhanh, ít thì vuốt từng em
@@ -4118,7 +4121,7 @@ function ghiChuDD(id, key) {
 function caPhanCong(ngay, ca) { return vanHanhM?.caNgay?.(ngay)?.filter(c => c.ca === ca) || null; }   // chưa tải xong lịch ca thì null
 // quản lý chưa xếp ca nào cho ca này (chưa dùng phân công) thì anh chị điểm danh tự do như trước
 function khoaDD(ngay, ca) {
-  const tatCa = caPhanCong(ngay, ca), sel = $("#dd-cs");
+  const tatCa = caPhanCong(ngay, ca)?.filter(c => !c.nguon), sel = $("#dd-cs");   // ca do chấm công mà có (nguon) không phải phân công trước, không khoá ai
   if (isAdmin || !tatCa || !tatCa.length) { [...sel.options].forEach(o => { o.hidden = o.disabled = false; }); return false; }
   const ds = [...new Set(tatCa.filter(c => c.gv === mail).map(c => c.coSo))];
   [...sel.options].forEach(o => { o.hidden = o.disabled = !ds.includes(o.value); });
@@ -4154,7 +4157,7 @@ function phanCongDD(ngay, ca, cs, daDD) {
 }
 async function xongDiemDanh(id, btn) {
   btn.disabled = true;
-  try { await timed("Xong điểm danh", setDoc(doc(db, "caday", id), { ddXong: Date.now() }, { merge: true })); toast("Đã xong điểm danh ✓ Nhớ bấm Kết ca khi về."); }
+  try { await timed("Xong điểm danh", setDoc(doc(db, "caday", id), { ddXong: Date.now() }, { merge: true })); toast("Đã xong điểm danh ✓"); }
   catch (e) { btn.disabled = false; toast("Chưa lưu được. Kiểm tra mạng rồi bấm lại.", "err"); }
 }
 // số học viên đã điểm danh của một ca ở một cơ sở; tổng hợp có mặt / vắng theo cơ sở trong ngày (cho trang Chấm công)
@@ -5554,7 +5557,8 @@ async function onUser(u) {
   taiVanHanh().then(m => { if (!m || !user || mail !== (u.email || "").toLowerCase()) return;
     m.batDau({ db, fs: { collection, doc, getDoc, setDoc, deleteDoc, writeBatch, query, orderBy, where, limit, onSnapshot, deleteField }, themHuy: f => unsubs.push(f),
       mail, fastData, ten: (!isTeacher && myHv && myHv.ten) || (user && user.displayName) || mail.split("@")[0], isAdmin, isTeacher,
-      toast, moHop, nenAnh, homNay: todayVN, giaoVien: () => teachers, hocVien: () => roster, gvToi: () => myGvDoc, taiCSV, ddCa, ddNgay, doiCa: renderAttend, apTKB, moHoaCu: moHoaCuQL });
+      toast, moHop, nenAnh, homNay: todayVN, giaoVien: () => teachers, hocVien: () => roster, gvToi: () => myGvDoc, taiCSV, ddCa, ddNgay, doiCa: renderAttend, apTKB, moHoaCu: moHoaCuQL, ngayNghi: () => ngayNghi,
+      goiMay: async o => (await fetch(nopDriveUrl, { method: "POST", body: JSON.stringify({ ...o, token: await user.getIdToken() }) })).json() });
   });
   if (isAdmin) {
     listen(query(collection(db, "yeucau"), orderBy("guiLuc", "desc")), snap => {

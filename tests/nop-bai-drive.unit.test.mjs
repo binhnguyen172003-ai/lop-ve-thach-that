@@ -133,7 +133,8 @@ test("nhắc điểm danh: đúng giờ mới đọc, ca đã điểm danh thì 
   x.UrlFetchApp.fetch = u => { doc++; const tl = o => ({ getResponseCode: () => o ? 200 : 404, getContentText: () => JSON.stringify(o || {}) });
     if (u.endsWith(":runQuery")) return tl([{ readTime: "x" }, ...ca.map(f => ({ document: { fields: f } }))]);
     const t = u.match(/documents\/(\w+)\?/); return t ? tl({ documents: (t[1] === "diemdanh" ? dd : bang[t[1]]).map(([i, f]) => ({ name: "x/" + encodeURIComponent(i), fields: f })) }) : tl(null); };
-  gio = "18:40"; x.nhacDiemDanh(); gio = "23:30"; x.nhacDiemDanh(); assert.equal(doc, 0);
+  gio = "18:40"; x.nhacDiemDanh(); gio = "23:30"; x.nhacDiemDanh(); assert.equal(doc, 2);   // chỉ một lượt hỏi tờ báo công mỗi lần chạy
+  gio = "03:00"; x.nhacDiemDanh(); assert.equal(doc, 2);
   gio = "19:20"; dd = [["an@x.vn", { "2026-12-22_toi": s("co") }]]; x.nhacDiemDanh();
   assert.deepEqual(m.thu.map(t => [t.to, t.bcc, t.subject]), [["gv1@x.vn", "gv2@x.vn", "Chưa điểm danh: ca tối nay, Kim Quan"]]); assert.match(m.thu[0].body, /chưa xếp người dạy/);
   x.nhacDiemDanh(); assert.equal(m.thu.length, 1);                                         // cùng lần: không gửi lại
@@ -240,4 +241,50 @@ test("báo cáo 22h tối trước ngày mua: có danh sách cần mua, đơn đ
   const t = chay("2026-12-25"); assert.match(t.subject, /^Thứ Bảy 26\/12 mua hoạ cụ: 3 em đặt\. Bài nộp/); assert.match(t.htmlBody, /3 em đặt, tạm tính 39\.000đ/); assert.match(t.htmlBody, /An &lt;b&gt; ×2, Bình/); assert.match(t.htmlBody, /Yến/); assert.match(t.htmlBody, /loại mềm/); assert.doesNotMatch(t.htmlBody, /chưa đánh dấu giao/);
   const c = chay("2026-12-27"); assert.match(c.subject, /^Sáng thứ Hai 28\/12 mua hoạ cụ: 1 em đặt/); assert.match(c.htmlBody, /Còn 2 đơn thứ Bảy 26\/12 chưa đánh dấu giao/);
   assert.match(chay("2027-01-01").subject, /chưa em nào đặt/); assert.match(chay("2026-12-24").subject, /^Bài nộp/); assert.match(chay("2026-12-25", ["2026-12-26"]).subject, /^Bài nộp/);
+});
+
+// Kho dữ liệu giả cho phần chấm công: caday, doica, cấu hình; Sheets ghi vào bộ nhớ
+function mayCong(kho, { nay = "2026-12-22", admin = true } = {}) {
+  const m = may({ mail: "binhnguyen172003@gmail.com", bang: {} }), x = m.ctx, trang = {}, tl = (c, o) => ({ getResponseCode: () => c, getContentText: () => JSON.stringify(o) }), giai = v => x.giaiTruong({ v }).v, goc = x.UrlFetchApp.fetch; let hoi = 0;
+  const ma = v => typeof v === "number" ? { integerValue: String(v) } : Array.isArray(v) ? { arrayValue: { values: v.map(ma) } } : v && typeof v === "object" ? { mapValue: { fields: truong(v) } } : { stringValue: v }, truong = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, ma(v)]));
+  const dc = Date.now; x.Utilities.formatDate = (_, __, k) => k === "HH:mm" ? "20:00" : k === "yyyy-MM-dd" ? nay : "22/12"; x.LockService.getScriptLock = () => ({ waitLock() {}, releaseLock() {} });
+  x.UrlFetchApp.fetch = (u, o) => {
+    if (u.endsWith(":runQuery")) { hoi++; const q = JSON.parse(o.payload).structuredQuery, b = q.from[0].collectionId, loc = q.where.compositeFilter ? q.where.compositeFilter.filters : [q.where];
+      return tl(200, Object.entries(kho).filter(([k]) => k.startsWith(b + "/") && k[b.length + 1] !== "_").filter(([, d]) => loc.every(({ fieldFilter: f }) => { const v = d[f.field.fieldPath], c = giai(f.value); return v !== undefined && { EQUAL: v === c, GREATER_THAN: v > c, GREATER_THAN_OR_EQUAL: v >= c, LESS_THAN_OR_EQUAL: v <= c }[f.op]; })).map(([k, d]) => ({ document: { name: "p/" + b + "/" + encodeURIComponent(k.slice(b.length + 1)), fields: truong(d) } }))); }
+    const d = u.match(/documents\/([^?]+)/); if (d) { const k = decodeURIComponent(d[1]); if (o.method === "patch") { const f = JSON.parse(o.payload).fields; assert.deepEqual(Object.keys(f).sort(), [...u.matchAll(/fieldPaths=(\w+)/g)].map(z => z[1]).sort()); kho[k] = { ...(kho[k] || {}), ...x.giaiTruong(f) }; return tl(200, {}); } if (/pageSize/.test(u)) return tl(200, { documents: [] }); return kho[k] ? tl(200, { fields: truong(kho[k]) }) : tl(404, {}); }
+    return goc(u, o); };
+  x.Drive.Files.get = id => ({ id, trashed: !trang[id] });
+  x.Sheets = { Spreadsheets: { create: r => { trang.t1 = { "Dạy thay": [] }; return { spreadsheetId: "t1" }; }, get: id => ({ sheets: Object.keys(trang[id]).map(title => ({ properties: { title } })) }),
+    batchUpdate: (r, id) => ({ replies: r.requests.map((q, i) => { if (q.addSheet) trang[id][q.addSheet.properties.title] = []; return q.addSheet ? { addSheet: { properties: { sheetId: 10 + i } } } : {}; }) }),
+    Values: { batchClear: (r, id) => { trang[id]["Dạy thay"] = []; }, batchUpdate: (r, id) => r.data.forEach(d => { const [, t] = d.range.match(/^'(.+)'!/); assert.ok(trang[id][t], t); trang[id][t] = JSON.parse(JSON.stringify(d.values)); }) } } };
+  return { m, x, kho, trang: () => trang.t1, soHoi: () => hoi, dc };
+}
+const LUC = (ngay, gio) => Date.parse(`${ngay}T${gio}:00+07:00`), to = (o, ngay = "2026-12-22", gio = "18:20") => ({ loai: "cong", viec: "co", ngay, caMa: "toi", coSo: "Bình Phú", thay: "", lyDo: "", trangThai: "cho", luc: LUC(ngay, gio), ...o });
+test("chấm công: báo đúng ngày đúng lịch thì tự ghi, dạy thay ghi tên, sai ngày sai lịch thừa người trùng giờ thì chờ duyệt", () => {
+  const kho = { "doica/1": to({ tu: "linh@x", tuTen: "Kiều Huyền Linh" }), "doica/2": to({ tu: "duc@x", tuTen: "Bùi Anh Đức", thay: "Đỗ Hữu Trường" }, "2026-12-22", "18:30"), "doica/3": to({ tu: "thua@x", tuTen: "Người Ba" }, "2026-12-22", "18:40"), "doica/4": to({ tu: "linh@x", tuTen: "Kiều Huyền Linh", coSo: "Kim Quan" }, "2026-12-22", "18:50"),
+    "doica/5": to({ tu: "an@x", tuTen: "An", luc: LUC("2026-12-22", "09:00") }, "2026-12-21"), "doica/6": to({ tu: "an@x", tuTen: "An", caMa: "sang" }), "doica/7": to({ tu: "an@x", tuTen: "An", viec: "khong" }), "doica/8": { ca: "abc", tu: "an@x", trangThai: "cho", lyDo: "xin đổi", luc: 1 }, "doica/9": to({ tu: "muon@x", tuTen: "Muộn", coSo: "Kim Quan", luc: LUC("2026-12-23", "00:40") }) };
+  const t = mayCong(kho), kq = t.x.duyetCong(), co = Object.entries(kho).filter(([k]) => k.startsWith("caday/2026")).map(([, d]) => [d.gvTen, d.coSo, d.cong, d.thay, d.nguon]);
+  assert.deepEqual(co, [["Kiều Huyền Linh", "Bình Phú", 1, "", "bao"], ["Bùi Anh Đức", "Bình Phú", 1, "Đỗ Hữu Trường", "bao"], ["Muộn", "Kim Quan", 1, "", "bao"]]);
+  assert.deepEqual([...kq.cho].map(y => [y.id, y.vi]).sort(), [["3", "Ca đã đủ 2 người"], ["4", "Trùng giờ ở cơ sở kia"], ["5", "Báo khác ngày"], ["6", "Không có trong lịch học"], ["7", "Xin bỏ công"]]); assert.deepEqual([...kq.thang], ["2026-12"]);
+  assert.deepEqual(["1", "3", "8"].map(i => kho["doica/" + i].trangThai), ["dongy", "cho", "cho"]); assert.equal(t.x.duyetCong().thang.length, 0); assert.equal(Object.keys(kho).filter(k => k.startsWith("caday/")).length, 3);
+});
+test("chấm công: ca đã xếp trước thì ghi vào đúng ca đó, người được dạy thay thành không dạy; ngày lớp nghỉ phải chờ duyệt", () => {
+  const xep = { ngay: "2026-12-22", ca: "toi", coSo: "Bình Phú" }, kho = { "caday/a": { ...xep, gv: "linh@x", gvTen: "Linh" }, "caday/b": { ...xep, gv: "duc@x", gvTen: "Đức" }, "doica/1": to({ tu: "linh@x", tuTen: "Linh" }), "doica/2": to({ tu: "an@x", tuTen: "An", thay: "Đức" }, "2026-12-22", "18:25") };
+  mayCong(kho).x.duyetCong(); assert.equal(kho["caday/a"].cong, 1); assert.equal(kho["doica/2"].trangThai, "cho");   // hai người đã xếp đủ ô: quản lý xem
+  delete kho["caday/a"]; mayCong(kho).x.duyetCong(); assert.equal(kho["caday/b"].cong, 0); assert.equal(kho["caday/b"].thayBoi, "An"); assert.equal(kho["caday/2026-12-22__toi__binh-phu__an@x"].thay, "Đức");
+  const nghi = { "giaotrinh/_nghi": { ngay: ["2026-12-22"] }, "doica/1": to({ tu: "linh@x", tuTen: "Linh" }) }; assert.equal(mayCong(nghi).x.duyetCong().cho[0].vi, "Ngày lớp nghỉ");
+});
+test("chấm công: trang tính xếp đúng cột như file hạch toán, đếm đúng buổi, ghi lại không sinh tab trùng; web gọi phải là quản lý", () => {
+  const c = (ngay, ca, coSo, gv, gvTen, them = {}) => ({ ngay, ca, coSo, gv, gvTen, cong: 1, tao: 1, ...them }), kho = { "caday/_bang": { kh: { "duc@x": "DB" } }, "caday/1": c("2026-12-20", "sang", "Bình Phú", "linh@x", "Kiều Huyền Linh"), "caday/2": c("2026-12-20", "sang", "Bình Phú", "duc@x", "Bùi Anh Đức", { tao: 2, thay: "Trường" }), "caday/3": c("2026-12-22", "toi", "Bình Phú", "linh@x", "Kiều Huyền Linh"), "caday/4": c("2026-12-22", "toi", "Kim Quan", "duc@x", "Bùi Anh Đức"), "caday/5": c("2026-12-22", "toi", "Kim Quan", "an@x", "Cấn Hải An", { cong: 0 }), "caday/6": c("2026-11-30", "toi", "Kim Quan", "an@x", "Cấn Hải An") };
+  const t = mayCong(kho), r = t.m.gui({ viec: "ghi-cong", thang: "2026-12" }); assert.equal(r.ok, true); assert.match(r.url, /spreadsheets\/d\/t1/); assert.match(kho["caday/_bang"].trang, /t1/); assert.deepEqual(Object.keys(t.trang()).sort(), ["BP 12-2026", "Dạy thay", "KQ 12-2026"]);
+  const bp = t.trang()["BP 12-2026"]; assert.equal(bp.length, 33); assert.ok(bp.every(h => h.length === 14)); assert.deepEqual(bp[2].slice(0, 2), ["T3", "01/12"]); assert.deepEqual(bp[21].slice(0, 9), ["CN", "20/12", "HL", "DB", "", "", "", "", "Sáng: Bùi Anh Đức dạy thay Trường"]); assert.deepEqual(bp[23].slice(0, 8), ["T3", "22/12", "", "", "", "", "HL", ""]); assert.deepEqual(bp[2].slice(10), ["Kiều Huyền Linh", "HL", 2, 0]); assert.deepEqual(bp[3].slice(10), ["Bùi Anh Đức", "DB", 1, 1]);
+  assert.deepEqual(t.trang()["KQ 12-2026"][23].slice(6, 8), ["DB", ""]); assert.deepEqual(t.trang()["Dạy thay"][1], ["20/12/2026", "Sáng", "Bình Phú", "Bùi Anh Đức", "Trường"]);
+  t.m.gui({ viec: "ghi-cong", thang: "2026-11" }); t.m.gui({ viec: "ghi-cong", thang: "2026-12" }); assert.equal(Object.keys(t.trang()).length, 5); assert.equal(t.trang()["KQ 11-2026"][32][0], "");
+  assert.equal(t.m.gui({ viec: "ghi-cong", thang: "../x" }).ok, false); assert.equal(t.m.gui({ viec: "ghi-cong", thang: "2026-12", token: "gia" }).ok, false);
+  const la = may({ mail: "gv@x.vn", bang: {} }); assert.equal(la.gui({ viec: "ghi-cong", thang: "2026-12" }).ok, false);
+});
+test("báo cáo 22h có ai dạy, ai dạy thay, ca trống, yêu cầu chờ duyệt; trang tính hỏng vẫn gửi thư", () => {
+  const kho = { "doica/1": to({ tu: "linh@x", tuTen: "Linh <b>" }), "doica/2": to({ tu: "an@x", tuTen: "An", thay: "Đức" }, "2026-12-22", "18:25"), "doica/3": to({ tu: "an@x", tuTen: "An", viec: "khong", lyDo: "ghi nhầm" }, "2026-12-20") };
+  const t = mayCong(kho); t.x.Sheets = undefined; t.m.bao(); const th = t.m.thu[0]; assert.match(th.subject, /^Chấm công: 1 ca chưa ai chấm, 1 yêu cầu chờ duyệt\. Bài nộp/); assert.match(th.htmlBody, /Linh &lt;b&gt;, An/); assert.match(th.htmlBody, /An thay Đức/); assert.match(th.htmlBody, /Chưa ai chấm công/); assert.match(th.htmlBody, /ghi nhầm/);
+  const n = mayCong({ "giaotrinh/_nghi": { ngay: ["2026-12-22"] } }); n.m.bao(); assert.match(n.m.thu[0].subject, /^Bài nộp/);
 });
