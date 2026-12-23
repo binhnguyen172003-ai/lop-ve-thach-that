@@ -26,7 +26,8 @@ function doPost(e) {
     if (!anh.length || anh.length > TOI_DA_MOI_LAN) return loi("Mỗi lần gửi từ 1 đến " + TOI_DA_MOI_LAN + " ảnh.");
     const mail = nguoiGui(String(d.token || ""));
     if (!mail) return loi("Phiên đăng nhập hết hạn. Tải lại web rồi gửi lại.");
-    const hv = docWeb("hocvien/" + encodeURIComponent(mail), d.token), bai = hv && docWeb("baitap/" + hid, d.token);
+    const hv = docWeb("hocvien/" + encodeURIComponent(mail), d.token), buoi = /^buoi-[\w-]+-(lop|nha)$/.test(hid),   // bài nộp theo buổi của Giáo trình: không có trong mục Bài tập, tên bài do web gửi kèm
+      bai = hv && (buoi ? { ten: sach(d.ten) || "Bài theo buổi", khoa: String(d.mon || "").slice(0, 60) } : docWeb("baitap/" + hid, d.token));
     if (!hv || !bai) return loi("Không tìm thấy bài tập này trong tài khoản của em.");
     const cho = bai.choHv || [], coSo = bai.coSo || "", khoaHV = (bai.khoaHV || []).map(Number).filter(Boolean);
     const namHv = Number(hv.namSinh || String(hv.ngaySinh || "").slice(0, 4)) || 0;

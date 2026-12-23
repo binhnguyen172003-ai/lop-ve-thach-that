@@ -173,3 +173,9 @@ test("xem lại ảnh: học viên chỉ thấy ảnh của mình, giáo viên t
   assert.equal(chua().ok, true); assert.equal(chua().ok, true); assert.equal(m.tep.length, so + 1); assert.match(m.tep.at(-1).name, /Tĩnh vật - 1 - ĐÃ CHỮA\.jpg$/); assert.equal(m.tep.at(-1).parents[0], m.tep.find(t => t.id === banKhac).parents[0]);
   assert.equal(chua({ id: cuaMinh }).ok, false); assert.equal(goi({ viec: "ds-anh", uid: "an@x.com" }).ds.length, 2);
 });
+
+test("bài nộp theo buổi của Giáo trình: không cần có trong mục Bài tập, vào đúng thư mục môn; mã lạ vẫn bị chặn", () => {
+  const m = may({ bai: null }), r = m.gui({ hid: "buoi-hhn-mat-lop", ten: "Mắt: chính diện (trên lớp)", mon: "Hình hoạ người · Khối H" });
+  assert.equal(r.ok, true); assert.ok(m.tep.some(t => t.name === "Hình hoạ · 21/12")); assert.match(m.tep.find(t => t.blob).name, /Mắt chính diện \(trên lớp\) - 1\.jpg$/);
+  assert.equal(may({ bai: null }).gui({ hid: "buoi-hhn-mat-khac" }).ok, false); assert.equal(may({ bai: null, hv: null }).gui({ hid: "buoi-hhn-mat-lop" }).ok, false);
+});

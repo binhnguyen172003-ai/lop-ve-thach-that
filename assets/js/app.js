@@ -2724,6 +2724,7 @@ function nopBaiDrive(hid) {
 let nopDriveUrl = NOP_DRIVE_URL;                    // biến riêng để kiểm thử được
 const nopDrive = () => /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(nopDriveUrl);
 const dangNopDrive = new Set(), choGhiDrive = {};   // choGhiDrive: ảnh đã lên Drive nhưng chưa ghi nhận được trên web
+const baiBuoi = {};                                 // tên bài và môn của bài nộp theo buổi (mã "buoi-<id>-lop|nha"), để đặt tên ảnh trên Drive
 const anhCho = {}, buocNop = {};                    // ảnh đã thu nhỏ đang chờ gửi (gửi hỏng thì bấm gửi lại, khỏi chọn lại) và bước đang làm
 function nutNopDrive(h) {
   const id = esc(h.id), dang = dangNopDrive.has(h.id), da = myProgress.baitap[h.id], sua = canLamLai(myFeedback[h.id], da), cho = anhCho[h.id];
@@ -2738,9 +2739,10 @@ function baoNop(lanDau) {
 }
 async function ghiNopDrive(hid, url) {
   const luc = Date.now(), chu = mail, lanDau = !myProgress.baitap[hid];
-  await timed("Ghi nhận bài nộp", luuTienDo({ driveBai: { [hid]: url }, baitap: { [hid]: luc } }));
+  const bt = /^buoi-(.+)-(lop|nha)$/.exec(hid), xong = bt && myProgress.baitap[`buoi-${bt[1]}-${bt[2] === "lop" ? "nha" : "lop"}`];   // nộp đủ bài lớp và bài nhà thì buổi đó xong
+  await timed("Ghi nhận bài nộp", luuTienDo({ driveBai: { [hid]: url }, baitap: { [hid]: luc }, ...(xong ? { buoi: { [bt[1]]: luc } } : {}) }));
   if (mail !== chu) return;
-  delete choGhiDrive[hid]; myProgress.driveBai = { ...myProgress.driveBai, [hid]: url }; myProgress.baitap[hid] = luc; saveData();
+  delete choGhiDrive[hid]; myProgress.driveBai = { ...myProgress.driveBai, [hid]: url }; myProgress.baitap[hid] = luc; if (xong) myProgress.buoi = { ...myProgress.buoi, [bt[1]]: luc }; saveData(); if (bt) renderTheoBuoi();
   baoNop(lanDau);
 }
 /* ---------- Nộp nhanh: chụp → chọn bài → gửi, mở được từ Tổng quan, thanh nhắc và biểu tượng app ---------- */
@@ -2794,7 +2796,7 @@ document.addEventListener("click", async e => {
 // files rỗng = gửi lại ảnh đang chờ
 async function nopAnhDrive(hid, files) {
   if (dangNopDrive.has(hid) || !(files && files.length || anhCho[hid]) || !user) return;
-  const chu = mail, buoc = t => { buocNop[hid] = t; if (mail === chu) renderHomework(); };
+  const chu = mail, veLai = () => baiBuoi[hid] ? renderTheoBuoi() : renderHomework(), buoc = t => { buocNop[hid] = t; if (mail === chu) veLai(); };
   if (files && files.length > 3) toast("Mỗi lần gửi tối đa 3 ảnh, web lấy 3 ảnh đầu.");
   dangNopDrive.add(hid);
   try {
@@ -2805,14 +2807,14 @@ async function nopAnhDrive(hid, files) {
     }
     const anh = anhCho[hid]; buoc(`Đang gửi ${anh.length} ảnh…`);
     const token = await user.getIdToken(), cat = new AbortController(), hen = setTimeout(() => cat.abort(), 90000);
-    let r; try { r = await (await fetch(nopDriveUrl, { method: "POST", body: JSON.stringify({ token, hid, anh }), signal: cat.signal })).json(); } finally { clearTimeout(hen); }
+    let r; try { r = await (await fetch(nopDriveUrl, { method: "POST", body: JSON.stringify({ token, hid, anh, ...baiBuoi[hid] }), signal: cat.signal })).json(); } finally { clearTimeout(hen); }
     if (mail !== chu) return;
     const url = r.ok && driveURL(r.thuMuc, true);
     if (!url) { toast(r.loi || "Chưa gửi được ảnh. Bấm Gửi lại nhé.", "err"); return; }
     choGhiDrive[hid] = url; delete anhCho[hid];
     await ghiNopDrive(hid, url);
   } catch (e) { if (mail === chu) toast(choGhiDrive[hid] ? "Ảnh đã lên Drive nhưng chưa ghi nhận được. Bấm nút ghi nhận ở bài đó." : anhCho[hid] ? "Chưa gửi được ảnh. Ảnh vẫn giữ ở bài đó, có mạng thì bấm Gửi lại." : e.message || "Không mở được ảnh này, thử ảnh khác.", "err"); }
-  finally { dangNopDrive.delete(hid); delete buocNop[hid]; if (mail === chu) renderHomework(); }
+  finally { dangNopDrive.delete(hid); delete buocNop[hid]; if (mail === chu) veLai(); }
 }
 /* ---------- Chấm theo 3 tiêu chí: chưa đạt thì học viên phải nộp lại ---------- */
 const TIEU_CHI = [["hinh", "Hình cơ bản"], ["sacdo", "Sắc độ"], ["tongthe", "Tổng thể"]];
@@ -3400,7 +3402,9 @@ function renderTheoBuoi() {
   if (!theoBuoi) {
     theoBuoiTai = theoBuoiTai || import("./theo-buoi.js?v=20261222dc").then(m => {
       buoiMod = m;
-      theoBuoi = m.taoTheoBuoi($("#tbuoi-body"), { danhDauLam: danhDauBuoiLam, danhDauDang: danhDauBuoiDang, cuonToi,
+      theoBuoi = m.taoTheoBuoi($("#tbuoi-body"), { danhDauDang: danhDauBuoiDang, cuonToi, nutNop: hid => nutNopDrive({ id: hid }), nutChua,
+        nop: (hid, files, ten) => { baiBuoi[hid] = { ten, mon: MON_HOC.find(m => m.ma === gtBuoi?.ma)?.khoa || "" }; nopAnhDrive(hid, files); }, ghiNop: hid => ghiNopDrive(hid, choGhiDrive[hid]).catch(() => toast("Chưa ghi nhận được. Kiểm tra mạng rồi bấm lại.", "err")),
+        moChuyenDe: (uid, id) => timed("Mở chuyên đề", setDoc(doc(db, "nhanxet", uid), { _mo: { [id]: Date.now() } }, { merge: true })).then(() => toast("Đã mở chuyên đề ✓"), e => { toast("Chưa mở được. Kiểm tra mạng rồi bấm lại.", "err"); throw e; }),
         ghiLoi: ghiLoiBuoi, suaLT: id => { const l = lessons.find(x => x.id === id); if (l) suaBai(l); },
         veLT: id => { const l = lessons.find(x => x.id === id); if (!l) return ""; return noiDungBai(l, "", l.anh && /^(https:|data:image\/|assets\/)/.test(l.anh) ? `<img class="gtb-anh" src="${esc(l.anh)}" alt="${esc(l.ten)}" loading="lazy" decoding="async">` : ""); } });
       renderLessons();
@@ -3410,16 +3414,12 @@ function renderTheoBuoi() {
   if (theoBuoiMail !== mail) { theoBuoi.quen(); theoBuoiMail = mail; }
   taiNoiDungBuoi();
   const g = gtBuoi;
-  theoBuoi.capNhat({ ...g, goiY: theGoiY(theoSatCuaEm()?.goiY), tienDo: { buoi: myProgress.buoi || {}, buoiDang: myProgress.buoiDang || "", dangMon: myProgress.dangMon || {}, soLoi: myProgress.soLoi || {} }, giaoVien: isTeacher,
-    lop: isTeacher ? roster.map(r => ({ ten: r.ten || r.id, tienDo: progressAll[r.id] || {} })) : [] });
+  theoBuoi.capNhat({ ...g, goiY: theGoiY(theoSatCuaEm()?.goiY), tienDo: { buoi: myProgress.buoi || {}, buoiDang: myProgress.buoiDang || "", dangMon: myProgress.dangMon || {}, soLoi: myProgress.soLoi || {}, baitap: myProgress.baitap || {} }, moTay: (myFeedback || {})._mo || {}, giaoVien: isTeacher,
+    lop: isTeacher ? roster.map(r => ({ uid: r.id, ten: r.ten || r.id, tienDo: progressAll[r.id] || {}, moTay: (feedbackAll[r.id] || {})._mo || {} })) : [] });
 }
 function luuBuoi(thay, traLai) {
   saveData(); renderTheoBuoi();
   Promise.resolve().then(() => timed("Lưu tiến độ", luuTienDo(thay))).catch(() => { traLai(); saveData(); renderTheoBuoi(); alertStatus("Chưa lưu được. Kiểm tra mạng rồi thử lại."); });
-}
-function danhDauBuoiLam(id) {
-  const b = myProgress.buoi = myProgress.buoi || {}, cu = b[id], moi = cu ? false : Date.now(); b[id] = moi;
-  luuBuoi({ buoi: { [id]: moi } }, () => { const x = myProgress.buoi || {}; if (x[id] === moi) x[id] = cu || false; });
 }
 // Sổ lỗi: học viên tự tích lỗi bài của từng buổi
 function ghiLoiBuoi(id, loi, co) {

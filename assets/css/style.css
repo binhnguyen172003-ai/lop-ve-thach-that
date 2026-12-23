@@ -5112,3 +5112,10 @@ nav.on-hero .wrap .nav-phan .nav-p:not([aria-pressed="true"]),nav.on-hero .wrap>
 .nq .mv-ds{color:inherit;margin:0 0 10px;gap:6px;font-weight:400}
 .nq .check{margin-top:14px;padding-top:12px;border-top:1px solid var(--rule)}
 #wait-nq{margin:0 0 14px}
+.lesson-nav .tbuoi-nutkt{font-weight:700}
+.tbuoi-nop-o{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 0;border-top:1px solid var(--rule)}.tbuoi-nop-o>b{min-width:7.5em}
+.tbuoi-thieu,.tbuoi-danop{padding-left:20px}.tbuoi-thieu li,.tbuoi-danop li{margin:0 0 8px}
+.tbuoi-lop>summary{display:flex;justify-content:space-between;align-items:center;gap:12px;cursor:pointer;list-style:none}.tbuoi-lop>summary::-webkit-details-marker{display:none}.tbuoi-lop>summary i{font-style:normal;font-size:1.4rem}.tbuoi-lop[open]>summary i{transform:rotate(45deg)}
+.tbuoi-tim{display:block;margin:16px 0 12px}.tbuoi-lop li[hidden]{display:none}
+.seed-box{margin:40px 0 28px;padding:20px}.seed-nut{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:12px 0}.seed-box>p{margin-block:14px 0}
+.teacher>h3{margin-top:28px}

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { BUOI_MON } from "../data/buoi-mon.js";
-import { danhSachBuoi, tomTat, napDayDu, soBuoi } from "../assets/js/theo-buoi.js";
+import { danhSachBuoi, tomTat, napDayDu, soBuoi, baiChuyenDe, khoaChuyenDe } from "../assets/js/theo-buoi.js";
 test("đánh số buổi chính và khối mở rộng riêng, id không trùng", () => {
   const ds = danhSachBuoi();
   assert.equal(new Set(ds.map(b => b.id)).size, ds.length);
@@ -22,9 +22,22 @@ test("Hình hoạ cơ bản đúng thứ tự anh Bình duyệt 23/12/2026", () 
   assert.deepEqual(chinh.slice(0, 6).map(b => b.id), ["keo-net-dan-net", "khoi-lap-phuong", "khoi-cau", "khoi-chop", "khoi-tru-tron", "khoi-luc-lang"]);
   assert.deepEqual([...new Set(chinh.slice(8, 11).map(b => b.phan)), ...new Set(chinh.slice(11, 14).map(b => b.phan))], ["Tổ hợp 2 khối", "Tổ hợp 3 khối"]);
   assert.deepEqual(phan("Tĩnh vật: quả").map(b => b.ten), ["Quả táo", "Quả khế", "Quả đu đủ", "Quả xoài"]);
-  assert.deepEqual([phan("Mặt nạ").length, phan("Mắt, mũi, tai, môi tượng").length, phan("Tượng vạt mảng").length, phan("Tượng vạt mảng nâng cao").length], [7, 8, 9, 7]);
+  assert.deepEqual([phan("Mặt nạ").length, ["Mắt", "Mũi", "Tai", "Môi"].flatMap(t => phan(t + " tượng")).length, phan("Tượng vạt mảng").length, phan("Tượng vạt mảng nâng cao").length], [8, 8, 9, 7]);
 });
 test("nạp tệp nội dung bản cũ: lộ trình Hình hoạ cơ bản vẫn theo bản mới", () => {
   const mon = Object.fromEntries(Object.entries(BUOI_MON).map(([k, v]) => [k, k === "hhcb" ? { phan: [{ phan: "Tổ hợp khối", kienThuc: [["A", "b"]], buoi: [{ id: "khoi-cau", ten: "Cũ", kienThuc: [["C", "d"]] }] }] } : v]));
   const n = soBuoi("hhcb"); assert.equal(napDayDu({ loai: "lvkv-giao-trinh-buoi", mon }), true); assert.equal(soBuoi("hhcb"), n); napDayDu(null);
+});
+test("Hình hoạ người và Hình hoạ tượng đúng bản anh Bình duyệt 23/12/2026", () => {
+  const n = (m, t) => BUOI_MON[m].phan.find(p => p.phan === t).buoi.length;
+  assert.deepEqual(["Bàn tay", "Cánh tay", "Kết hợp cánh tay và bàn tay", "Bán thân", "Đầu gối", "Bàn chân", "Kết hợp đầu gối và bàn chân", "Toàn thân: chép bài của lớp", "Chân dung"].map(t => n("hhn", t)), [3, 3, 2, 4, 3, 3, 2, 6, 6]);
+  assert.ok(soBuoi("tuong") * 2 >= 80); assert.equal(BUOI_MON.mau.phan[0].phan, "Pha màu pha sẵn (Pentel)"); assert.equal(n("mau", "Vòng tròn 24 màu"), 2); assert.ok(n("mau", "Bố cục màu Kiến trúc") >= 8 && n("mau", "Bố cục màu MTCN") >= 8); assert.equal(n("tuong", "Tượng thi các năm"), 20);
+});
+test("nộp đủ 2 bài mỗi buổi mới mở chuyên đề sau; đang học tới đâu không khoá lùi; giáo viên mở tay được", () => {
+  const P = BUOI_MON.hhn.phan, du = Object.fromEntries(P[0].buoi.flatMap(b => ["lop", "nha"].map(l => [`buoi-${b.id}-${l}`, 1]))), thieu = { ...du }; delete thieu[`buoi-${P[0].buoi[3].id}-nha`];
+  assert.equal(khoaChuyenDe(P, 0, {}), null); assert.equal(khoaChuyenDe(P, 1, {}).can, 8);
+  assert.equal(khoaChuyenDe(P, 1, { baitap: thieu }).co, 7); assert.equal(khoaChuyenDe(P, 1, { baitap: du }), null); assert.ok(khoaChuyenDe(P, 2, { baitap: du }));
+  assert.equal(khoaChuyenDe(P, 2, { buoiDang: P[4].buoi[0].id }), null); assert.ok(khoaChuyenDe(P, 5, { buoiDang: P[4].buoi[0].id }));
+  assert.equal(khoaChuyenDe(P, 1, {}, { [P[1].buoi[0].id]: 5 }), null);
+  assert.equal(baiChuyenDe(P[0], { buoi: { [P[0].buoi[0].id]: 5, [P[0].buoi[1].id]: Date.parse("2027-01-01") } }).co, 2);   // đánh dấu từ trước khi có luật thì tính, sau thì phải nộp ảnh
 });
