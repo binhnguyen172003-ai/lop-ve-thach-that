@@ -4722,7 +4722,7 @@ const cauHinhHC = () => ({ ds: Array.isArray(hcCauHinh.ds) && hcCauHinh.ds.lengt
 const phutVN = () => { const d = new Date(Date.now() + 7 * 36e5); return d.getUTCHours() * 60 + d.getUTCMinutes(); };
 function taiHoaCu() {
   if (!hcM && !hcTai) hcTai = import("./hoa-cu.js?v=20261223a").then(m => { hcM = m;
-    hcHv = m.taoDatHoaCu({ ds: () => cauHinhHC().ds, ngayMua: () => cauHinhHC().ngayMua, tinCK: () => cauHinhHC().tinCK, hom: todayVN, phut: phutVN, khoi: () => khoiOf(myHv).replace("Cơ bản", ""), don: () => myProgress.hoaCu, moHop, toast, veLai: () => { renderTiles(); capNhatNhac(); }, luu: luuDonHC });
+    hcHv = m.taoDatHoaCu({ ds: () => cauHinhHC().ds, ngayMua: () => cauHinhHC().ngayMua, nghi: () => ngayNghi, tinCK: () => cauHinhHC().tinCK, hom: todayVN, phut: phutVN, khoi: () => khoiOf(myHv).replace("Cơ bản", ""), don: () => myProgress.hoaCu, moHop, toast, veLai: () => { renderTiles(); capNhatNhac(); }, luu: luuDonHC });
     renderTiles(); capNhatNhac(); veHoaCuQL(); }).catch(() => { hcTai = null; });
   if (db && mail && (approved || isTeacher) && hcCua !== mail) { hcCua = mail; hcXong = false; taiCauHinhHC(mail); }
 }
@@ -4745,9 +4745,10 @@ function veHoaCuQL() {
   if (!hcM) { box.innerHTML = `<p class="muted">Đang tải…</p>`; return taiHoaCu(); }
   if (box.contains(a) && a.closest(".hc-sua, #hc-tinck")) return;   // đang gõ dở thì không vẽ lại
   const gop = (cu, them) => { const o = { ...cu }; Object.entries(them).forEach(([k, v]) => { o[k] = v && typeof v === "object" && !Array.isArray(v) ? gop(o[k] || {}, v) : v; }); return o; };
-  hcM.veHoaCu(box, { em: () => roster.filter(r => r.vaiTro !== "giaovien").map(r => ({ id: r.id, ten: r.ten || r.id, coso: r.coso || "", hoaCu: progressAll[r.id]?.hoaCu })), dat: () => hcDat, cauHinh: cauHinhHC, hom: todayVN, phut: phutVN, moHop, toast, web: location.origin + location.pathname,
+  hcM.veHoaCu(box, { em: () => roster.filter(r => r.vaiTro !== "giaovien").map(r => ({ id: r.id, ten: r.ten || r.id, coso: r.coso || "", hoaCu: progressAll[r.id]?.hoaCu })), dat: () => hcDat, cauHinh: cauHinhHC, nghi: () => ngayNghi, hom: todayVN, phut: phutVN, moHop, toast, web: location.origin + location.pathname,
     luuDat: async p => { await timed("Lưu đơn hoạ cụ", setDoc(doc(db, "kho", "_dat"), p, { merge: true })); hcDat = gop(hcDat, p); },
-    luuCauHinh: async p => { const c = { ...cauHinhHC(), ...p, luc: Date.now() }; await timed("Lưu hoạ cụ", setDoc(doc(db, "giaotrinh", "_hoacu"), c)); hcCauHinh = c; } });
+    // Đọc bản đang lưu rồi mới sửa: mở trang lúc mạng chập chờn hay sửa ở hai máy thì không ghi đè mất giá, ngày mua đã lưu
+    luuCauHinh: async p => { await timed("Lưu hoạ cụ", (async () => { hcCauHinh = (await getDoc(doc(db, "giaotrinh", "_hoacu"))).data() || {}; const c = { ...hcCauHinh, ...cauHinhHC(), ...p, luc: Date.now() }; await setDoc(doc(db, "giaotrinh", "_hoacu"), c); hcCauHinh = c; })()); } });
 }
 // Số em đặt cho đợt sắp mua, để nhắc quản lý
 function demDonHC() {

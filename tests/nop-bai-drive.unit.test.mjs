@@ -208,8 +208,36 @@ test("thư đặt hoạ cụ: sáng thứ Tư (3 ngày trước) gửi một th�
   const f = m.ctx.Utilities.formatDate, ngay = n => { m.ctx.Utilities.formatDate = (a, b, k) => k === "yyyy-MM-dd" ? n : f(a, b, k); m.thu.length = 0; m.ctx.guiNhacHocVien("sang"); return m.thu.filter(t => t.bcc).length; };
   assert.deepEqual(["2026-12-23", "2026-12-24", "2026-12-25", "2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31"].map(ngay), [0, 0, 0, 0, 0, 1, 0]);   // đã gửi thì thôi, tuần sau lại đúng một thư
   for (const n of ["2026-12-24", "2026-12-25"]) { const x = dung(n); x.ctx.guiNhacHocVien("sang"); assert.equal(x.thu.filter(t => t.bcc).length, 1, n); }   // lỡ thứ Tư thì sáng sau gửi bù
-  const th = dung("2026-12-22"), xem = []; th.ctx.console = { log: x => xem.push(x), error: () => {} }; th.ctx.homNayVN = () => "2026-12-22"; th.ctx.thuThuHoaCu();   // bản thử: chỉ gửi cho mình, không đánh dấu đã nhắc
+  const th = dung("2026-12-22"), xem = []; th.ctx.console = { log: x => xem.push(x), error: () => {} }; th.ctx.thuThuHoaCu();   // bản thử: chỉ gửi cho mình, không đánh dấu đã nhắc
   assert.equal(th.thu.length, 1); assert.equal(th.thu[0].to, "thay@example.com"); assert.ok(!th.thu[0].bcc); assert.match(th.thu[0].subject, /^\[Thử\] Thứ Bảy 26\/12/); assert.match(xem[0], /sáng 2026-12-23, 3 học viên, đang bật/);
   th.ctx.guiNhacHocVien("sang"); assert.equal(th.thu.filter(t => t.bcc).length, 0);
   const it = dung("2026-12-23"); it.ctx.MailApp.getRemainingDailyQuota = () => 8; it.ctx.guiNhacHocVien("sang"); assert.equal(it.thu.find(t => t.bcc).bcc, "a@x.com");   // sắp hết lượt thư trong ngày thì chỉ gửi trong hạn mức
+});
+
+test("thư hoạ cụ chạy 10 tuần, 10 lần: mỗi đợt mỗi bạn nhiều nhất một thư, trước hạn, bỏ ngày lớp nghỉ, hết lượt thì sáng sau gửi nốt, địa chỉ hỏng không kéo cả nhóm", () => {
+  const cong = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10), thu = d => new Date(d + "T00:00:00Z").getUTCDay(), nghi = Array.from({ length: 11 }, (_, i) => cong("2027-02-03", i));
+  for (let lan = 1; lan <= 10; lan++) {
+    let hat = lan * 7919; const xs = () => (hat = (hat * 1103515245 + 12345) % 2147483648) / 2147483648;
+    const m = may({ bang: {} }), hv = Array.from({ length: 70 }, (_, i) => [i === 7 ? "hỏng @x.com" : i === 9 ? "chet@x.com" : `h${i}@x.com`, { ten: "Em " + i, ...(i % 11 === 0 ? { tamNghi: [{ tu: "2026-12-30", den: "2027-01-20" }] } : {}) }]);
+    const td = Object.fromEntries(hv.map(([k]) => [k, { hoaCu: {} }])), nhan = {}; let nay = "2026-12-21", luot = 100, ngayThu = [6, 1];
+    const f = m.ctx.Utilities.formatDate; m.ctx.Utilities.formatDate = (x, y, k) => k === "yyyy-MM-dd" ? nay : f(x, y, k); Object.assign(m.ctx, { lopNghi: d => nghi.includes(d), tuVinhDanh() {}, docBang: t => t === "hocvien" ? hv : t === "tiendo" ? Object.entries(td) : [], docWeb: d => d === "giaotrinh/_hoacu" ? { nhac: true, ngayMua: ngayThu, ds: [] } : d === "giaotrinh/_nghi" ? { ngay: nghi } : null });
+    m.ctx.MailApp.getRemainingDailyQuota = () => luot; m.ctx.MailApp.sendEmail = t => { const ai = [t.to, ...(t.bcc ? t.bcc.split(",") : [])]; if (ai.includes("chet@x.com") || ai.some(x => /\s/.test(x))) throw new Error("Invalid email"); assert.ok(ai.length <= 50); luot -= ai.length; assert.ok(luot >= 0, "quá lượt thư");
+      const dot = t.subject.match(/(\d+)\/(\d+)/).slice(1).reverse().join("-"); ai.filter(x => x !== "thay@example.com").forEach(x => { (nhan[x] = nhan[x] || []).push([dot, nay, t.body]); }); };
+    for (let i = 0; i < 70; i++, nay = cong(nay, 1)) {
+      luot = xs() < 0.25 ? 45 : 100; const dot = [1, 2, 3].map(n => cong(nay, n)).find(d => ngayThu.includes(thu(d)) && !nghi.includes(d));
+      if (dot) hv.forEach(([k]) => { if (xs() < 0.05) td[k].hoaCu[dot] = xs() < 0.5 ? { mon: [{ ten: "Tẩy", sl: 1 }] } : { mon: [], khong: 1 }; });
+      const truoc = Object.fromEntries(Object.entries(nhan).map(([k, v]) => [k, v.length])); m.ctx.guiNhacHocVien("sang"); m.ctx.guiNhacHocVien("toi");
+      Object.entries(nhan).forEach(([k, v]) => { assert.ok(v.length - (truoc[k] || 0) <= 1, k + " hai thư một ngày"); if (v.length > (truoc[k] || 0)) { assert.ok(!Object.keys(td[k].hoaCu).includes(dot), k + " đã trả lời vẫn bị nhắc"); assert.ok(!nghi.includes(nay)); const h = hv.find(x => x[0] === k)[1]; assert.ok(!h.tamNghi || nay < "2026-12-30" || nay >= "2027-01-20"); } });
+    }
+    for (const [k, v] of Object.entries(nhan)) { assert.equal(new Set(v.map(x => x[0])).size, v.length, k + " nhận hai thư một đợt"); assert.ok(v.every(x => !nghi.some(d => x[2].includes(` ${+d.slice(8)}/${+d.slice(5, 7)} `))), "nhắc trúng ngày nghỉ"); }
+    assert.ok(!nhan["chet@x.com"] && !nhan["hỏng @x.com"]); const dot1 = hv.filter(([k, h]) => !["chet@x.com", "hỏng @x.com"].includes(k) && !(td[k].hoaCu["2026-12-26"])); assert.ok(dot1.every(([k]) => (nhan[k] || []).some(x => x[0] === "12-26")), "lần " + lan + " sót người đợt đầu");
+  }
+});
+test("báo cáo 22h tối trước ngày mua: có danh sách cần mua, đơn đặt hộ, ghi chú, đơn đợt trước chưa giao; hôm khác thì thôi", () => {
+  const S = v => ({ stringValue: v }), I = v => ({ integerValue: String(v) }), M = o => ({ mapValue: { fields: o } }), A = v => ({ arrayValue: { values: v } }), don = (ten, sl, gia, ghi) => M({ mon: A([M({ ten: S(ten), sl: I(sl), gia: I(gia) })]), ghi: S(ghi || "") });
+  const chay = (nay, nghi = []) => { const m = may({ bang: { hocvien: [["a@x.com", { ten: S("An <b>") }], ["b@x.com", { ten: S("Bình") }]], tiendo: [["a@x.com", { hoaCu: M({ "2026-12-26": don("Tẩy", 2, 8000, "loại mềm"), "2026-12-28": don("Cọ", 1, 15000) }) }], ["b@x.com", { hoaCu: M({ "2026-12-26": don("Tẩy", 1, 8000) }) }]], baitap: [], diemdanh: [], nhanxet: [] } });
+    const f = m.ctx.Utilities.formatDate; m.ctx.Utilities.formatDate = (x, y, k) => k === "yyyy-MM-dd" ? nay : f(x, y, k); m.ctx.tuVinhDanh = () => {}; m.ctx.docWeb = d => d === "giaotrinh/_hoacu" ? { ngayMua: [6, 1] } : d === "giaotrinh/_nghi" ? { ngay: nghi } : d === "kho/_dat" ? { d: { "2026-12-26": { "a@x.com": { giao: 5 } } }, tay: { "2026-12-26": { t1: { ten: "Yến", mon: [{ ten: "Cọ", sl: 1, gia: 15000 }] } } } } : null; m.bao(); return m.thu[0]; };
+  const t = chay("2026-12-25"); assert.match(t.subject, /^Thứ Bảy 26\/12 mua hoạ cụ: 3 em đặt\. Bài nộp/); assert.match(t.htmlBody, /3 em đặt, tạm tính 39\.000đ/); assert.match(t.htmlBody, /An &lt;b&gt; ×2, Bình/); assert.match(t.htmlBody, /Yến/); assert.match(t.htmlBody, /loại mềm/); assert.doesNotMatch(t.htmlBody, /chưa đánh dấu giao/);
+  const c = chay("2026-12-27"); assert.match(c.subject, /^Sáng thứ Hai 28\/12 mua hoạ cụ: 1 em đặt/); assert.match(c.htmlBody, /Còn 2 đơn thứ Bảy 26\/12 chưa đánh dấu giao/);
+  assert.match(chay("2027-01-01").subject, /chưa em nào đặt/); assert.match(chay("2026-12-24").subject, /^Bài nộp/); assert.match(chay("2026-12-25", ["2026-12-26"]).subject, /^Bài nộp/);
 });

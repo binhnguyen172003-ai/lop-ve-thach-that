@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cacDot, conNhan, gopDon, loiNhacHoaCu, taoDatHoaCu, tenHan, tenNgay, tongDon } from "../assets/js/hoa-cu.js";
+import { cacDot, conNhan, dauDot, gopDon, loiNhacHoaCu, taoDatHoaCu, tenHan, tenNgay, tongDon } from "../assets/js/hoa-cu.js";
 const don = (mon, them) => ({ mon: mon.map(([ten, sl, gia]) => ({ ten, sl, gia })), luc: 1, ck: 0, ...them });
 test("ngày mua và hạn đặt: thứ Bảy, sáng thứ Hai; quá 21h hôm trước thì sang đợt sau", () => {
   assert.deepEqual(cacDot("2026-12-23", 600).slice(0, 3), ["2026-12-26", "2026-12-28", "2027-01-02"]);
@@ -24,4 +24,15 @@ test("nhắc trên web: từ 4 ngày trước ngày mua, mỗi tuần một đ�
 test("lời nhắc Gmail: có ngày, hạn và món hay dùng", () => {
   const l = loiNhacHoaCu(["2026-12-26", "2026-12-28"], [{ ten: "Tẩy", gia: 8000, can: ["Cơ bản"] }, { ten: "Móc khoá", gia: 1, can: [] }]);
   assert.equal(l.tieuDe, "Thứ Bảy 26/12 lớp mua hoạ cụ"); assert.match(l.noiDung, /Thứ Bảy 26\/12 và sáng thứ Hai 28\/12 lớp đi mua/); assert.match(l.noiDung, /trước 21h thứ Sáu 25\/12/); assert.match(l.noiDung, /- Tẩy: 8\.000đ/); assert.doesNotMatch(l.noiDung, /Móc khoá|chuyển khoản/); assert.match(loiNhacHoaCu(["2026-12-26"], [], true).noiDung, /21h thứ Sáu 25\/12 và chuyển khoản\./);
+});
+
+test("trúng ngày lớp nghỉ thì bỏ ngày mua đó, ngày sau thành ngày đầu đợt; em báo không cần thì thôi nhắc", () => {
+  const nghi = ["2026-12-26"]; assert.equal(cacDot("2026-12-23", 600, [6, 1], nghi)[0], "2026-12-28"); assert.equal(dauDot("2026-12-28"), false); assert.equal(dauDot("2026-12-28", [6, 1], nghi), true);
+  let cua = {}, ng = []; const m = taoDatHoaCu({ ds: () => [], ngayMua: () => [6, 1], nghi: () => ng, hom: () => "2026-12-24", phut: () => 600, don: () => cua, khoi: () => "" });
+  assert.match(m.the(), /Đợt này em không cần/); assert.ok(m.nhac()); cua = { "2026-12-26": { mon: [], khong: 5 } }; assert.equal(m.nhac(), null); assert.doesNotMatch(m.the(), /không cần/); assert.match(m.the(), /Xem danh sách, đặt/);
+  cua = {}; ng = nghi; assert.match(m.nhac().tieuDe, /^Sáng thứ Hai 28\/12/);
+});
+test("gộp đơn thứ Bảy chưa giao sang sáng thứ Hai, đơn đã giao không mua lại", () => {
+  const em = [{ id: "a@x", ten: "An", hoaCu: { "2026-12-26": don([["Tẩy", 1, 8000]]), "2026-12-28": don([["Cọ", 1, 15000]]) } }, { id: "b@x", ten: "Bình", hoaCu: { "2026-12-26": don([["Tẩy", 5, 8000]]) } }], dat = { d: { "2026-12-26": { "b@x": { giao: 3 } } } };
+  const g = gopDon(em, dat, ["2026-12-26", "2026-12-28"]); assert.deepEqual(g.mon.map(m => [m.ten, m.sl]), [["Cọ", 1], ["Tẩy", 1]]); assert.deepEqual(g.don.map(d => d.dot).sort(), ["2026-12-26", "2026-12-28"]); assert.equal(g.tong, 23000);
 });
