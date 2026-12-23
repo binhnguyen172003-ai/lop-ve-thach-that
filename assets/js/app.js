@@ -925,7 +925,7 @@ function vongXoay(box, st, cards, dots, prev, next, onCenter) {
   box.__vongCleanup?.();
   const lifecycle = new AbortController();
   const n = cards.length;
-  let cur = 0, timer = 0, paused = false, inView = false;
+  let cur = 0, timer = 0, paused = false, inView = false, gan = false;   // gan: vòng xoay sắp hiện ra trong màn hình
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const draw = () => {
     const mob = innerWidth < 640;
@@ -973,11 +973,13 @@ function vongXoay(box, st, cards, dots, prev, next, onCenter) {
     if (e.key === "Enter" && e.target === box) cards[cur].click();
   }, { signal: lifecycle.signal });
   document.addEventListener("visibilitychange", tick, { signal: lifecycle.signal });
-  addEventListener("resize", draw, { passive: true, signal: lifecycle.signal });
+  addEventListener("resize", () => { if (gan) draw(); }, { passive: true, signal: lifecycle.signal });
   const observer = new IntersectionObserver(es => { inView = es[0].isIntersecting; tick(); }, { threshold: .3 });
   observer.observe(box);
-  box.__vongCleanup = () => { paused = true; clearTimeout(timer); lifecycle.abort(); observer.disconnect(); };
-  draw();
+  // Chỉ xếp thẻ khi vòng xoay sắp vào màn hình: lúc mở web khỏi phải tính cả sáu vòng đang ẩn
+  const ganToi = new IntersectionObserver(es => { gan = es[es.length - 1].isIntersecting; if (gan) draw(); }, { rootMargin: "600px 0px" });
+  ganToi.observe(box);
+  box.__vongCleanup = () => { paused = true; clearTimeout(timer); lifecycle.abort(); observer.disconnect(); ganToi.disconnect(); };
   return { pause, go };
 }
 
@@ -1451,7 +1453,7 @@ const GHI_CHU = {
     box.innerHTML = `<div class="gv-stage nb-stage">${ds.map((b, i) => `<figure class="nb-card nb-tran${b.nv ? " nb-nv nv-" + nhanVienLop(b) : ""}" data-i="${i}">
         ${b.nv ? `<span class="nb-nv-tag">${esc(nhanVienTen(b))}</span>` : ""}
         ${isAdmin && b.id ? `<button type="button" class="nb-more" data-mn="${esc(b.id)}" aria-label="Tuỳ chọn: sửa link, xoá bài">⋮</button>` : ""}
-        <img src="${esc(anhNhe(b.anh))}" alt="${esc((b.loai || "Bài vẽ") + " · " + (b.hocVien || ""))}" ${i < 2 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"'} decoding="async" draggable="false">
+        <img src="${esc(anhNhe(b.anh))}" alt="${esc((b.loai || "Bài vẽ") + " · " + (b.hocVien || ""))}" loading="lazy" decoding="async" draggable="false">
         ${b.top ? `<span class="nb-medal h${b.top}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h4l1 5-3 1zM17 2h-4l-1 5 3 1z" class="rb"/><circle cx="12" cy="15" r="6.5" class="md"/><text x="12" y="18.2" text-anchor="middle">${b.top}</text></svg><b>TOP ${b.top}</b><i>${TEN[ky]}</i></span>` : ""}
         ${b.tg ? "" : (m => m.length ? (a => `<span class="nb-tt" data-rk="${esc(b.hocVien)}" role="button" tabindex="0" title="${esc(a.ten)} · ${CAP[a.cap].ten} — ${esc(a.mo)}">${huyHieuTT(a, a.cap, "sm")}<span class="nb-ttx"><b>${esc(a.ten)}</b><small>${a.n} ${esc(a.dv)} · ${CAP[a.cap].ten}</small></span></span>`)(m[0]) : "")(ttNoiNhat(b.hocVien))}
         ${b.tg ? "" : (t => khungThe(t.r, t.i))(tinhRank(null, null, null, b.hocVien))}
@@ -1481,7 +1483,6 @@ const GHI_CHU = {
       stage.style.setProperty("--nb-card-height", `${height}px`);
       if (height) stage.style.height = `${height + 20}px`;
     };
-    fitStage();
     const captionObserver = new ResizeObserver(fitStage);
     cards.filter(c => !c.dataset.add).forEach(c => captionObserver.observe(c));
     const cleanup = box.__vongCleanup;
@@ -1895,8 +1896,10 @@ $("#dk-zalo").href = ZALO_LINK;
   if (sap && !store.get("lvkv-moc-thi", null)) datBadgeThi(sap, "đầu tiên");
 
   // Menu trong suốt khi nằm trên hero, có nền khi cuộn xuống
-  const setNavH = () => root.style.setProperty("--nav-h", nav.offsetHeight + "px");
-  requestAnimationFrame(setNavH); addEventListener("resize", setNavH, { passive: true });
+  // Đổi biến trên <html> buộc máy tính lại kiểu cả trang, nên chỉ ghi khi chiều cao thanh đầu thật sự đổi
+  let navH = 0;
+  const setNavH = () => { const h = nav.offsetHeight; if (h && h !== navH) root.style.setProperty("--nav-h", (navH = h) + "px"); };
+  new ResizeObserver(setNavH).observe(nav);
   let ticking = false;
   const onScroll = () => {
     ticking = false;
@@ -6675,7 +6678,7 @@ renderBanTin();
 (function vungNhin() {
   const vv = window.visualViewport; if (!vv) return;
   const dat = () => document.documentElement.style.setProperty("--vvh", Math.round(vv.height) + "px");
-  vv.addEventListener("resize", dat); dat();
+  vv.addEventListener("resize", dat); if (location.hash === "#lam-viec") dat();   // ngoài lúc nhắn tin, CSS đã có giá trị sẵn 100dvh
   const nd = $("#chat-nd");
   if (nd) nd.addEventListener("focus", () => [150, 450].forEach(t => setTimeout(() => { dat(); $("#f-chat").scrollIntoView({ block: "end" }); const m = $("#chat-msgs"); if (m) m.scrollTop = m.scrollHeight; }, t)));
 })();

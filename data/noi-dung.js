@@ -380,7 +380,7 @@ export const BAN_TIN = [
   { muc: "hoacu", ngay: "2026-10-10", tieuDe: "Gọt chì đúng cách và lưu ý khi mang bút vào phòng thi",
     nd: "Gọt phần gỗ trước, để lõi chì lộ khoảng 1 cm. Gọt đều tay, xoay chì từ từ, tránh bẻ mạnh làm gãy lõi.\nMài nhẹ đầu chì trên giấy nhám để lấy nét đậm. Gọt sẵn 2 - 3 bút trước khi đi thi, đừng để tới phòng thi mới gọt.\nPhòng thi không cho mang dao, nên một chiếc gọt chì quay tay gọn nhẹ là lựa chọn hợp lý: gọt nhanh, đầu chì đều, có hộp chứa mạt chì nên không bẩn bàn.\nMang theo ít nhất 2 bút chì, 1 cục tẩy mềm và 1 gọt chì. Nhớ xem quy định dụng cụ của hội đồng thi trước ngày thi.",
     link: "https://s.shopee.vn/30odcyYlVL",
-    anh: "assets/img/tin/got-chi.png" },
+    anh: "assets/img/tin/got-chi.webp" },
   { muc: "tuyensinh", ngay: "2026-10-09", tieuDe: "Dự kiến thay đổi tuyển sinh trình độ đại học năm 2027 (ĐH Kiến trúc Hà Nội)",
     nd: "Trường Đại học Kiến trúc Hà Nội công bố thông báo về dự kiến thay đổi trong tuyển sinh trình độ đại học năm 2027.\nBấm \"Mở link\" để đọc chi tiết trên trang chính thức của trường.",
     link: "https://hau.edu.vn/Thong-bao-ve-du-kien-thay-doi-trong-tuyen-sinh-trinh-do-dai-hoc-nam-2027-cua-Truong-Dai-hoc-Kien-truc-Ha-Noi_n4870.html",
