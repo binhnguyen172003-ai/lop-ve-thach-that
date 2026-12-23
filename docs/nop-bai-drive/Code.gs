@@ -253,10 +253,10 @@ function tinhHinhSang(hvs, bais, td, dd, nx, nay) {
   const giao = (b, m, h) => (!(b.choHv || []).length || b.choHv.indexOf(m) >= 0) && (!(b.khoaHV || []).length || b.khoaHV.map(Number).indexOf(namCua(h)) >= 0) && (!b.coSo || String(h.coso || "").indexOf(b.coSo) >= 0);
   const r = { soHv: 0, diHoc: [], vang: [], nop: [], choCham: [], chuY: [], tamNghi: [], hocLai: [] };
   hvs.filter(([, h]) => (!h.vaiTro || h.vaiTro === "hocvien") && h.nghiHoc !== true).forEach(([m, h]) => {
-    const tam = tamNghiNgay(h, nay); if (tam) { r.tamNghi.push((h.ten || m) + (tam.den ? " (học lại " + tam.den.split("-").reverse().slice(0, 2).join("/") + ")" : " (chưa hẹn ngày)")); return; }
+    const tam = tamNghiNgay(h, nay); if (tam) { r.tamNghi.push((h.ten || m) + (tam.den ? " (học lại " + tam.den.split("-").reverse().slice(0, 2).join("/") + ")" : " (chưa hẹn ngày)")); const b = (td[m] || {}).baitap || {}, n = nx[m] || {}, cho = bais.filter(([id]) => Number(b[id]) >= homNay - 30 * 864e5 && !n[id]).map(([, x]) => x.ten || "Bài tập"); if (cho.length) r.choCham.push([h.ten || m, cho.join(", ")]); return; }   // bài đã nộp trước khi nghỉ vẫn phải chấm
     if ((Array.isArray(h.tamNghi) ? h.tamNghi : []).some(x => x && x.den === nay)) r.hocLai.push(h.ten || m);
     const ten = h.ten || m, d = dd[m] || {}, nop = (td[m] || {}).baitap || {}, n = nx[m] || {}, lyDo = []; let nang = 0; r.soHv++;
-    const buoi = Object.keys(d).filter(k => /^\d{4}-\d\d-\d\d/.test(k) && k.slice(0, 10) < nay).sort(), oQua = buoi.filter(k => k.slice(0, 10) === qua).map(k => d[k]);
+    const buoi = Object.keys(d).filter(k => /^\d{4}-\d\d-\d\d/.test(k) && k.slice(0, 10) < nay && (["vang", "phep"].indexOf(d[k]) < 0 || !tamNghiNgay(h, k.slice(0, 10)))).sort(), oQua = buoi.filter(k => k.slice(0, 10) === qua).map(k => d[k]);
     if (oQua.some(x => ["co", "muon", "bu"].indexOf(x) >= 0)) r.diHoc.push(ten);
     else if (oQua.indexOf("vang") >= 0) r.vang.push([ten, "Không phép"]); else if (oQua.indexOf("phep") >= 0) r.vang.push([ten, "Có phép"]);
     let lien = 0; for (let i = buoi.length - 1; i >= 0; i--) { if ((Array.isArray(h.tamNghi) ? h.tamNghi : []).some(x => x && x.tu > buoi[i].slice(0, 10) && x.tu <= nay)) break; if (d[buoi[i]] === "vang") lien++; else if (d[buoi[i]] !== "phep") break; }

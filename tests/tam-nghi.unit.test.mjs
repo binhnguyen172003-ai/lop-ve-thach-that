@@ -21,5 +21,8 @@ test("báo cáo và lời nhắc trên Google bỏ qua bạn tạm nghỉ, giố
   const hv = [["a@x", { ten: "An", ...r }], ["b@x", { ten: "Bi" }]], dd = { "a@x": vang, "b@x": vang };
   const s = c.tinhHinhSang(hv, bai, {}, dd, {}, "2026-12-23"); assert.equal(s.soHv, 1); assert.deepEqual([...s.chuY].map(x => x[0]), ["Bi"]); assert.match(s.tamNghi[0], /An \(học lại 01\/01\)/);
   const l = c.tinhHinhSang(hv, bai, {}, dd, {}, "2027-01-01"); assert.equal(l.soHv, 2); assert.deepEqual([...l.hocLai], ["An"]); assert.deepEqual([...l.chuY].map(x => x[0]), ["Bi"]);
+  // Đặt ngày nghỉ lùi về trước: các buổi vắng trong đợt nghỉ không quay lại khi em đi học lại; bài nộp trước khi nghỉ vẫn chờ chấm
+  const lui = [["a@x", { ten: "An", tamNghi: [{ tu: "2026-12-10", den: "2026-12-23" }] }]]; assert.equal(c.tinhHinhSang(lui, [], {}, dd, {}, "2026-12-23").chuY.length, 0);
+  assert.equal(c.tinhHinhSang(hv, bai, { "a@x": { baitap: { b1: Date.parse("2026-12-19") } } }, {}, {}, "2026-12-23").choCham.length, 1);
   assert.equal(c.tongHopKhoa(hv, bai, [], "2026-12-23")[0].no.length, 1); assert.equal(c.tongHopKhoa(hv, bai, [], "2027-01-02")[0].no.length, 1);
 });

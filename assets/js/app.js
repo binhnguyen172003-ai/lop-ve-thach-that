@@ -3796,7 +3796,7 @@ const nf1 = n => Number(n).toLocaleString("vi-VN", { maximumFractionDigits: 1 })
 // Gộp điểm danh + điểm bài tập thành các chỉ số, khả năng đỗ ước tính và lời khuyên.
 function thongKe(dd, hv, fb) {
   const today = todayVN(), cach = (a, b) => (Date.parse(b) - Date.parse(a)) / 864e5;
-  const keys = Object.keys(dd || {}).filter(k => /^\d{4}-\d{2}-\d{2}_/.test(k) && cach(k.slice(0, 10), today) >= 0).sort();
+  const keys = Object.keys(dd || {}).filter(k => /^\d{4}-\d{2}-\d{2}_/.test(k) && cach(k.slice(0, 10), today) >= 0 && (coMat(dd[k]) || !dangNghi(hv, k.slice(0, 10)))).sort();   // vắng / phép lỡ ghi trong lúc tạm nghỉ thì bỏ qua
   const dem = (arr, v) => arr.filter(k => v === "co" ? coMat(dd[k]) : dd[k] === v).length;
   const co = dem(keys, "co"), vang = dem(keys, "vang"), phep = dem(keys, "phep");
   const k28 = keys.filter(k => cach(k.slice(0, 10), today) < 28), k30 = keys.filter(k => cach(k.slice(0, 10), today) < 30);
