@@ -386,26 +386,35 @@ function dotHoaCu(nay, ngayMua) {
   const mua = d => (ngayMua || []).map(Number).indexOf(thuHC(d)) >= 0, d0 = [1, 2, 3].map(n => congHC(nay, n)).filter(mua)[0];
   return !d0 || mua(congHC(d0, -1)) || mua(congHC(d0, -2)) ? [] : [d0].concat([1, 2].map(i => congHC(d0, i)).filter(mua));
 }
-// Cùng nội dung với assets/js/hoa-cu.js trên web
-function loiNhacHoaCu(dot, ds) {
+// Cùng nội dung với assets/js/hoa-cu.js trên web. Chưa điền thông tin chuyển khoản thì không nhắc chuyển khoản
+function loiNhacHoaCu(dot, ds, coCK) {
   const ngay = dot.map(tenNgayHC).join(" và "), dung = (ds || []).filter(m => (m.can || []).length);
   return { tieuDe: hoaHC(tenNgayHC(dot[0])) + " lớp mua hoạ cụ",
-    noiDung: "Chào các em.\n\n" + hoaHC(ngay) + " lớp đi mua hoạ cụ. Em nào cần thì đặt trên web hoặc nhắn anh trước " + tenHanHC(dot[0]) + " và chuyển khoản. Lớp không bán sẵn, đặt muộn thì chờ đợt sau.\n"
+    noiDung: "Chào các em.\n\n" + hoaHC(ngay) + " lớp đi mua hoạ cụ. Em nào cần thì đặt trên web hoặc nhắn anh trước " + tenHanHC(dot[0]) + (coCK ? " và chuyển khoản" : "") + ". Lớp không bán sẵn, đặt muộn thì chờ đợt sau.\n"
       + (dung.length ? "\nMón hay dùng (giá tham khảo):\n" + dung.map(m => "- " + m.ten + ": " + tienVN(m.gia)).join("\n") + "\n" : "") + "\nXem đủ danh sách và đặt tại: " };
 }
 const tienVN = n => String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+$)/g, ".") + "đ";
 function hoaCuHomNay(nay, buoi) {   // null khi chưa bật, chưa tới ngày nhắc hoặc đợt này đã nhắc; buổi tối: chỉ có khi sáng nay vừa nhắc
   try { const c = docWeb("giaotrinh/_hoacu", ScriptApp.getOAuthToken()) || {}, dot = c.nhac ? dotHoaCu(nay, c.ngayMua) : []; if (!dot.length) return null;
     const da = (PropertiesService.getScriptProperties().getProperty("HC-NHAC") || "").split("|");
-    return (buoi === "sang" ? da[0] !== dot[0] : da[0] === dot[0] && da[1] === nay) ? { dot, ds: c.ds || [] } : null; }
+    return (buoi === "sang" ? da[0] !== dot[0] : da[0] === dot[0] && da[1] === nay) ? { dot, ds: c.ds || [], ck: !!c.tinCK } : null; }
   catch (e) { console.error(e); return null; }
 }
 const daDatHC = (t, dot) => dot.some(d => (((t.hoaCu || {})[d] || {}).mon || []).length > 0);
 function guiThuHoaCu(hc, ds, conThu) {
-  const l = loiNhacHoaCu(hc.dot, hc.ds), minh = Session.getEffectiveUser().getEmail(); let gui = 0;
+  const l = loiNhacHoaCu(hc.dot, hc.ds, hc.ck), minh = Session.getEffectiveUser().getEmail(); let gui = 0;
   while (ds.length && conThu > 1) { const nhom = ds.splice(0, Math.min(45, conThu - 1)); conThu -= nhom.length + 1; gui += nhom.length;   // Gmail nhận tối đa 50 người một thư
     MailApp.sendEmail({ to: minh, bcc: nhom.join(","), subject: l.tieuDe, body: l.noiDung + WEB + "#hoa-cu", name: "Lớp vẽ Thạch Thất" }); }
   console.log("hoạ cụ: gửi " + gui + ", hết lượt " + ds.length);
+}
+// Chạy tay trong trình soạn thảo: gửi bản thử CHỈ cho mình, không gửi học viên, không tính là đã nhắc. Xem số người sẽ nhận ở nhật ký
+function thuThuHoaCu() {
+  const c = docWeb("giaotrinh/_hoacu", ScriptApp.getOAuthToken()) || {}, mai = congHC(homNayVN(), 1), ngay = [0, 1, 2, 3, 4, 5, 6].map(i => congHC(mai, i)).filter(d => dotHoaCu(d, c.ngayMua).length)[0];
+  if (!ngay) { console.log("chưa có ngày mua nào"); return; }
+  const dot = dotHoaCu(ngay, c.ngayMua), l = loiNhacHoaCu(dot, c.ds, !!c.tinCK), td = {}; docBang("tiendo").forEach(([m, f]) => { td[m] = f; });
+  const nhan = docBang("hocvien").filter(([m, h]) => /@/.test(m) && (!h.vaiTro || h.vaiTro === "hocvien") && !tamNghiNgay(h, ngay) && !daDatHC(td[m] || {}, dot)).length;
+  MailApp.sendEmail({ to: Session.getEffectiveUser().getEmail(), subject: "[Thử] " + l.tieuDe, body: l.noiDung + WEB + "#hoa-cu", name: "Lớp vẽ Thạch Thất" });
+  console.log("đã gửi thử cho mình. Thư thật: sáng " + ngay + ", " + nhan + " học viên, đang " + (c.nhac ? "bật" : "tắt") + ", còn " + MailApp.getRemainingDailyQuota() + " lượt thư hôm nay");
 }
 function nhacSang() { guiNhacHocVien("sang"); }
 function nhacToi() { guiNhacHocVien("toi"); }

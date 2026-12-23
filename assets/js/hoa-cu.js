@@ -27,11 +27,11 @@ export function gopDon(em, dat, dot, chiDaTra = false) {
   don.filter(d => !chiDaTra || d.thu || d.ck).forEach(d => d.mon.forEach(m => { const x = mon.get(m.ten) || { ten: m.ten, sl: 0, tien: 0, ai: [] }; x.sl += m.sl; x.tien += m.sl * m.gia; x.ai.push(d.ten + (m.sl > 1 ? " ×" + m.sl : "")); mon.set(m.ten, x); }));
   return { don, mon: [...mon.values()].sort((a, b) => a.ten.localeCompare(b.ten, "vi")), tong: don.reduce((a, d) => a + d.tong, 0), daTra: don.filter(d => d.thu || d.ck).length };
 }
-// Lời nhắc trước ngày mua (Gmail). Cùng nội dung với Code.gs. dot: các ngày mua sắp tới; ds: danh sách tham khảo
-export function loiNhacHoaCu(dot, ds) {
+// Lời nhắc trước ngày mua (Gmail). Cùng nội dung với Code.gs. dot: các ngày mua sắp tới; ds: danh sách tham khảo; coCK: đã điền thông tin chuyển khoản chưa, chưa thì không nhắc chuyển khoản
+export function loiNhacHoaCu(dot, ds, coCK) {
   const ngay = dot.map(tenNgay).join(" và "), dung = (ds || []).filter(m => (m.can || []).length);
   return { tieuDe: `${hoa(tenNgay(dot[0]))} lớp mua hoạ cụ`,
-    noiDung: `Chào các em.\n\n${hoa(ngay)} lớp đi mua hoạ cụ. Em nào cần thì đặt trên web hoặc nhắn anh trước ${tenHan(dot[0])} và chuyển khoản. Lớp không bán sẵn, đặt muộn thì chờ đợt sau.\n`
+    noiDung: `Chào các em.\n\n${hoa(ngay)} lớp đi mua hoạ cụ. Em nào cần thì đặt trên web hoặc nhắn anh trước ${tenHan(dot[0])}${coCK ? " và chuyển khoản" : ""}. Lớp không bán sẵn, đặt muộn thì chờ đợt sau.\n`
       + (dung.length ? `\nMón hay dùng (giá tham khảo):\n${dung.map(m => `- ${m.ten}: ${tien(m.gia)}`).join("\n")}\n` : "") + "\nXem đủ danh sách và đặt tại: " };
 }
 
@@ -67,12 +67,12 @@ export function taoDatHoaCu(o) {
     moChonMon({ ds: o.ds(), khoi: o.khoi(), don, moHop: o.moHop, tieuDe: "Đặt hoạ cụ", nut: don ? "Lưu thay đổi" : "Gửi cho anh",
       moTa: `Lớp mua <b>${esc(tenNgay(dot))}</b>. Đặt trước <b>${esc(tenHan(dot))}</b>.`,
       gui: async (mon, ghi) => { if (!conNhan(dot, o.hom(), o.phut())) { o.toast("Đã hết hạn đặt đợt này. Em mở lại để đặt đợt sau.", "err"); return; }
-        await o.luu(dot, { mon, ghi, luc: Date.now(), ck: don && tongDon(don.mon) === tongDon(mon) ? don.ck || 0 : 0 }); o.toast("Đã gửi đơn hoạ cụ ✓ Em chuyển khoản rồi bấm “Em đã chuyển khoản”."); o.veLai(); } });
+        await o.luu(dot, { mon, ghi, luc: Date.now(), ck: don && tongDon(don.mon) === tongDon(mon) ? don.ck || 0 : 0 }); o.toast("Đã gửi đơn hoạ cụ ✓" + (o.tinCK?.() ? " Em chuyển khoản rồi bấm “Em đã chuyển khoản”." : "")); o.veLai(); } });
   }
   const the = () => { const dot = dotToi(), ds = cho();
     return `<section class="dash-o dash-hc"><h2>Hoạ cụ</h2>${ds.map(([d, x]) => { const nhan = conNhan(d, o.hom(), o.phut());
       return `<div class="hc-don"><p><b>${esc(hoa(tenNgay(d)))}</b> · ${demMon(x.mon)} món · <b class="num">${tien(tongDon(x.mon))}</b></p><p class="muted">${esc(x.mon.map(m => m.ten + (m.sl > 1 ? " ×" + m.sl : "")).join(", "))}</p>${!x.ck && o.tinCK?.() ? `<p>Chuyển khoản: <b>${esc(o.tinCK())}</b></p>` : ""}
-        <p class="hc-nut">${x.ck ? `<span class="chip ok">Đã báo chuyển khoản</span>` : `<button type="button" class="btn small primary" data-hc-ck="${d}">Em đã chuyển khoản</button>`}${nhan ? `<button type="button" class="btn small" data-hc-mo="${d}">Sửa đơn</button><button type="button" class="linkish" data-hc-huy="${d}">Huỷ</button>` : ""}</p></div>`; }).join("")}
+        <p class="hc-nut">${x.ck ? `<span class="chip ok">Đã báo chuyển khoản</span>` : o.tinCK?.() ? `<button type="button" class="btn small primary" data-hc-ck="${d}">Em đã chuyển khoản</button>` : `<span class="chip ok">Đã gửi cho anh</span>`}${nhan ? `<button type="button" class="btn small" data-hc-mo="${d}">Sửa đơn</button><button type="button" class="linkish" data-hc-huy="${d}">Huỷ</button>` : ""}</p></div>`; }).join("")}
       ${dot && !ds.some(([d]) => d === dot) ? `<p>Lớp mua <b>${esc(tenNgay(dot))}</b>. Cần gì đặt trước ${esc(tenHan(dot))}.</p><button type="button" class="btn small${ds.length ? "" : " primary"}" data-hc-mo="${dot}">Xem danh sách, đặt</button>` : ""}</section>`; };
   function gan(box) {
     box.querySelectorAll("[data-hc-mo]").forEach(b => b.onclick = () => mo(b.dataset.hcMo));
@@ -83,7 +83,7 @@ export function taoDatHoaCu(o) {
   // Nhắc trên web: từ 4 ngày trước ngày mua tới hết hạn
   function nhac() {
     const dot = dotToi(); if (!dot) return null; const x = (o.don() || {})[dot];
-    if (coDon(x)) return x.ck ? null : { id: "hc-ck-" + dot, icon: "🛒", muc: "", tieuDe: `Đơn hoạ cụ ${tien(tongDon(x.mon))} chưa chuyển khoản`, nd: `Chuyển khoản trước ${tenHan(dot)} để lớp mua cho em.`, link: "#hoa-cu" };
+    if (coDon(x)) return x.ck || !o.tinCK?.() ? null : { id: "hc-ck-" + dot, icon: "🛒", muc: "", tieuDe: `Đơn hoạ cụ ${tien(tongDon(x.mon))} chưa chuyển khoản`, nd: `Chuyển khoản trước ${tenHan(dot)} để lớp mua cho em.`, link: "#hoa-cu" };
     return cong(o.hom(), NHAC_WEB) >= dot && dauDot(dot, o.ngayMua()) ? { id: "hc-" + dot, icon: "🛒", muc: "", tieuDe: `${hoa(tenNgay(dot))} lớp mua hoạ cụ`, nd: `Cần gì đặt trước ${tenHan(dot)}.`, link: "#hoa-cu" } : null;
   }
   return { mo, the, gan, nhac };
@@ -99,7 +99,7 @@ export function veHoaCu(box, o) {
   if (!cac.includes(chonDot)) chonDot = toi.find(d => coDot.has(d)) || cac[0] || "";
   const g = gopDon(em, dat, chonDot, chiTra), nhan = chonDot && conNhan(chonDot, o.hom(), o.phut());
   const chuMua = () => `Hoạ cụ ${tenNgay(chonDot)}\n` + g.mon.map(m => `- ${m.ten} × ${m.sl}`).join("\n") + `\nTạm tính: ${tien(g.mon.reduce((a, m) => a + m.tien, 0))}`;
-  const dau = moi.find(d => dauDot(d, c.ngayMua)) || moi[0], thu = loiNhacHoaCu(dau ? moi.filter(d => d >= dau && d <= cong(dau, 2)) : [cong(o.hom(), 1)], c.ds);
+  const dau = moi.find(d => dauDot(d, c.ngayMua)) || moi[0], thu = loiNhacHoaCu(dau ? moi.filter(d => d >= dau && d <= cong(dau, 2)) : [cong(o.hom(), 1)], c.ds, !!c.tinCK);
   box.innerHTML = `<div class="tabs hc-dot" role="group" aria-label="Chọn đợt mua">${cac.map(d => { const n = gopDon(em, dat, d).don.length; return `<button type="button" class="tab" data-hc-dot="${d}" aria-pressed="${d === chonDot}">${esc(hoa(tenNgay(d)))}${n ? ` <span class="nbadge num">${n}</span>` : ""}</button>`; }).join("")}</div>
     <p class="hc-tt">${nhan ? `Nhận đặt tới <b>${esc(tenHan(chonDot))}</b>.` : "Đã hết hạn đặt."} ${g.don.length ? `<b>${g.don.length} em</b> đặt, tạm tính <b class="num">${tien(g.tong)}</b>, ${g.daTra} em đã trả hoặc báo chuyển khoản.` : "Chưa có em nào đặt."}</p>
     <div class="hc-cot"><section class="hc-o"><div class="hc-dau"><h3>Cần mua</h3>${g.mon.length ? `<button type="button" class="btn small" id="hc-chep">Chép danh sách</button>` : ""}</div>

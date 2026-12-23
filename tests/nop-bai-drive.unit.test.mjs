@@ -208,5 +208,8 @@ test("thư đặt hoạ cụ: sáng thứ Tư (3 ngày trước) gửi một th�
   const f = m.ctx.Utilities.formatDate, ngay = n => { m.ctx.Utilities.formatDate = (a, b, k) => k === "yyyy-MM-dd" ? n : f(a, b, k); m.thu.length = 0; m.ctx.guiNhacHocVien("sang"); return m.thu.filter(t => t.bcc).length; };
   assert.deepEqual(["2026-12-23", "2026-12-24", "2026-12-25", "2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31"].map(ngay), [0, 0, 0, 0, 0, 1, 0]);   // đã gửi thì thôi, tuần sau lại đúng một thư
   for (const n of ["2026-12-24", "2026-12-25"]) { const x = dung(n); x.ctx.guiNhacHocVien("sang"); assert.equal(x.thu.filter(t => t.bcc).length, 1, n); }   // lỡ thứ Tư thì sáng sau gửi bù
+  const th = dung("2026-12-22"), xem = []; th.ctx.console = { log: x => xem.push(x), error: () => {} }; th.ctx.homNayVN = () => "2026-12-22"; th.ctx.thuThuHoaCu();   // bản thử: chỉ gửi cho mình, không đánh dấu đã nhắc
+  assert.equal(th.thu.length, 1); assert.equal(th.thu[0].to, "thay@example.com"); assert.ok(!th.thu[0].bcc); assert.match(th.thu[0].subject, /^\[Thử\] Thứ Bảy 26\/12/); assert.match(xem[0], /sáng 2026-12-23, 3 học viên, đang bật/);
+  th.ctx.guiNhacHocVien("sang"); assert.equal(th.thu.filter(t => t.bcc).length, 0);
   const it = dung("2026-12-23"); it.ctx.MailApp.getRemainingDailyQuota = () => 8; it.ctx.guiNhacHocVien("sang"); assert.equal(it.thu.find(t => t.bcc).bcc, "a@x.com");   // sắp hết lượt thư trong ngày thì chỉ gửi trong hạn mức
 });

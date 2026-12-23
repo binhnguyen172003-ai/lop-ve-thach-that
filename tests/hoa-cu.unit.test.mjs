@@ -16,11 +16,12 @@ test("gộp đơn: cộng số lượng theo món, kèm đơn đặt hộ, lọc
   assert.deepEqual(gopDon(em, dat, "2026-12-26", true).mon.map(m => [m.ten, m.sl]), [["Cọ", 1], ["Tẩy", 3]]); assert.equal(gopDon(em, {}, "2027-01-02").don.length, 0); assert.equal(tongDon(null), 0);
 });
 test("nhắc trên web: từ 4 ngày trước ngày mua, mỗi tuần một đợt; đặt rồi chưa chuyển khoản thì nhắc chuyển khoản, xong thì thôi", () => {
-  let hom = "2026-12-21", phut = 600, cua = {}, ngay = [6]; const m = taoDatHoaCu({ ds: () => [], ngayMua: () => ngay, hom: () => hom, phut: () => phut, don: () => cua, khoi: () => "" });
+  let hom = "2026-12-21", phut = 600, cua = {}, ngay = [6], ck = "MB 123"; const m = taoDatHoaCu({ tinCK: () => ck, ds: () => [], ngayMua: () => ngay, hom: () => hom, phut: () => phut, don: () => cua, khoi: () => "" });
   assert.equal(m.nhac(), null); ngay = [6, 1]; hom = "2026-12-26"; assert.equal(m.nhac(), null); ngay = [1]; assert.match(m.nhac().tieuDe, /^Sáng thứ Hai 28\/12/); ngay = [6]; hom = "2026-12-22"; assert.match(m.nhac().tieuDe, /^Thứ Bảy 26\/12 lớp mua hoạ cụ/); cua = { "2026-12-26": don([["Tẩy", 1, 8000]]) }; assert.match(m.nhac().tieuDe, /8\.000đ chưa chuyển khoản/);
+  ck = ""; assert.equal(m.nhac(), null); assert.doesNotMatch(m.the(), /chuyển khoản/i); assert.match(m.the(), /Đã gửi cho anh/); ck = "MB 123"; assert.match(m.the(), /Em đã chuyển khoản/);   // chưa có thông tin chuyển khoản thì không đòi
   cua["2026-12-26"].ck = 1; assert.equal(m.nhac(), null); assert.match(m.the(), /Đã báo chuyển khoản/); assert.match(m.the(), /Sửa đơn/); hom = "2026-12-25"; phut = 1270; assert.doesNotMatch(m.the(), /Sửa đơn/); hom = "2026-12-27"; assert.doesNotMatch(m.the(), /Tẩy/);
 });
 test("lời nhắc Gmail: có ngày, hạn và món hay dùng", () => {
   const l = loiNhacHoaCu(["2026-12-26", "2026-12-28"], [{ ten: "Tẩy", gia: 8000, can: ["Cơ bản"] }, { ten: "Móc khoá", gia: 1, can: [] }]);
-  assert.equal(l.tieuDe, "Thứ Bảy 26/12 lớp mua hoạ cụ"); assert.match(l.noiDung, /Thứ Bảy 26\/12 và sáng thứ Hai 28\/12 lớp đi mua/); assert.match(l.noiDung, /trước 21h thứ Sáu 25\/12/); assert.match(l.noiDung, /- Tẩy: 8\.000đ/); assert.doesNotMatch(l.noiDung, /Móc khoá/);
+  assert.equal(l.tieuDe, "Thứ Bảy 26/12 lớp mua hoạ cụ"); assert.match(l.noiDung, /Thứ Bảy 26\/12 và sáng thứ Hai 28\/12 lớp đi mua/); assert.match(l.noiDung, /trước 21h thứ Sáu 25\/12/); assert.match(l.noiDung, /- Tẩy: 8\.000đ/); assert.doesNotMatch(l.noiDung, /Móc khoá|chuyển khoản/); assert.match(loiNhacHoaCu(["2026-12-26"], [], true).noiDung, /21h thứ Sáu 25\/12 và chuyển khoản\./);
 });
