@@ -4718,7 +4718,8 @@ function veDSXH() {
 
 /* ================= ĐẶT HOẠ CỤ: học viên đặt trước, quản lý gộp đơn đi mua (hoa-cu.js) ================= */
 let hcCauHinh = {}, hcCua = "", hcDat = {}, hcM = null, hcTai = null, hcHv = null, hcXong = false;
-const cauHinhHC = () => ({ ds: Array.isArray(hcCauHinh.ds) && hcCauHinh.ds.length ? hcCauHinh.ds : HOA_CU.map(({ ma, ten, loai, gia, can }) => ({ ma, ten, loai, gia, can })), ngayMua: Array.isArray(hcCauHinh.ngayMua) && hcCauHinh.ngayMua.length ? hcCauHinh.ngayMua : [6, 1], nhac: !!hcCauHinh.nhac, tinCK: String(hcCauHinh.tinCK || "") });
+const gocHC = () => HOA_CU.map(({ ma, ten, loai, gia, can }) => ({ ma, ten, loai, gia, can }));
+const cauHinhHC = () => ({ ds: hcM ? hcM.gopDS(hcCauHinh, gocHC()) : gocHC(), ngayMua: Array.isArray(hcCauHinh.ngayMua) && hcCauHinh.ngayMua.length ? hcCauHinh.ngayMua : [6, 1], nhac: !!hcCauHinh.nhac, tinCK: String(hcCauHinh.tinCK || "") });
 const phutVN = () => { const d = new Date(Date.now() + 7 * 36e5); return d.getUTCHours() * 60 + d.getUTCMinutes(); };
 function taiHoaCu() {
   if (!hcM && !hcTai) hcTai = import("./hoa-cu.js?v=20261223a").then(m => { hcM = m;
@@ -4748,7 +4749,7 @@ function veHoaCuQL() {
   hcM.veHoaCu(box, { em: () => roster.filter(r => r.vaiTro !== "giaovien").map(r => ({ id: r.id, ten: r.ten || r.id, coso: r.coso || "", hoaCu: progressAll[r.id]?.hoaCu })), dat: () => hcDat, cauHinh: cauHinhHC, nghi: () => ngayNghi, hom: todayVN, phut: phutVN, moHop, toast, web: location.origin + location.pathname,
     luuDat: async p => { await timed("Lưu đơn hoạ cụ", setDoc(doc(db, "kho", "_dat"), p, { merge: true })); hcDat = gop(hcDat, p); },
     // Đọc bản đang lưu rồi mới sửa: mở trang lúc mạng chập chờn hay sửa ở hai máy thì không ghi đè mất giá, ngày mua đã lưu
-    luuCauHinh: async p => { await timed("Lưu hoạ cụ", (async () => { hcCauHinh = (await getDoc(doc(db, "giaotrinh", "_hoacu"))).data() || {}; const c = { ...hcCauHinh, ...cauHinhHC(), ...p, luc: Date.now() }; await setDoc(doc(db, "giaotrinh", "_hoacu"), c); hcCauHinh = c; })()); } });
+    luuCauHinh: async p => { await timed("Lưu hoạ cụ", (async () => { hcCauHinh = (await getDoc(doc(db, "giaotrinh", "_hoacu"))).data() || {}; const c = { ...hcCauHinh, ...cauHinhHC(), ...p, ...(p.ds || hcCauHinh.goc ? { goc: gocHC() } : {}), luc: Date.now() }; await setDoc(doc(db, "giaotrinh", "_hoacu"), c); hcCauHinh = c; })()); } });
 }
 // Số em đặt cho đợt sắp mua, để nhắc quản lý
 function demDonHC() {

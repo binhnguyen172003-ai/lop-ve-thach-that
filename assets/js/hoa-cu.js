@@ -29,6 +29,13 @@ export function gopDon(em, dat, dot, chiDaTra = false) {
   don.filter(d => !chiDaTra || d.thu || d.ck).forEach(d => d.mon.forEach(m => { const x = mon.get(m.ten) || { ten: m.ten, sl: 0, tien: 0, ai: [] }; x.sl += m.sl; x.tien += m.sl * m.gia; x.ai.push(d.ten + (m.sl > 1 ? " ×" + m.sl : "")); mon.set(m.ten, x); }));
   return { don, mon: [...mon.values()].sort((a, b) => a.ten.localeCompare(b.ten, "vi")), tong: don.reduce((a, d) => a + d.tong, 0), daTra: don.filter(d => d.thu || d.ck).length };
 }
+// Danh sách đang dùng = bản gốc trong data/noi-dung.js + phần quản lý sửa trên web. cu: { ds: bản quản lý lưu, goc: bản gốc lúc lưu }.
+// Chưa sửa trên web (không có goc) thì theo bản gốc. Bản gốc đổi sau đó thì món nào đổi lấy theo bản gốc, món khác giữ như quản lý sửa
+export function gopDS(cu, moi) {
+  if (!cu?.goc?.length || !cu.ds) return moi;
+  const khac = (a, b) => ["ten", "loai", "gia"].some(k => a[k] !== b[k]), goc = new Map(cu.goc.map(m => [m.ma, m])), sua = new Map(cu.ds.map(m => [m.ma, m])), co = new Set(moi.map(m => m.ma));
+  return [...moi.filter(m => sua.has(m.ma) || !goc.has(m.ma) || khac(goc.get(m.ma), m)).map(m => sua.has(m.ma) && goc.has(m.ma) && !khac(goc.get(m.ma), m) ? sua.get(m.ma) : m), ...cu.ds.filter(m => !co.has(m.ma) && !goc.has(m.ma))];
+}
 // Lời nhắc trước ngày mua (Gmail). Cùng nội dung với Code.gs. dot: các ngày mua sắp tới; ds: danh sách tham khảo; coCK: đã điền thông tin chuyển khoản chưa, chưa thì không nhắc chuyển khoản
 export function loiNhacHoaCu(dot, ds, coCK) {
   const ngay = dot.map(tenNgay).join(" và "), dung = (ds || []).filter(m => (m.can || []).length);

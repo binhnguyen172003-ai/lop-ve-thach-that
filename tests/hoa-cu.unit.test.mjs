@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cacDot, conNhan, dauDot, gopDon, loiNhacHoaCu, taoDatHoaCu, tenHan, tenNgay, tongDon } from "../assets/js/hoa-cu.js";
+import { cacDot, conNhan, dauDot, gopDS, gopDon, loiNhacHoaCu, taoDatHoaCu, tenHan, tenNgay, tongDon } from "../assets/js/hoa-cu.js";
 const don = (mon, them) => ({ mon: mon.map(([ten, sl, gia]) => ({ ten, sl, gia })), luc: 1, ck: 0, ...them });
 test("ngày mua và hạn đặt: thứ Bảy, sáng thứ Hai; quá 21h hôm trước thì sang đợt sau", () => {
   assert.deepEqual(cacDot("2026-12-23", 600).slice(0, 3), ["2026-12-26", "2026-12-28", "2027-01-02"]);
@@ -35,4 +35,16 @@ test("trúng ngày lớp nghỉ thì bỏ ngày mua đó, ngày sau thành ngày
 test("gộp đơn thứ Bảy chưa giao sang sáng thứ Hai, đơn đã giao không mua lại", () => {
   const em = [{ id: "a@x", ten: "An", hoaCu: { "2026-12-26": don([["Tẩy", 1, 8000]]), "2026-12-28": don([["Cọ", 1, 15000]]) } }, { id: "b@x", ten: "Bình", hoaCu: { "2026-12-26": don([["Tẩy", 5, 8000]]) } }], dat = { d: { "2026-12-26": { "b@x": { giao: 3 } } } };
   const g = gopDon(em, dat, ["2026-12-26", "2026-12-28"]); assert.deepEqual(g.mon.map(m => [m.ten, m.sl]), [["Cọ", 1], ["Tẩy", 1]]); assert.deepEqual(g.don.map(d => d.dot).sort(), ["2026-12-26", "2026-12-28"]); assert.equal(g.tong, 23000);
+});
+
+test("danh sách hoạ cụ: chưa sửa trên web thì theo bản gốc; sửa rồi mà bản gốc đổi giá sau thì lấy giá mới, món khác giữ như quản lý sửa; Code.gs gộp y hệt", async () => {
+  const m = (ma, gia, ten = ma) => ({ ma, ten, loai: "Màu", gia, can: [] }), goc = [m("a", 1), m("b", 2), m("c", 3), m("d", 4)], moi = [m("a", 9), m("b", 2), m("c", 3), m("e", 5)];
+  assert.deepEqual(gopDS({}, moi), moi); assert.deepEqual(gopDS({ ds: goc }, moi), moi);
+  const cu = { goc, ds: [m("a", 7), m("b", 6), m("d", 4), m("", 8, "Món thêm")] };   // sửa giá a, b; bỏ c; thêm một món
+  const ra = gopDS(cu, moi); assert.deepEqual(ra.map(x => [x.ten, x.gia]), [["a", 9], ["b", 6], ["e", 5], ["Món thêm", 8]]);
+  const { default: vm } = await import("node:vm"), { readFile } = await import("node:fs/promises"), { HOA_CU } = await import("../data/noi-dung.js"), nd = await readFile(new URL("../data/noi-dung.js", import.meta.url), "utf8"); let loi = false;
+  const c = vm.createContext({ console: { error() {}, log() {} }, UrlFetchApp: { fetch: () => { if (loi) throw new Error("mạng"); return { getContentText: () => nd }; } } }); vm.runInContext(await readFile(new URL("../docs/nop-bai-drive/Code.gs", import.meta.url), "utf8"), c);
+  const giong = (x, y) => assert.deepEqual(JSON.parse(JSON.stringify(x)), JSON.parse(JSON.stringify(y))), G = HOA_CU.map(({ ma, ten, loai, gia, can }) => ({ ma, ten, loai, gia, can }));
+  giong(c.dsHoaCu({ ds: goc }), G); const sua = { goc: G.map(x => x.ma === "tay" ? { ...x, gia: 1 } : x), ds: [...G.filter(x => x.ma !== "ho").map(x => x.ma === "co" ? { ...x, gia: 99 } : x), m("", 8, "Món thêm")] }; giong(c.dsHoaCu(sua), gopDS(sua, G)); assert.equal(c.dsHoaCu(sua).find(x => x.ma === "co").gia, 99);
+  loi = true; giong(c.dsHoaCu({ ds: goc }), goc);
 });
