@@ -15,9 +15,9 @@ test("gộp đơn: cộng số lượng theo món, kèm đơn đặt hộ, lọc
   assert.deepEqual(g.mon.map(m => [m.ten, m.sl, m.tien, m.ai]), [["Cọ", 3, 45000, ["Bình", "Yến ×2"]], ["Tẩy", 3, 24000, ["An", "Bình ×2"]]]); assert.equal(g.tong, 69000); assert.equal(g.daTra, 2);
   assert.deepEqual(gopDon(em, dat, "2026-12-26", true).mon.map(m => [m.ten, m.sl]), [["Cọ", 1], ["Tẩy", 3]]); assert.equal(gopDon(em, {}, "2027-01-02").don.length, 0); assert.equal(tongDon(null), 0);
 });
-test("nhắc trên web: từ 2 ngày trước ngày mua; đặt rồi chưa chuyển khoản thì nhắc chuyển khoản, xong thì thôi", () => {
-  let hom = "2026-12-23", phut = 600, cua = {}; const m = taoDatHoaCu({ ds: () => [], ngayMua: () => [6], hom: () => hom, phut: () => phut, don: () => cua, khoi: () => "" });
-  assert.equal(m.nhac(), null); hom = "2026-12-24"; assert.match(m.nhac().tieuDe, /^Thứ Bảy 26\/12 lớp mua hoạ cụ/); cua = { "2026-12-26": don([["Tẩy", 1, 8000]]) }; assert.match(m.nhac().tieuDe, /8\.000đ chưa chuyển khoản/);
+test("nhắc trên web: từ 4 ngày trước ngày mua, mỗi tuần một đợt; đặt rồi chưa chuyển khoản thì nhắc chuyển khoản, xong thì thôi", () => {
+  let hom = "2026-12-21", phut = 600, cua = {}, ngay = [6]; const m = taoDatHoaCu({ ds: () => [], ngayMua: () => ngay, hom: () => hom, phut: () => phut, don: () => cua, khoi: () => "" });
+  assert.equal(m.nhac(), null); ngay = [6, 1]; hom = "2026-12-26"; assert.equal(m.nhac(), null); ngay = [1]; assert.match(m.nhac().tieuDe, /^Sáng thứ Hai 28\/12/); ngay = [6]; hom = "2026-12-22"; assert.match(m.nhac().tieuDe, /^Thứ Bảy 26\/12 lớp mua hoạ cụ/); cua = { "2026-12-26": don([["Tẩy", 1, 8000]]) }; assert.match(m.nhac().tieuDe, /8\.000đ chưa chuyển khoản/);
   cua["2026-12-26"].ck = 1; assert.equal(m.nhac(), null); assert.match(m.the(), /Đã báo chuyển khoản/); assert.match(m.the(), /Sửa đơn/); hom = "2026-12-25"; phut = 1270; assert.doesNotMatch(m.the(), /Sửa đơn/); hom = "2026-12-27"; assert.doesNotMatch(m.the(), /Tẩy/);
 });
 test("lời nhắc Gmail: có ngày, hạn và món hay dùng", () => {

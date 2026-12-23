@@ -1,6 +1,6 @@
 // ĐẶT HOẠ CỤ: lớp không bán sẵn. Học viên chọn món trong danh sách tham khảo, đặt trước hạn; lớp gộp đơn rồi đi mua.
 // Đơn nằm ở tiendo/<gmail>.hoaCu[<ngày mua>]; quản lý đánh dấu đã nhận tiền, đã giao và đặt hộ ở kho/_dat; danh sách, giá, ngày mua ở giaotrinh/_hoacu.
-export const NGAY_MUA = [6, 1], GIO_HAN = 21;   // thứ Bảy, sáng thứ Hai; nhận đặt tới 21h hôm trước
+export const NGAY_MUA = [6, 1], GIO_HAN = 21, NHAC_WEB = 4, NHAC_THU = 3;   // thứ Bảy, sáng thứ Hai; nhận đặt tới 21h hôm trước; web nhắc từ 4 ngày trước, thư gửi 3 ngày trước
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 export const tien = n => Math.round(Number(n) || 0).toLocaleString("vi-VN") + "đ";
 const THU = ["Chủ nhật", "thứ Hai", "thứ Ba", "thứ Tư", "thứ Năm", "thứ Sáu", "thứ Bảy"];
@@ -13,6 +13,8 @@ export const conNhan = (dot, hom, phut) => cong(dot, -1) > hom || (cong(dot, -1)
 export function cacDot(hom, phut, ngayMua = NGAY_MUA) {
   return Array.from({ length: 14 }, (_, i) => cong(hom, i + 1)).filter(d => ngayMua.includes(thuCua(d)) && conNhan(d, hom, phut));
 }
+// Ngày mua đầu tiên của tuần (thứ Hai liền sau thứ Bảy thì không tính): chỉ nhắc một lần cho cả hai ngày
+export const dauDot = (d, ngayMua = NGAY_MUA) => ![1, 2].some(n => ngayMua.includes(thuCua(cong(d, -n))));
 export const tongDon = mon => (mon || []).reduce((a, m) => a + m.sl * m.gia, 0), demMon = mon => (mon || []).reduce((a, m) => a + m.sl, 0);
 const coDon = d => !!d && Array.isArray(d.mon) && d.mon.length > 0;
 // Gộp đơn của một đợt. em: [{ id, ten, coso, hoaCu }], dat: dữ liệu kho/_dat
@@ -29,7 +31,7 @@ export function gopDon(em, dat, dot, chiDaTra = false) {
 export function loiNhacHoaCu(dot, ds) {
   const ngay = dot.map(tenNgay).join(" và "), dung = (ds || []).filter(m => (m.can || []).length);
   return { tieuDe: `${hoa(tenNgay(dot[0]))} lớp mua hoạ cụ`,
-    noiDung: `Chào các em.\n\n${hoa(ngay)} lớp đi mua hoạ cụ. Em nào cần thì đặt trên web trước ${tenHan(dot[0])} và chuyển khoản. Lớp không bán sẵn, đặt muộn thì chờ đợt sau.\n`
+    noiDung: `Chào các em.\n\n${hoa(ngay)} lớp đi mua hoạ cụ. Em nào cần thì đặt trên web hoặc nhắn anh trước ${tenHan(dot[0])} và chuyển khoản. Lớp không bán sẵn, đặt muộn thì chờ đợt sau.\n`
       + (dung.length ? `\nMón hay dùng (giá tham khảo):\n${dung.map(m => `- ${m.ten}: ${tien(m.gia)}`).join("\n")}\n` : "") + "\nXem đủ danh sách và đặt tại: " };
 }
 
@@ -78,11 +80,11 @@ export function taoDatHoaCu(o) {
     box.querySelectorAll("[data-hc-ck]").forEach(b => b.onclick = () => doi(b, { ck: Date.now() }, "Đã báo. Anh kiểm tra rồi mua cho em."));
     box.querySelectorAll("[data-hc-huy]").forEach(b => b.onclick = () => { if (!b.dataset.chac) { b.dataset.chac = 1; b.textContent = "Bấm lần nữa để huỷ"; return; } doi(b, { mon: [], ck: 0 }, "Đã huỷ đơn hoạ cụ."); });
   }
-  // Nhắc trên web: từ 2 ngày trước ngày mua tới hết hạn
+  // Nhắc trên web: từ 4 ngày trước ngày mua tới hết hạn
   function nhac() {
     const dot = dotToi(); if (!dot) return null; const x = (o.don() || {})[dot];
     if (coDon(x)) return x.ck ? null : { id: "hc-ck-" + dot, icon: "🛒", muc: "", tieuDe: `Đơn hoạ cụ ${tien(tongDon(x.mon))} chưa chuyển khoản`, nd: `Chuyển khoản trước ${tenHan(dot)} để lớp mua cho em.`, link: "#hoa-cu" };
-    return cong(o.hom(), 2) >= dot ? { id: "hc-" + dot, icon: "🛒", muc: "", tieuDe: `${hoa(tenNgay(dot))} lớp mua hoạ cụ`, nd: `Cần gì đặt trước ${tenHan(dot)}.`, link: "#hoa-cu" } : null;
+    return cong(o.hom(), NHAC_WEB) >= dot && dauDot(dot, o.ngayMua()) ? { id: "hc-" + dot, icon: "🛒", muc: "", tieuDe: `${hoa(tenNgay(dot))} lớp mua hoạ cụ`, nd: `Cần gì đặt trước ${tenHan(dot)}.`, link: "#hoa-cu" } : null;
   }
   return { mo, the, gan, nhac };
 }
@@ -97,7 +99,7 @@ export function veHoaCu(box, o) {
   if (!cac.includes(chonDot)) chonDot = toi.find(d => coDot.has(d)) || cac[0] || "";
   const g = gopDon(em, dat, chonDot, chiTra), nhan = chonDot && conNhan(chonDot, o.hom(), o.phut());
   const chuMua = () => `Hoạ cụ ${tenNgay(chonDot)}\n` + g.mon.map(m => `- ${m.ten} × ${m.sl}`).join("\n") + `\nTạm tính: ${tien(g.mon.reduce((a, m) => a + m.tien, 0))}`;
-  const thu = loiNhacHoaCu(moi.length ? moi.filter(d => d <= cong(moi[0], 2)) : [cong(o.hom(), 1)], c.ds);
+  const dau = moi.find(d => dauDot(d, c.ngayMua)) || moi[0], thu = loiNhacHoaCu(dau ? moi.filter(d => d >= dau && d <= cong(dau, 2)) : [cong(o.hom(), 1)], c.ds);
   box.innerHTML = `<div class="tabs hc-dot" role="group" aria-label="Chọn đợt mua">${cac.map(d => { const n = gopDon(em, dat, d).don.length; return `<button type="button" class="tab" data-hc-dot="${d}" aria-pressed="${d === chonDot}">${esc(hoa(tenNgay(d)))}${n ? ` <span class="nbadge num">${n}</span>` : ""}</button>`; }).join("")}</div>
     <p class="hc-tt">${nhan ? `Nhận đặt tới <b>${esc(tenHan(chonDot))}</b>.` : "Đã hết hạn đặt."} ${g.don.length ? `<b>${g.don.length} em</b> đặt, tạm tính <b class="num">${tien(g.tong)}</b>, ${g.daTra} em đã trả hoặc báo chuyển khoản.` : "Chưa có em nào đặt."}</p>
     <div class="hc-cot"><section class="hc-o"><div class="hc-dau"><h3>Cần mua</h3>${g.mon.length ? `<button type="button" class="btn small" id="hc-chep">Chép danh sách</button>` : ""}</div>
@@ -109,10 +111,10 @@ export function veHoaCu(box, o) {
         <p class="hc-nut">${!d.thu && d.ck ? `<span class="chip">Em báo đã chuyển khoản</span>` : ""}<button type="button" class="btn small" data-hc-thu="${esc(d.ma)}" aria-pressed="${!!d.thu}">${d.thu ? "✓ Đã nhận tiền" : "Nhận tiền"}</button><button type="button" class="btn small" data-hc-giao="${esc(d.ma)}" aria-pressed="${!!d.giao}">${d.giao ? "✓ Đã giao" : "Giao đồ"}</button>${d.ho ? `<button type="button" class="linkish" data-hc-bo="${esc(d.ma)}">Bỏ đơn</button>` : ""}</p></li>`).join("")}</ul>` : `<p class="muted">Em nào nhắn riêng cho anh thì bấm “Đặt hộ” để gộp chung.</p>`}</section></div>
     <details class="hc-o" data-hc-k="nhac"${moKhoi.nhac ? " open" : ""}><summary><h3>Ngày mua và lời nhắc</h3></summary>
       <div class="hc-ngay" role="group" aria-label="Ngày lớp mua hoạ cụ">${[[6, "Thứ Bảy"], [1, "Sáng thứ Hai"]].map(([n, t]) => `<label class="cc-tick"><input type="checkbox" data-hc-ngay="${n}"${c.ngayMua.includes(n) ? " checked" : ""}> ${t}</label>`).join("")}</div>
-      <p class="muted">Web nhắc học viên từ 2 ngày trước ngày mua, nhận đặt tới ${GIO_HAN}h hôm trước.</p>
+      <p class="muted">Web nhắc học viên từ ${NHAC_WEB} ngày trước ngày mua, nhận đặt tới ${GIO_HAN}h hôm trước.</p>
       <label class="hc-ghi">Thông tin chuyển khoản, học viên thấy khi đã đặt<input id="hc-tinck" maxlength="160" autocomplete="off" value="${esc(c.tinCK)}" placeholder="Ngân hàng, số tài khoản, tên, nội dung"></label>
       <label class="cc-tick"><input type="checkbox" id="hc-mail"${c.nhac ? " checked" : ""}> <b>Nhắc thêm qua Gmail</b></label>
-      <p class="muted">Mỗi tuần một thư, gửi 6h sáng hôm trước ngày mua đầu tiên. Em đã đặt hoặc đang tạm nghỉ thì không nhận. Nội dung:</p>
+      <p class="muted">Mỗi tuần một thư, gửi khoảng 6h sáng, ${NHAC_THU} ngày trước ngày mua (mua thứ Bảy thì gửi sáng thứ Tư). Em đã đặt hoặc đang tạm nghỉ thì không nhận. Nội dung:</p>
       <div class="hc-thu"><b>${esc(thu.tieuDe)}</b><p>${esc(thu.noiDung + o.web + "#hoa-cu").replace(/\n/g, "<br>")}</p></div></details>
     <details class="hc-o" data-hc-k="gia"${moKhoi.gia ? " open" : ""}><summary><h3>Danh sách và giá tham khảo</h3> <span class="muted num">${c.ds.length} món</span></summary><div id="hc-gia"></div></details>`;
   const q = s => box.querySelector(s), qa = s => [...box.querySelectorAll(s)], ve = () => veHoaCu(box, o);
