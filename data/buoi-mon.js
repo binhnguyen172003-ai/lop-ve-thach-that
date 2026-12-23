@@ -1215,93 +1215,244 @@ const KHUNG = {
  },
  "mt2": {
   "moDau": {
-   "tieuDe": "Mỹ thuật 2: cơ sở tạo hình đến tạo bố cục"
+   "tieuDe": "Mỹ thuật 2: 35 buổi, từ điểm, nét đến bài thi hoàn chỉnh"
   },
   "phan": [
    {
-    "phan": "Cơ sở tạo hình",
-    "ghiChu": "chương 1",
-    "tuKhoa": "",
+    "phan": "Nhập môn Mỹ thuật 2",
+    "ghiChu": "",
+    "tuKhoa": "nhập môn|giới thiệu",
     "buoi": [
      {
       "id": "mt2-gioi-thieu",
-      "ten": "Giới thiệu Mỹ thuật 2"
-     },
-     {
-      "id": "mt2-yeu-to-tao-hinh",
-      "ten": "Điểm, tuyến, diện"
+      "ten": "Làm quen dạng đề"
      }
     ]
    },
    {
-    "phan": "Đường nét, hình và khối",
-    "ghiChu": "chương 2",
-    "tuKhoa": "",
+    "phan": "Điểm, tuyến, diện",
+    "ghiChu": "",
+    "tuKhoa": "điểm|tuyến|diện",
+    "buoi": [
+     {
+      "id": "mt2-yeu-to-tao-hinh",
+      "ten": "Dùng điểm và tuyến"
+     },
+     {
+      "id": "mt2-dien",
+      "ten": "Dùng diện"
+     }
+    ]
+   },
+   {
+    "phan": "Các loại nét",
+    "ghiChu": "",
+    "tuKhoa": "nét",
     "buoi": [
      {
       "id": "mt2-net-co-ban",
-      "ten": "Các loại nét"
+      "ten": "Bảng nét và cảm giác"
      },
      {
-      "id": "mt2-net-chat-lieu",
-      "ten": "Hình"
-     },
-     {
-      "id": "mt2-net-dang-nguoi",
-      "ten": "Khối"
-     },
-     {
-      "id": "mt2-net-cong-trinh",
-      "ten": "Phác dáng người, động vật, công trình"
+      "id": "mt2-net-2",
+      "ten": "Kể chuyện bằng nét"
      }
     ]
    },
    {
-    "phan": "Quan hệ tạo hình",
-    "ghiChu": "chương 3",
-    "tuKhoa": "",
+    "phan": "Hình",
+    "ghiChu": "",
+    "tuKhoa": "hình cơ bản|hình tự do",
+    "buoi": [
+     {
+      "id": "mt2-net-chat-lieu",
+      "ten": "Từ hình cơ bản sang hình mở rộng"
+     },
+     {
+      "id": "mt2-hinh-2",
+      "ten": "Hình biểu hiện"
+     }
+    ]
+   },
+   {
+    "phan": "Khối",
+    "ghiChu": "",
+    "tuKhoa": "khối trong tạo hình",
+    "buoi": [
+     {
+      "id": "mt2-net-dang-nguoi",
+      "ten": "Cắt gọt khối cơ bản"
+     },
+     {
+      "id": "mt2-khoi-2",
+      "ten": "Ghép khối thành vật"
+     }
+    ]
+   },
+   {
+    "phan": "Phác dáng bằng nét biểu hiện",
+    "ghiChu": "người, động vật, công trình",
+    "tuKhoa": "phác dáng|ký hoạ|ký họa",
+    "buoi": [
+     {
+      "id": "mt2-net-cong-trinh",
+      "ten": "Dáng người"
+     },
+     {
+      "id": "mt2-dang-vat",
+      "ten": "Động vật"
+     },
+     {
+      "id": "mt2-dang-nha",
+      "ten": "Công trình"
+     }
+    ]
+   },
+   {
+    "phan": "Quan hệ vị trí trên mặt tranh",
+    "ghiChu": "ngoài nhau, tiếp xúc, trong nhau",
+    "tuKhoa": "quan hệ|ngoài nhau|tiếp xúc|trong nhau",
     "buoi": [
      {
       "id": "mt2-chinh-phu",
-      "ten": "Ngoài nhau, tiếp xúc, trong nhau"
+      "ten": "Ngoài nhau: xa và gần"
      },
+     {
+      "id": "mt2-lien-ket",
+      "ten": "Bốn cách nối hình ở xa"
+     },
+     {
+      "id": "mt2-tiep-xuc",
+      "ten": "Tiếp xúc và giao nhau"
+     },
+     {
+      "id": "mt2-trong-nhau",
+      "ten": "Trong nhau"
+     }
+    ]
+   },
+   {
+    "phan": "Hàng lối, nhịp điệu và đối xứng",
+    "ghiChu": "",
+    "tuKhoa": "hàng lối|nhịp|đối xứng",
+    "buoi": [
      {
       "id": "mt2-trung-gian-nen",
-      "ten": "Hàng lối và đối xứng"
+      "ten": "Bốn loại nhịp"
      },
+     {
+      "id": "mt2-doi-xung",
+      "ten": "Đối xứng và biến thể"
+     }
+    ]
+   },
+   {
+    "phan": "Ba phương pháp tạo hình",
+    "ghiChu": "cách điệu, cộng hình, chia cắt",
+    "tuKhoa": "cách điệu|cộng hình|chia cắt",
+    "buoi": [
      {
       "id": "mt2-mang-diem-sang",
-      "ten": "Cách điệu, cộng hình, chia cắt"
+      "ten": "Cách điệu"
      },
      {
+      "id": "mt2-cong-hinh",
+      "ten": "Cộng hình"
+     },
+     {
+      "id": "mt2-chia-cat",
+      "ten": "Chia cắt"
+     }
+    ]
+   },
+   {
+    "phan": "Sắc độ trong bố cục",
+    "ghiChu": "",
+    "tuKhoa": "sắc độ",
+    "buoi": [
+     {
       "id": "mt2-sac-do",
-      "ten": "Sắc độ đen trắng"
+      "ten": "Ba phương án sắc độ"
+     },
+     {
+      "id": "mt2-sac-do-2",
+      "ten": "Sắc độ và chiều sâu"
      }
     ]
    },
    {
     "phan": "Không gian trong tạo hình",
-    "ghiChu": "chương 4",
-    "tuKhoa": "",
+    "ghiChu": "",
+    "tuKhoa": "không gian",
     "buoi": [
      {
       "id": "mt2-khong-gian",
-      "ten": "Các loại không gian"
+      "ten": "Trung Quốc và Ai Cập"
+     },
+     {
+      "id": "mt2-khong-gian-2",
+      "ten": "Ấn Độ và Phục Hưng"
+     },
+     {
+      "id": "mt2-khong-gian-3",
+      "ten": "Trừu tượng và lập thể"
      }
     ]
    },
    {
-    "phan": "Dạng đề và tạo bố cục",
-    "ghiChu": "chương 5–6",
-    "tuKhoa": "",
+    "phan": "Các dạng đề",
+    "ghiChu": "",
+    "tuKhoa": "dạng đề|tự thân|cổ động|trang trí|logo",
     "buoi": [
      {
       "id": "mt2-dang-de",
-      "ten": "Các dạng đề"
+      "ten": "Tự thân và cổ động"
      },
      {
+      "id": "mt2-trang-tri",
+      "ten": "Trang trí"
+     },
+     {
+      "id": "mt2-logo",
+      "ten": "Logo và bài khối 3D"
+     }
+    ]
+   },
+   {
+    "phan": "Tạo bố cục hoàn chỉnh",
+    "ghiChu": "Kiến trúc và MTCN",
+    "tuKhoa": "tạo bố cục|bố cục hoàn chỉnh",
+    "buoi": [
+     {
       "id": "mt2-tong-hop",
-      "ten": "Tạo bố cục và bài tính giờ"
+      "ten": "Đề Kiến trúc, buổi 1: phác bố cục"
+     },
+     {
+      "id": "mt2-bc-2",
+      "ten": "Đề Kiến trúc, buổi 2: sắc độ"
+     },
+     {
+      "id": "mt2-bc-3",
+      "ten": "Đề MTCN, buổi 1: phác bố cục"
+     },
+     {
+      "id": "mt2-bc-4",
+      "ten": "Đề MTCN, buổi 2: sắc độ"
+     }
+    ]
+   },
+   {
+    "phan": "Luyện đề tính giờ",
+    "ghiChu": "không giới hạn số buổi",
+    "tuKhoa": "tính giờ|thi thử",
+    "buoi": [
+     {
+      "id": "mt2-gio-1",
+      "ten": "Thi thử 1"
+     },
+     {
+      "id": "mt2-gio-2",
+      "ten": "Thi thử 2"
      }
     ]
    }
