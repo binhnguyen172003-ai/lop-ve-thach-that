@@ -307,10 +307,12 @@ export const AVATAR = {
 
 // ===== HOẠ CỤ: DANH SÁCH THAM KHẢO (lớp không bán sẵn, học viên đặt trước) =====
 // Quản lý sửa ngay trên web (Vận hành → Hoạ cụ); bản sửa trên web được ưu tiên hơn bản ở đây.
-// gia: giá tham khảo cho học viên · loai: Hình hoạ / Màu / MT2 / Phụ kiện
+// gia: giá tham khảo cho học viên · loai: Combo / Hình hoạ / Màu / MT2 / Phụ kiện
 // can: các khoá nên mua món này (để trợ lý gợi ý)
 // KHÔNG ghi giá nhập vào đây: file này ai cũng đọc được.
 export const HOA_CU = [
+  { ma: "combo-mau", ten: "Combo màu cơ bản (Pentel, 2 cọ, palette, hộp, xịt ẩm, xô, khay chiết)", loai: "Combo", gia: 627000, can: [] },
+  { ma: "combo-mt2", ten: "Combo Mỹ thuật 2 (chì Đức, thước, sổ, compa)", loai: "Combo", gia: 112000, can: ["Khối V"] },
   { ma: "chi-koh", ten: "Bút chì KOH", loai: "Hình hoạ", gia: 12000, can: ["Cơ bản", "Khối H", "Khối V"] },
   { ma: "tui-koh", ten: "Túi bút chì KOH (4 chiếc)", loai: "Hình hoạ", gia: 125000, can: ["Cơ bản"] },
   { ma: "tay", ten: "Tẩy", loai: "Hình hoạ", gia: 8000, can: ["Cơ bản", "Khối H", "Khối V"] },
@@ -336,20 +338,18 @@ export const HOA_CU = [
   { ma: "mau-sakura", ten: "Màu Sakura", loai: "Màu", gia: 35000, can: [] },
   { ma: "pentel", ten: "Màu Pentel", loai: "Màu", gia: 350000, can: [] },
   { ma: "pay", ten: "Pay (bảng pha)", loai: "Màu", gia: 16000, can: ["Khối H"] },
-  { ma: "xit-am", ten: "Xịt ẩm màu", loai: "Màu", gia: 39000, can: [] },
+  { ma: "xit-am", ten: "Xịt ẩm màu", loai: "Màu", gia: 45000, can: [] },
   { ma: "xo-nho", ten: "Xô rửa cọ nhỏ", loai: "Màu", gia: 38000, can: ["Khối H"] },
   { ma: "xo-to", ten: "Xô rửa cọ to", loai: "Màu", gia: 60000, can: [] },
   { ma: "hop-bot", ten: "Hộp đựng bột màu", loai: "Màu", gia: 2000, can: [] },
   { ma: "hop-pha", ten: "Hộp pha màu sẵn", loai: "Màu", gia: 16000, can: [] },
   { ma: "hop-bao-quan", ten: "Hộp bảo quản màu", loai: "Màu", gia: 40000, can: [] },
   { ma: "khan-giay", ten: "Khăn giấy", loai: "Màu", gia: 9000, can: [] },
-  { ma: "chi-duc", ten: "Bút chì Đức đen", loai: "MT2", gia: 21000, can: ["Khối V"] },
+  { ma: "chi-duc", ten: "Bút chì Đức đen", loai: "MT2", gia: 20000, can: ["Khối V"] },
   { ma: "giay-scan", ten: "Giấy scan (bộ 3 tờ)", loai: "MT2", gia: 7000, can: [] },
-  { ma: "compa", ten: "Compa", loai: "MT2", gia: 16000, can: ["Khối V"] },
-  { ma: "sketch", ten: "Sổ sketch", loai: "MT2", gia: 55000, can: [] },
-  { ma: "thuoc", ten: "Thước kỹ thuật", loai: "MT2", gia: 24000, can: ["Khối V"] },
-  { ma: "combo-mt2-kv", ten: "Combo MT2 Khối V", loai: "MT2", gia: 100000, can: ["Khối V"] },
-  { ma: "combo-mt2-kh", ten: "Combo MT2 Khối H", loai: "MT2", gia: 80000, can: [] },
+  { ma: "compa", ten: "Compa", loai: "MT2", gia: 20000, can: ["Khối V"] },
+  { ma: "sketch", ten: "Sổ sketch", loai: "MT2", gia: 50000, can: [] },
+  { ma: "thuoc", ten: "Thước kỹ thuật", loai: "MT2", gia: 22000, can: ["Khối V"] },
   { ma: "moc-combo-mtcn", ten: "Móc combo MTCN", loai: "Phụ kiện", gia: 35000, can: [] },
   { ma: "ghim", ten: "Ghim cài áo", loai: "Phụ kiện", gia: 15000, can: [] },
   { ma: "moc-hau", ten: "Móc khoá HAU", loai: "Phụ kiện", gia: 20000, can: [] },
@@ -362,7 +362,10 @@ export const HOA_CU = [
   { ma: "tui-da", ten: "Túi bút vẽ da", loai: "Phụ kiện", gia: 40000, can: [] },
   { ma: "moc-lop", ten: "Móc khoá lớp", loai: "Phụ kiện", gia: 15000, can: [] },
   { ma: "combo-bot", ten: "Combo màu bột (5 màu)", loai: "Màu", gia: 320000, can: [] },
-  { ma: "combo-pentel", ten: "Combo Pentel (bộ màu pha sẵn)", loai: "Màu", gia: 600000, can: [] },
+  // Bộ dụng cụ màu cơ bản và Mỹ thuật 2 (cập nhật 24/12/2026)
+  { ma: "co-2", ten: "Cọ vẽ màu (bộ 2 cây)", loai: "Màu", gia: 85000, can: [] },
+  { ma: "palette", ten: "Palette", loai: "Màu", gia: 30000, can: [] },
+  { ma: "khay-chiet", ten: "Khay chiết màu", loai: "Màu", gia: 17000, can: [] },
 ];
 
 // ===== SỐ HỌC VIÊN DỰ THI MỖI MÙA (để tính % đỗ ở Bảng vàng) =====
