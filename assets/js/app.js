@@ -4355,6 +4355,7 @@ function renderDash(show) {
   const today = todayVN(), tin = lvUnreadMsgs() + lvUnreadTB();
   const nut = (href, ico, ten, so) => `<a href="${href}"><svg viewBox="0 0 24 24" aria-hidden="true">${icoTab[ico]}</svg><span>${ten}</span>${so ? `<b class="tab-so num">${so > 99 ? "99+" : so}</b>` : ""}</a>`;
   if (isTeacher) {
+    if (window.__moHoaCu) { window.__moHoaCu = false; if (isAdmin) setTimeout(() => { location.hash = "#hoa-cu"; }, 0); }   // vào thẳng bằng link hoạ cụ: lúc mở trang chưa biết là quản lý
     // ---- Anh chị: việc cần xử lý hôm nay (số liệu thật từ bài nộp, nhận xét, việc được giao)
     const hv = roster.filter(r => r.vaiTro !== "giaovien");
     let canCham = 0; const chuaNop = new Set();

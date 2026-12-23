@@ -30,7 +30,7 @@ test("link trong thư nhắc mở thẳng hộp đặt; web có nhắc trước 
   await expect.poll(() => page.evaluate(() => document.querySelector("#tl-nhac-ds")?.textContent || "")).toContain("Thứ Bảy 26/12 lớp mua hoạ cụ");
 });
 test("quản lý: danh sách cần mua gộp sẵn, đánh dấu tiền và giao, đặt hộ, đổi ngày mua, sửa giá, bật Gmail", async ({ page }, info) => {
-  const loi = []; page.on("pageerror", e => loi.push(e.message)); await mo(page, "ql"); await page.evaluate(() => { location.hash = "#hoa-cu"; }); await expect(page).toHaveURL(/#van-hanh$/);
+  const loi = []; page.on("pageerror", e => loi.push(e.message)); await mo(page, "ql", "#hoa-cu"); await expect(page).toHaveURL(/#van-hanh$/);
   const b = page.locator("#hoa-cu-body"); await expect(b.locator(".hc-tt")).toContainText("2 em đặt, tạm tính 62.000đ, 1 em đã trả"); await expect(b.locator(".hc-mua li").first()).toContainText("Cọ"); await expect(b.locator(".hc-mua li").nth(1)).toContainText("× 4");
   await page.screenshot({ path: info.outputPath("ql.png"), fullPage: true });
   await b.locator("#hc-tra").check(); await expect(b.locator(".hc-mua li").nth(1)).toContainText("× 2"); await b.locator('[data-hc-thu="bi@x"]').click(); await expect(b.locator('[data-hc-thu="bi@x"]')).toHaveText("✓ Đã nhận tiền"); await expect(b.locator(".hc-mua li").nth(1)).toContainText("× 4");
