@@ -5145,3 +5145,37 @@ nav.on-hero .wrap .nav-phan .nav-p:not([aria-pressed="true"]),nav.on-hero .wrap>
   .ql-bang tr>td:nth-child(7):not([colspan]){display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}.ql-bang td:nth-child(7) .btn.small{width:100%;min-height:44px;font-size:.84rem}
   .nghi-nhanh{display:grid;grid-template-columns:1fr 1fr;width:100%}.nghi-o .btn{width:100%;justify-content:center}
 }
+
+/* Soát bố cục toàn trang 23/12 */
+/* Tiêu đề trong khu làm việc dùng cùng phông với tên trang; phông nghiêng chỉ để ở trang giới thiệu */
+main:not(#v-home) :is(.sec-head,.rw-course-copy) h2{font:700 clamp(1.35rem,3.6vw,1.8rem)/1.25 var(--f-display);letter-spacing:-.01em}
+#v-tong-quan .xh-ql h3,#v-tong-quan .xh-cach h3,#v-tong-quan .xh-top h3,#v-tong-quan .xh-thanhtuu h3{font:700 1.15rem/1.3 var(--f-display)}
+/* Thanh mục: máy tính thấy đủ 9 mục, không bị cắt hai đầu */
+@media(min-width:1000px){.acc-nav .wrap{gap:2px;justify-content:space-between}.acc-nav a{padding-inline:9px;font-size:.86rem;gap:5px}}
+/* Khung giới thiệu khoá, eBook: bỏ khoảng trống thừa trên ảnh bìa và dưới chữ */
+.resource-workspace .rw-course-summary,.resource-workspace .rw-progress{padding-block:0;border-top:1px solid var(--rule)}
+.resource-workspace .rw-progress{padding-block:12px}
+/* Khung nhập việc (Vận hành): các ô cách nhau đều */
+details.vh-form>:not(summary){margin-top:12px}#v-van-hanh{padding-bottom:48px}
+/* Cộng XP: nút Thành tựu không bị cắt chữ */
+@media(min-width:761px){.xh-f{grid-template-columns:minmax(0,1.3fr) max-content minmax(0,.9fr) minmax(0,1.5fr) max-content}.xh-loai button{padding-inline:14px;flex:1 0 auto}.xh-f label{justify-items:stretch;text-align:left}}
+/* Học viên đang leo hạng: thẻ thẳng cột */
+.xh-hv{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+/* Ô tắt ở Tổng quan: số báo nằm cùng dòng với tên */
+.acc-tile b .nbadge{margin-left:4px;vertical-align:middle;white-space:nowrap}
+.kho-nut{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-top:10px}
+.ql-thieu{margin:14px 0;padding:12px 14px;border-radius:12px;background:color-mix(in srgb,#ffc400 14%,transparent);line-height:1.55}
+.dash-nhanh a{text-align:center}
+.dash-tiep{display:grid;gap:2px;margin:0}
+/* Trao đổi: chưa chọn ai thì có lời chỉ dẫn, không để trống */
+.chat-pane[hidden]{display:flex!important}
+@media(max-width:720px){.chat-list:not(.an)+.chat-pane[hidden]{display:none!important}}
+main:not(#v-home) section h2{background:none;-webkit-text-fill-color:currentColor;color:var(--ink);padding-inline:0;margin-inline-start:0}
+/* Nền sáng: ô nhập và nút của XP, Kho theo màu giao diện, chữ màu nhạt đủ đậm để đọc */
+.xh-f input,.xh-f select,.kho-f input,.kho-f select,.kho-th select{background:var(--paper);color:var(--ink);border-color:var(--rule)}
+.xh-loai button:not([aria-pressed="true"]),.kho-loai button:not([aria-pressed="true"]){color:var(--ink);border-color:var(--rule)}
+:root[data-theme="light"] .kho-tabs button:not([aria-selected="true"]){border-color:var(--rule);background:var(--sheet)}
+:root[data-theme="light"] .kho-so>div{background:var(--sheet);border:1px solid var(--rule)}:root[data-theme="light"] .kho-bang{border-color:var(--rule)}:root[data-theme="light"] .kho-r.it b{color:#a3242b}
+:root[data-theme="light"] .rk-stage .rk-card :is(.rk-star,.rk-xp),:root[data-theme="light"] .xh-thanhtuu>p b{filter:brightness(.55) saturate(1.5)}
+@media(min-width:900px){.roster td.hv-o{min-width:225px}.roster td.hv-o small{font-size:.76rem}.roster td[data-l="Điện thoại"]{white-space:nowrap}}
+@media(min-width:641px){.roster td.hv-nut{white-space:normal}#roster td.hv-nut .btn.small+.btn.small{margin-top:8px!important}}

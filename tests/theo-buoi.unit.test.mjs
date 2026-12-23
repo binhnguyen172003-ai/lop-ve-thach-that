@@ -41,3 +41,11 @@ test("nộp đủ 2 bài mỗi buổi mới mở chuyên đề sau; đang học 
   assert.equal(khoaChuyenDe(P, 1, {}, { [P[1].buoi[0].id]: 5 }), null);
   assert.equal(baiChuyenDe(P[0], { buoi: { [P[0].buoi[0].id]: 5, [P[0].buoi[1].id]: Date.parse("2027-01-01") } }).co, 2);   // đánh dấu từ trước khi có luật thì tính, sau thì phải nộp ảnh
 });
+
+test("tiến độ học viên đếm theo buổi của môn được cấp, bỏ buổi tự chọn", async () => {
+  const { tienDoMon, soBuoi } = await import("../assets/js/theo-buoi.js");
+  const mon = [{ ma: "hhcb", khoa: "Hình hoạ cơ bản" }, { ma: "hhn", khoa: "Hình hoạ người · Khối H" }];
+  const t = tienDoMon(mon, { buoi: { "keo-net-dan-net": 1, "khoi-lap-phuong": 1 } });
+  assert.equal(t.xong, 2); assert.equal(t.tong, soBuoi("hhcb", true) + soBuoi("hhn", true)); assert.equal(t.mon[1].ten, "Hình hoạ người"); assert.equal(t.mon[0].dang.id, "khoi-cau");
+  assert.ok(soBuoi("hhcb") > soBuoi("hhcb", true));
+});
