@@ -5130,3 +5130,18 @@ nav.on-hero .wrap .nav-phan .nav-p:not([aria-pressed="true"]),nav.on-hero .wrap>
 .nghi-nhanh{display:flex;flex-wrap:wrap;gap:6px}.chip.hv-tam{display:table;margin:4px 0;padding:4px 10px;border-radius:10px;white-space:normal;text-align:left}
 .hn-tam{padding:12px 14px;border-radius:12px;background:color-mix(in srgb,var(--accent) 12%,transparent)}
 .dd-tam{flex-basis:100%}.dd-tam ul{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:4px}
+
+/* Căn lại trang Quản lý, Điểm danh, hộp Tạm nghỉ (23/12) */
+#duyet-body>.ql-sec{padding-block:0;border-top:0}.dd-bar label:has(#dd-ca){min-width:190px}.dd-bar label:has(#dd-ngay){min-width:168px}.hv-nut .btn.small{margin-block:0;min-height:44px;align-self:center}#duyet-body>.ql-sec:first-of-type .ql-h2{margin-top:0}
+.ql-bang td{vertical-align:middle}.ql-bang td:last-child{white-space:nowrap}.ql-bang [data-nghi]{margin-top:0}
+.dd-phan{display:flex;flex-wrap:wrap;align-items:center}.dd-phan>:not(.btn){flex:1 1 100%;margin:0}.dd-phan>.dd-them{order:-1}
+.nghi-tam>[type=submit]{margin-top:4px}
+@media (max-width:640px){
+  .dd-bar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px;padding:14px}.dd-bar label,.dd-bar .dd-search,.dd-bar .dd-sort{min-width:0}.dd-bar label:has(#dd-ngay){min-width:0}.dd-bar label:has(#dd-ca){min-width:0;grid-column:1/-1;order:1}.dd-bar .dd-search,.dd-bar .dd-sort{order:2}
+  .dd-bar input,.dd-bar select{width:100%;min-width:0;padding-inline:10px;font-size:16px;text-overflow:ellipsis}
+  .dd-phan>.btn{flex:1 1 auto;justify-content:center;padding-inline:10px;white-space:nowrap}
+  .ql-bang tr{grid-template-areas:"ten ten do" "di bt cc" "td td td" "nut nut nut"}
+  .ql-bang td:nth-child(2)>div{display:block}.ql-bang td:nth-child(6){justify-self:end}
+  .ql-bang tr>td:nth-child(7):not([colspan]){display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}.ql-bang td:nth-child(7) .btn.small{width:100%;min-height:44px;font-size:.84rem}
+  .nghi-nhanh{display:grid;grid-template-columns:1fr 1fr;width:100%}.nghi-o .btn{width:100%;justify-content:center}
+}
