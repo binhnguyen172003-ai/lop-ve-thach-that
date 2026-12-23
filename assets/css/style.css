@@ -5104,6 +5104,9 @@ nav.on-hero .wrap .nav-phan .nav-p:not([aria-pressed="true"]),nav.on-hero .wrap>
   .hop{background:var(--sheet)}.hop-ov,.tk-ov{background:rgba(5,6,10,.78)}
   .acc-nav{background:var(--paper)}:root[data-theme="dark"] nav:not(.on-hero){background:#15171b}
   .dock.glass,.dock{background:#111418}
+  /* iPhone (Safari) vẽ lại bóng đổ và bộ lọc ở mỗi nhịp cuộn; mục chưa dựng (cao tạm 900px) làm trang đổi chiều cao khi lướt */
+  #v-home *,#v-home *::before,#v-home *::after{box-shadow:none!important;filter:none!important}
+  #v-home>section{content-visibility:visible}
 }
 /* Nội quy lớp trong phiếu tạo tài khoản và thẻ chờ duyệt */
 .nq{margin:0;padding:14px 16px;border:1px solid var(--rule);border-radius:12px;min-width:0}
