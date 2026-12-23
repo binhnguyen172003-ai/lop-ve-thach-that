@@ -1,7 +1,7 @@
 // Giáo trình (trang #giao-trinh): mỗi môn chia chuyên đề → buổi. Mỗi buổi có kiến thức, bài trên lớp, bài về nhà, sổ lỗi.
 // Nội dung ở data/buoi-mon.js. Tiến độ lưu trong tiendo/<gmail>:
 //   buoi = { id: thời điểm } (chung mọi môn), dangMon = { mã môn: id buổi đang học }, soLoi = { id buổi: { mã lỗi: true } }.
-import { MO_DAU, PHAN_BUOI } from "../../data/bai-tap-buoi.js?v=20261221theobuoi";
+import { MO_DAU, PHAN_BUOI } from "../../data/bai-tap-buoi.js?v=20261223duyet";
 import { BUOI_MON, LOI } from "../../data/buoi-mon.js?v=20261222khung";
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
@@ -16,7 +16,13 @@ export function hopLe(d) {
   return !!d && d.loai === "lvkv-giao-trinh-buoi" && !!d.mon && Object.keys(BUOI_MON).every(k => Array.isArray(d.mon[k]?.phan) && d.mon[k].phan.every(p => p.phan && Array.isArray(p.buoi) && p.buoi.every(b => b.id && b.ten)));
 }
 let dayDu = null;
-export function napDayDu(d) { dayDu = hopLe(d) ? d.mon : null; return !!dayDu; }
+export function napDayDu(d) { dayDu = hopLe(d) ? { ...d.mon, hhcb: ghepHHCB(d.mon.hhcb) } : null; return !!dayDu; }
+// Hình hoạ cơ bản: buổi luôn lấy từ data/bai-tap-buoi.js, tệp đã nạp chỉ bổ sung phần kiến thức (nạp bản cũ cũng không làm lộ trình lùi lại)
+function ghepHHCB(m) {
+  const kt = Object.fromEntries(m.phan.flatMap(p => p.buoi).map(b => [b.id, b.kienThuc]));
+  return { moDau: MO_DAU, phan: PHAN_BUOI.map(p => { const c = m.phan.find(x => x.phan === p.phan) || m.phan.find(x => x.phan === p.goc) || {};
+    return { ...p, kienThuc: c.kienThuc || [], tuKhoa: p.tuKhoa ?? c.tuKhoa ?? "", buoi: p.buoi.map(b => kt[b.id] ? { ...b, kienThuc: kt[b.id] } : b) }; }) };
+}
 const monCua = ma => (dayDu && dayDu[ma]) || BUOI_MON[ma];
 export const soBuoi = ma => (monCua(ma)?.phan || []).reduce((a, p) => a + p.buoi.length, 0);
 export const dangCua = (tienDo, ma) => ((tienDo || {}).dangMon || {})[ma] || (ma === "hhcb" ? (tienDo || {}).buoiDang || "" : "");
