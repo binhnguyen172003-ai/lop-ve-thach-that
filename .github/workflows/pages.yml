@@ -38,9 +38,12 @@ jobs:
       # Nén lỗi thì giữ file gốc, web vẫn lên bình thường.
       - name: Nén mã cho web nhẹ hơn
         run: |
+          sed -n '/^export const HOA_CU/,/^\];/p' data/noi-dung.js > /tmp/hoa-cu.txt
           for f in assets/js/*.js data/*.js config/*.js assets/css/*.css; do
             npx --yes esbuild@0.24.0 "$f" --minify --charset=utf8 --log-level=error --outfile="$f.min" && mv "$f.min" "$f" || rm -f "$f.min"
           done
+          # Thư nhắc mua hoạ cụ (docs/nop-bai-drive/Code.gs) đọc bảng giá từ file này, nên giữ thêm một bản chưa nén trong chú thích ở cuối
+          { echo "/*"; cat /tmp/hoa-cu.txt; echo "*/"; } >> data/noi-dung.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: .

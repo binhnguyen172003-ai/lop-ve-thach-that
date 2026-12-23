@@ -399,8 +399,9 @@ const tienVN = n => String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+$)/
 // Danh sách hoạ cụ đang dùng: bản gốc trên web (data/noi-dung.js) + phần quản lý sửa, cùng cách gộp với gopDS trong assets/js/hoa-cu.js. Không tải được bản gốc thì dùng bản đã lưu
 function dsHoaCu(c) {
   let moi = [];
-  try { const s = UrlFetchApp.fetch(WEB + "data/noi-dung.js?t=" + Date.now(), { muteHttpExceptions: true }).getContentText(), d = s.slice(s.indexOf("export const HOA_CU"));
-    moi = d.slice(0, d.indexOf("\n];")).split("\n").map(l => l.match(/ma: ("[^"]*"), ten: ("[^"]*"), loai: ("[^"]*"), gia: (\d+), can: (\[[^\]]*\])/)).filter(Boolean).map(x => ({ ma: JSON.parse(x[1]), ten: JSON.parse(x[2]), loai: JSON.parse(x[3]), gia: Number(x[4]), can: JSON.parse(x[5]) })); } catch (e) { console.error(e); }
+  try { const s = UrlFetchApp.fetch(WEB + "data/noi-dung.js?t=" + Date.now(), { muteHttpExceptions: true }).getContentText(), d = s.slice(s.indexOf("HOA_CU")).split("/*")[0], mau = /\{\s*ma:\s*("[^"]*"),\s*ten:\s*("[^"]*"),\s*loai:\s*("[^"]*"),\s*gia:\s*([\de]+),\s*can:\s*(\[[^\]]*\])\s*\}/g, tim = []; let x1;   // đọc được cả bản web đã nén
+    while ((x1 = mau.exec(d))) tim.push(x1);
+    moi = tim.map(x => ({ ma: JSON.parse(x[1]), ten: JSON.parse(x[2]), loai: JSON.parse(x[3]), gia: Number(x[4]), can: JSON.parse(x[5]) })); } catch (e) { console.error(e); }
   if (moi.length < 5) return c.ds || [];
   if (!(c.goc || []).length || !c.ds) return moi;
   const khac = (a, b) => ["ten", "loai", "gia"].some(k => a[k] !== b[k]), goc = {}, sua = {}, co = {}; c.goc.forEach(m => { goc[m.ma] = m; }); c.ds.forEach(m => { sua[m.ma] = m; }); moi.forEach(m => { co[m.ma] = 1; });

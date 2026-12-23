@@ -43,8 +43,10 @@ test("danh sách hoạ cụ: chưa sửa trên web thì theo bản gốc; sửa 
   const cu = { goc, ds: [m("a", 7), m("b", 6), m("d", 4), m("", 8, "Món thêm")] };   // sửa giá a, b; bỏ c; thêm một món
   const ra = gopDS(cu, moi); assert.deepEqual(ra.map(x => [x.ten, x.gia]), [["a", 9], ["b", 6], ["e", 5], ["Món thêm", 8]]);
   const { default: vm } = await import("node:vm"), { readFile } = await import("node:fs/promises"), { HOA_CU } = await import("../data/noi-dung.js"), nd = await readFile(new URL("../data/noi-dung.js", import.meta.url), "utf8"); let loi = false;
-  const c = vm.createContext({ console: { error() {}, log() {} }, UrlFetchApp: { fetch: () => { if (loi) throw new Error("mạng"); return { getContentText: () => nd }; } } }); vm.runInContext(await readFile(new URL("../docs/nop-bai-drive/Code.gs", import.meta.url), "utf8"), c);
+  const c = vm.createContext({ console: { error() {}, log() {} }, UrlFetchApp: { fetch: () => { if (loi) throw new Error("mạng"); return { getContentText: () => dung }; } } }); vm.runInContext(await readFile(new URL("../docs/nop-bai-drive/Code.gs", import.meta.url), "utf8"), c);
+  const nen = nd.replace(/\{ ma: (".*?"), ten: (".*?"), loai: (".*?"), gia: (\d+?)(000)?, can: (\[.*?\]) \},?/g, (_, m, t, l, g, k, c) => `{ma:${m},ten:${t},loai:${l},gia:${g}${k ? "e3" : ""},can:${c.replace(/, /g, ",")}},`).replace("export const HOA_CU = [", "HOA_CU=["); let dung = nd;
   const giong = (x, y) => assert.deepEqual(JSON.parse(JSON.stringify(x)), JSON.parse(JSON.stringify(y))), G = HOA_CU.map(({ ma, ten, loai, gia, can }) => ({ ma, ten, loai, gia, can }));
   giong(c.dsHoaCu({ ds: goc }), G); const sua = { goc: G.map(x => x.ma === "tay" ? { ...x, gia: 1 } : x), ds: [...G.filter(x => x.ma !== "ho").map(x => x.ma === "co" ? { ...x, gia: 99 } : x), m("", 8, "Món thêm")] }; giong(c.dsHoaCu(sua), gopDS(sua, G)); assert.equal(c.dsHoaCu(sua).find(x => x.ma === "co").gia, 99);
+  dung = nen; giong(c.dsHoaCu({ ds: goc }), G); dung = nen + "\n/*\n" + nd.slice(nd.indexOf("export const HOA_CU")) + "\n*/"; giong(c.dsHoaCu({ ds: goc }), G);   // bản web đã nén, có kèm bản gốc trong chú thích
   loi = true; giong(c.dsHoaCu({ ds: goc }), goc);
 });
