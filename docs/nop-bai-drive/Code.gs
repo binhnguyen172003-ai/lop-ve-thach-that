@@ -535,7 +535,8 @@ function caTrongNgay(nay) {
 const CA3 = ["sang", "chieu", "toi"], CS2 = [["Bình Phú", "BP"], ["Kim Quan", "KQ"]], SOM_CONG = 120, TOI_DA_CONG = 2;
 const boDau = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D");
 const maCong = (ngay, ca, cs, gv) => [ngay, ca, boDau(cs).toLowerCase().replace(/[^a-z]+/g, "-"), gv].join("__");
-const kyHieuGV = ten => boDau(ten).toUpperCase().replace(/[^A-Z\s]/g, "").split(/\s+/).filter(Boolean).slice(-2).map(x => x[0]).join("") || "?";
+const KH_GOC = { "do huu truong": "DT", "bui anh duc": "DB", "nguyen bao chau": "C", "nguyen dinh binh": "NB", "binh nguyen dinh": "NB" };   // ký hiệu đang dùng trong file hạch toán
+const kyHieuGV = ten => KH_GOC[boDau(ten).toLowerCase().trim().replace(/\s+/g, " ")] || boDau(ten).toUpperCase().replace(/[^A-Z\s]/g, "").split(/\s+/).filter(Boolean).slice(-2).map(x => x[0]).join("") || "?";
 const ngayBaoCong = luc => new Date(luc + 5 * 36e5).toISOString().slice(0, 10);   // giờ Việt Nam lùi 2 tiếng: báo tới 2h sáng vẫn tính cho hôm trước
 const coLichCong = (tkb, ngay, ca, cs) => !!(((tkb["Cơ sở " + cs] || {})[ca] || {})[THU_MA[thuHC(ngay)]]);
 function truyVan(bang, loc) {   // loc: [[trường, phép so, giá trị]…]
@@ -571,7 +572,9 @@ function duyetCong() {
       if (!cu) Object.assign(moi, { nguon: "bao", tao: Date.now() });
       ghiDoc("caday/" + encodeURIComponent(id), moi); if (cu) Object.assign(cu, moi); else ca.push(Object.assign({ id }, moi));
       if (y.thay) ca.filter(c => c.ca === y.caMa && c.coSo === y.coSo && c.gvTen === y.thay && typeof c.cong !== "number" && !c.vao).forEach(c => { ghiDoc("caday/" + encodeURIComponent(c.id), { cong: 0, thayBoi: moi.gvTen }); c.cong = 0; });
-      ghiDoc("doica/" + encodeURIComponent(y.id), { trangThai: "dongy", xuLy: "tu-dong", xuLyLuc: Date.now() }); thang[y.ngay.slice(0, 7)] = 1;
+      if (y.lyDo) ghiDoc("doica/" + encodeURIComponent(y.id), { trangThai: "dongy", xuLy: "tu-dong", xuLyLuc: Date.now() });
+      else UrlFetchApp.fetch("https://firestore.googleapis.com/v1/projects/" + DU_AN + "/databases/(default)/documents/doica/" + encodeURIComponent(y.id), { method: "delete", headers: { Authorization: "Bearer " + ScriptApp.getOAuthToken() }, muteHttpExceptions: true });   // công đã nằm trong bảng, tờ báo không cần giữ
+      thang[y.ngay.slice(0, 7)] = 1;
     } catch (e) { console.error(e); }
   });
   return { thang: Object.keys(thang), cho };
@@ -588,7 +591,7 @@ function bangCongTab(thang, cs, ds, kh, nghi) {
     if (nghi.indexOf(ngay) >= 0) chu.unshift("Lớp nghỉ");
     return [THU_MA[thuHC(ngay)], ("0" + (i + 1)).slice(-2) + "/" + ("0" + m).slice(-2)].concat(o, [chu.join("; ")]); });
   const gv = Object.keys(dem).map(k => dem[k]).sort((a, b) => b.n - a.n);
-  return [["CHẤM CÔNG " + cs.toUpperCase() + " THÁNG " + m + "/" + y].concat(rong(13)), ["THỨ", "NGÀY", "SÁNG", "", "CHIỀU", "", "TỐI", "", "DẠY THAY, GHI CHÚ", "", "GIÁO VIÊN", "KÍ HIỆU", "SỐ BUỔI", "DẠY THAY"]]
+  return [["CHẤM CÔNG " + cs.toUpperCase() + " THÁNG " + m + "/" + y].concat(rong(9), ["Tự ghi từ web lớp, muốn sửa thì sửa trên web"], rong(3)), ["THỨ", "NGÀY", "SÁNG", "", "CHIỀU", "", "TỐI", "", "DẠY THAY, GHI CHÚ", "", "GIÁO VIÊN", "KÍ HIỆU", "SỐ BUỔI", "DẠY THAY"]]
     .concat(hang.map((h, i) => h.concat([""], gv[i] ? [gv[i].ten, gv[i].kh, gv[i].n, gv[i].thay] : rong(4))));
 }
 function trangCong() {   // mã trang tính, chưa có hoặc đã bị xoá thì tạo mới

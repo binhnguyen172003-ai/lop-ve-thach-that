@@ -62,8 +62,9 @@ export function batDau(ctx) {
     huy.push(u); C.themHuy(u);
   };
   // Lịch ca được đăng ký trước các dữ liệu vận hành khác.
-  if (C.isTeacher) nghe(query(collection(db, "caday"), orderBy("ngay")), r => { D.ca = r; D.caReady = true; C.fastData?.write(C.mail, cacheRole, "shifts", { ca: r }); if (C.doiCa) C.doiCa(); });
-  if (C.isTeacher) { const u = onSnapshot(C.fs.doc(db, "caday", "_bang"), d => { if (C !== ctx) return; D.bang = (d.data && d.data()) || {}; ve(); }, () => {}); huy.push(u); C.themHuy(u); }   // ký hiệu giáo viên, link trang tính
+  // giáo viên chỉ tải từ đầu tháng trước, quản lý tải đủ để xem lại tháng cũ
+  if (C.isTeacher) nghe(C.isAdmin ? query(collection(db, "caday"), orderBy("ngay")) : query(collection(db, "caday"), where("ngay", ">=", (d => { d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - 1); return d.toISOString().slice(0, 10); })(new Date(C.homNay()))), orderBy("ngay")), r => { D.ca = r; D.caReady = true; C.fastData?.write(C.mail, cacheRole, "shifts", { ca: r }); if (C.doiCa) C.doiCa(); });
+  if (C.isTeacher) { const u = onSnapshot(C.fs.doc(db, "caday", "_bang"), d => { if (C !== ctx) return; D.bang = (d.data && d.data()) || {}; D.bangXong = true; ve(); }, () => {}); huy.push(u); C.themHuy(u); }   // ký hiệu giáo viên, link trang tính
   nghe(query(collection(db, "thithu"), orderBy("tao", "desc")), r => D.thi = r);
   nghe(C.isTeacher ? collection(db, "thithubai") : query(collection(db, "thithubai"), where("mail", "==", C.mail)), r => D.bai = r);
   nghe(collection(db, "trucnhat"), r => { D.truc = {}; r.forEach(x => D.truc[x.id] = x); });
@@ -87,11 +88,11 @@ export function batDau(ctx) {
 export function dung() {
   clearTimeout(cacheTimer); cancelAnimationFrame(veHen); D.caReady = false;
   huy.forEach(u => { try { u(); } catch (e) {} }); huy = []; C = null; clearInterval(dongHo); anhThi = [];
-  Object.assign(D, { thi: [], bai: [], ca: [], doica: [], bg: [], suco: [], truc: {}, kt: [], nk: [], bl: [], dc: [], sua: [], bang: {}, loi: "" });
+  Object.assign(D, { thi: [], bai: [], ca: [], doica: [], bg: [], suco: [], truc: {}, kt: [], nk: [], bl: [], dc: [], sua: [], bang: {}, bangXong: false, loi: "" });
   ["#tt-body", "#vh-body"].forEach(s => { if ($(s)) $(s).innerHTML = ""; });
 }
 let veHen = 0;
-function ve() { cancelAnimationFrame(veHen); veHen = requestAnimationFrame(() => { if (!an("thi-thu")) veThi(); if (!an("van-hanh")) veVH(); demViec(); }); }
+function ve() { cancelAnimationFrame(veHen); veHen = requestAnimationFrame(() => { if (!an("thi-thu")) veThi(); if (!an("van-hanh")) veVH(); demViec(); BC.tuGhi(); }); }
 // Trang đang ẩn thì để lúc mở mới vẽ
 const an = t => document.getElementById("v-" + t)?.hidden;
 addEventListener("hashchange", () => { if (C && /^#(thi-thu|van-hanh)/.test(location.hash)) ve(); });
@@ -594,7 +595,7 @@ function gvTrongThang(thang) {
 }
 const bangThang = thang => gvTrongThang(thang).map(gv => tinhLuong(gv, thang)).sort((a, b) => String(a.ten).localeCompare(String(b.ten), "vi"));
 function paneCC() {
-  return `<p class="muted cc-intro">${C.isAdmin ? "Giáo viên bấm <b>Tôi dạy ca này</b> hoặc <b>Dạy thay</b> là có công, không cần xếp ca trước. Bảng công tự ghi sang Google Trang tính, tối nào cũng có báo cáo qua Gmail lúc 22h." : "<span>Dạy ca nào bấm ca đó, trong ngày. Dạy thay ai thì bấm <b>Dạy thay</b> rồi chọn tên.</span>"}</p>`;
+  return `<p class="muted cc-intro">${C.isAdmin ? "Giáo viên bấm <b>Tôi dạy ca này</b> hoặc <b>Dạy thay</b> là có công, không cần xếp ca trước." + (D.bang?.trang ? " Bảng công tự ghi sang Google Trang tính, tối nào cũng có báo cáo qua Gmail lúc 22h." : "") : "<span>Dạy ca nào bấm ca đó, trong ngày. Dạy thay ai thì bấm <b>Dạy thay</b> rồi chọn tên.</span>"}</p>`;
 }
 function dsCC() {
   const views = C.isAdmin ? [["hom", "Hôm nay"], ["thang", "Bảng công"], ["luong", "Bảng lương"]] : [["hom", "Hôm nay"], ["thang", "Công của tôi"], ["luong", "Phiếu lương"]];
