@@ -26,13 +26,13 @@ import { createResourceCache } from "./resource-cache.js?v=20261013resourceFast"
 import { soSanhTenHocVien } from "./ten-hoc-vien.js?v=20261010bs";
 import { GO_KHOI_CA, thuocDanhSachCa, hayHocCa } from "./danh-sach-ca.js?v=20261223a";
 import * as vanTay from "./van-tay.js?v=20261013removed";
-import { NOI_QUY, NOI_QUY_BAN, LIEN_HE, NAM_THI, LICH_THI, BO_LOC_TRUONG, CA_HOC, THOI_GIAN_BIEU, BAI_VE, BANG_VANG, TRUONG, MUC_TIEU, GIAO_VIEN, VIDEO_BIA, BAI_NOI_BAT, THANH_TUU_TRAO, XP_THUONG, AVATAR, SO_DU_THI, HOA_CU, TON_DAU_KY, BAN_TIN, SAN_PHAM, LICH_THI_CAP_NHAT, DO_MANG, MANG_XA_HOI } from "../../data/noi-dung.js?v=20261206dates";
+import { NOI_QUY, NOI_QUY_BAN, LIEN_HE, NAM_THI, LICH_THI, BO_LOC_TRUONG, CA_HOC, THOI_GIAN_BIEU, BAI_VE, BANG_VANG, TRUONG, MUC_TIEU, GIAO_VIEN, VIDEO_BIA, BAI_NOI_BAT, THANH_TUU_TRAO, XP_THUONG, AVATAR, SO_DU_THI, HOA_CU, BAN_TIN, SAN_PHAM, LICH_THI_CAP_NHAT, DO_MANG, MANG_XA_HOI } from "../../data/noi-dung.js?v=20261206dates";
 
 // Firebase được tải riêng, để phần giới thiệu vẫn chạy kể cả khi mạng chậm hoặc chưa cấu hình.
 const FB = "https://www.gstatic.com/firebasejs/10.12.2/";
 let initializeApp, getAuth, onAuthStateChanged, signOut;
 let createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, updateProfile, GoogleAuthProvider, signInWithPopup;
-let getDocsFromServer, getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, getDoc, getDocFromCache, setDoc, addDoc, deleteDoc, writeBatch, onSnapshot, query, orderBy, where, runTransaction, limit, deleteField, increment;
+let getDocsFromServer, getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, getDoc, getDocFromCache, setDoc, addDoc, deleteDoc, writeBatch, onSnapshot, query, orderBy, where, limit, deleteField;
 // Vai trò: isAdmin = quản lý (toàn quyền); isTeacher = giáo viên hoặc quản lý; approved = học viên đã duyệt.
 // Khai báo ở đầu file để các phần trang chủ (bài vẽ, bản tin) biết ai đang xem ngay từ đầu.
 let user = null, mail = "", isAdmin = false, isTeacher = false, approved = false, needVerify = false;
@@ -48,7 +48,7 @@ async function loadFirebase() {
   ({ initializeApp } = a);
   ({ getAuth, onAuthStateChanged, signOut,
      createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, updateProfile, GoogleAuthProvider, signInWithPopup } = au);
-  ({ getDocsFromServer, getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, getDoc, getDocFromCache, setDoc, addDoc, deleteDoc, writeBatch, onSnapshot, query, orderBy, where, runTransaction, limit, deleteField, increment } = fs);
+  ({ getDocsFromServer, getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, getDoc, getDocFromCache, setDoc, addDoc, deleteDoc, writeBatch, onSnapshot, query, orderBy, where, limit, deleteField } = fs);
   bocNhatKy();
 }
 
@@ -439,7 +439,9 @@ function route() {
   const h = location.hash.replace("#", "");
   // Bài theo buổi đã gộp vào Giáo trình: link cũ mở Giáo trình, phần Theo buổi
   if (h === "nop-bai") { window.__nopNhanh = true; history.replaceState(history.state, "", "#tong-quan"); return route(); }   // biểu tượng app "Nộp bài"
-  if (h === "kho") { try { sessionStorage.setItem("vh-mo", "kho"); } catch (e) {} if (vanHanhM) vanHanhM.moThe(); history.replaceState(history.state, "", "#van-hanh"); return route(); }   // Kho nằm trong Vận hành
+  // Đặt hoạ cụ: học viên mở hộp đặt ở Tổng quan, quản lý mở thẻ Hoạ cụ trong Vận hành (link trong thư nhắc)
+  if (h === "hoa-cu" && !isAdmin) { window.__moHoaCu = true; history.replaceState(history.state, "", "#tong-quan"); return route(); }
+  if (h === "hoa-cu" || h === "kho") { try { sessionStorage.setItem("vh-mo", "hc"); } catch (e) {} if (vanHanhM) vanHanhM.moThe(); history.replaceState(history.state, "", "#van-hanh"); return route(); }
   if (h === "theo-buoi") { window.__gtChe = "buoi"; window.__gtMoBuoi = true; history.replaceState(history.state, "", "#giao-trinh"); return route(); }
   if (h && !PAGES.includes(h)) {
     // Hash không phải trang cấp cao nhất: có thể là link "đi nhanh" tới một mục trong trang đang mở
@@ -2342,7 +2344,7 @@ function renderAccount(pending) {
     setStep(1); return;
   }
   const quyen = ds => `<ul class="quyen">${ds.map(x => `<li>${x}</li>`).join("")}</ul>`;
-  if (isAdmin) { $("#who-status").innerHTML = `<span class="chip">Quản lý</span>` + quyen(["Quản lý học viên: đi học, tiến độ, % đỗ", "Duyệt tài khoản, cộng XP, kho hoạ cụ", "Sửa giáo trình, đăng bài vẽ, bản tin"]); setStep(4); return; }
+  if (isAdmin) { $("#who-status").innerHTML = `<span class="chip">Quản lý</span>` + quyen(["Quản lý học viên: đi học, tiến độ, % đỗ", "Duyệt tài khoản, cộng XP, gộp đơn hoạ cụ", "Sửa giáo trình, đăng bài vẽ, bản tin"]); setStep(4); return; }
   if (isTeacher) { $("#who-status").innerHTML = `<span class="chip">${esc(myChucVu || "Giáo viên")}</span>` + quyen(["Điểm danh học viên", "Giao bài & chấm bài tập", "Đăng ảnh bài vẽ học viên", "Đăng bản tin nổi bật tuần"]) ; setStep(4); return; }
   if (approved) { $("#who-status").innerHTML = `<span class="chip ok">Đã duyệt</span> Em đã vào học được rồi.`; setStep(4); return; }
   if (pendingReq && !editingReq) {
@@ -3645,14 +3647,12 @@ function renderHvInfo() {
       <label>Trường thi dự kiến<select id="hv-truong-thi"><option value="">Chưa chọn</option>${TRUONG_THI.map(t => `<option${t === tt ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></label>
       <div><button class="btn primary" type="submit">Lưu thay đổi</button> <button class="btn" type="button" id="hv-cancel-info">Hủy</button> <span class="status" id="hv-info-st" role="status"></span></div>
     </form>
-    ${donCuaToiHTML()}
     <div class="hv-doiten">${dang
       ? `<p class="muted">Đã gửi yêu cầu đổi tên thành <b>${esc(dang.tenMoi)}</b>. Đang chờ anh chị duyệt.</p>`
       : `<form id="f-doiten" novalidate><label>Đổi họ tên<input id="doiten-moi" maxlength="80" autocomplete="name" placeholder="Họ và tên mới" aria-describedby="doiten-hint"></label>
          <p class="muted hv-name-hint" id="doiten-hint">Cần anh chị duyệt trước khi đổi.</p>
          <div class="hv-name-actions"><button class="btn" type="submit" aria-label="Gửi yêu cầu đổi tên">Gửi yêu cầu</button> <span class="status" id="doiten-st" role="status"></span></div></form>`}
     </div>`;
-  $$("#hv-info [data-dadong]").forEach(b => b.onclick = () => danhDauDaChuyen(b.dataset.dadong));
   const nutDay = $("#hv-day"); if (nutDay) nutDay.onclick = async () => {
     const st = $("#hv-day-st"); nutDay.disabled = true; st.textContent = "Đang bật…";
     try { await batDay({ FB, app, luu: dayTb => setDoc(doc(db, "tiendo", mail), { dayTb, capNhat: Date.now() }, { merge: true }) }); toast("Đã bật thông báo. Sáng và tối anh sẽ nhắn em ở đây."); renderHvInfo(); capNhatNhac(); }
@@ -4272,7 +4272,7 @@ function moMucThem() {
   const co = new Set($$("#tab-duoi a").map(a => a.getAttribute("href"))), page = $("#acc-nav").dataset.page;
   const muc = $$("#acc-nav [data-acc]").filter(a => !a.hidden && (!co.has(a.getAttribute("href")) || (a.dataset.acc === "van-hanh" && !isAdmin)))
     .map(a => `<a href="${a.getAttribute("href")}"${a.dataset.acc === "van-hanh" && isTeacher ? ' data-vh-mo="ca"' : ""}${a.dataset.acc === page ? ' aria-current="page"' : ""}>${a.innerHTML.replace(/ id="[^"]*"/g, "")}</a>`);
-  if (isAdmin) muc.push('<a href="#kho"><i aria-hidden="true">📦</i>Kho hoạ cụ</a>');
+  if (isAdmin) muc.push('<a href="#hoa-cu"><i aria-hidden="true">🛒</i>Hoạ cụ</a>');
   moHop(`<h3>Các mục khác</h3><div class="them-luoi">${muc.join("")}</div>`, "Các mục khác");
 }
 // ---- Bảng điều khiển anh chị: biểu đồ hoạt động (kiểu Dashboard V12) ----
@@ -4415,13 +4415,15 @@ function renderDash(show) {
             <ul class="dash-tt"><li>📅 ${b.n === 0 ? "Hôm nay" : b.n === 1 ? "Ngày mai" : esc(TEN_NGAY[b.d])}</li><li>📍 ${esc(b.cs)}</li><li class="num">🕒 ${esc(b.ca.gio)}</li></ul>
             ${DO_MANG[b.mon] ? `<p class="muted dash-mang">Mang theo: ${esc(DO_MANG[b.mon])}</p>` : ""}` : `<p class="muted">Chưa có lịch học.</p>`}
           <a class="dash-them" href="#lich-hoc">Xem lịch tuần →</a></section>
+        ${hcHv ? hcHv.the() : ""}
         <section class="dash-o dash-nx"><h2>Nhận xét mới</h2>
           ${nx ? `<p class="dash-nx-bai">${esc(nxBai ? nxBai.ten : "Bài tập")}${nx[1].diem ? ` · <b class="num">${esc(nx[1].diem)} điểm</b>` : ""}</p><blockquote>${esc(String(nx[1].nhanXet).slice(0, 160))}</blockquote>
             <a class="dash-them" href="#bai-tap" data-dcham>Xem bài đã chữa →</a>` : `<p class="muted">Chưa có nhận xét. Nộp bài để anh chị chữa cho em nhé.</p>`}</section>
         ${mon.length ? `<section class="dash-o dash-lt"><h2>Lộ trình của em</h2><div class="dash-mons">${mon.map(m => `<button type="button" class="dash-monb${m === dang ? " on" : ""}" data-dmon="${esc(m.ten)}"><b>${esc(m.ten)}</b><small class="num">${m.xong}/${m.tong}${m.dv || " bài"}</small></button>`).join("")}</div></section>` : ""}
       </div>
       <div class="dash-nhanh" role="navigation" aria-label="Truy cập nhanh">${[["#bai-tap", "📝", "Bài tập"], ["#giao-trinh", "📚", "Giáo trình"], [PINTEREST, "📌", "Bài mẫu Pinterest"], ["#thi-thu", "⏱️", "Thi thử"], ["#noi-bat", "🖼️", "Bài vẽ"], ["#xep-hang", "🏆", "Xếp hạng"]].map(([h, i, t]) => `<a href="${esc(h)}"${h.startsWith("#") ? "" : ` target="_blank" rel="noopener"`}><i aria-hidden="true">${i}</i>${t}</a>`).join("")}</div>`;
-    ganHomNay(box);
+    ganHomNay(box); taiHoaCu();
+    if (hcHv) { hcHv.gan(box); if (window.__moHoaCu && hcXong && hcCua === mail) { window.__moHoaCu = false; if (!$(".hop-ov")) setTimeout(() => hcHv.mo(), 0); } }
     $$("#dash [data-dtiep]").forEach(x => x.onclick = () => { const l = lessons.find(y => y.id === x.dataset.dtiep); if (!l) return; khoaMuon = goc(l.khoa); lessonId = null; location.hash = "#giao-trinh"; requestAnimationFrame(() => { renderLessons(); moBai(l.id); }); });
     $$("#dash [data-dmon]").forEach(x => x.onclick = () => { khoaMuon = x.dataset.dmon; if (lessonId) dongBai(true); lessonId = null; gtLoc = "tat"; location.hash = "#giao-trinh"; requestAnimationFrame(() => { renderLessons(); $("#gt-wrap")?.scrollIntoView({ block: "start" }); }); });
     $$("#dash [data-dcham]").forEach(x => x.onclick = () => requestAnimationFrame(() => $('#hw-filter [data-h="cham"]')?.click()));
@@ -4492,7 +4494,7 @@ function renderTiles() {
       wr.innerHTML = `${huyHieu(t.r, t.i, "xs", ten)}<span class="muted"><b class="num">${t.xp} XP</b> · ${tt.filter(a => a.cap).length}/${tt.length} thành tựu</span><a href="#xep-hang">Xem hạng & thành tựu →</a>`; } } }
   capNhatVaiTro();
   { const av = $("#av-doi"); if (av) av.hidden = !user; }
-  baoTroLy(show); try { veVinhDanh(); renderXHQL(); renderKho(); } catch (e) {}
+  baoTroLy(show); try { veVinhDanh(); renderXHQL(); veHoaCuQL(); } catch (e) {}
   renderDash(show);
   if (!show) { box.innerHTML = ""; return; }
   const today = todayVN();
@@ -4713,281 +4715,50 @@ function veDSXH() {
   el.querySelectorAll("[data-xxh]").forEach(b => confirmButton(b, () => deleteDoc(doc(db, "xephang", b.dataset.xxh))));
 }
 
-/* ================= KHO HOẠ CỤ (chỉ quản lý): nhập · bán · tồn · lãi lỗ tháng ================= */
-let khoMon = {}, khoGD = [], khoLoi = "", khoTab = "ton", khoThang = "", khoDaTai = false;
-const vnd = n => Math.round(Number(n) || 0).toLocaleString("vi-VN") + "đ";
-const thangCua = iso => String(iso || "").slice(0, 7);
-function khoStart() {
-  unsubs.push(onSnapshot(collection(db, "kho"), snap => { khoMon = {}; snap.docs.forEach(d => khoMon[d.id] = { ma: d.id, ...d.data() }); khoDaTai = true; renderKho(); },
-    e => { khoLoi = (e && e.code) || "loi"; renderKho(); }));
-  unsubs.push(onSnapshot(collection(db, "khogd"), snap => { khoGD = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.luc || 0) - (a.luc || 0)); renderKho(); baoCaoThang(); },
-    e => { khoLoi = (e && e.code) || "loi"; renderKho(); }));
+/* ================= ĐẶT HOẠ CỤ: học viên đặt trước, quản lý gộp đơn đi mua (hoa-cu.js) ================= */
+let hcCauHinh = {}, hcCua = "", hcDat = {}, hcM = null, hcTai = null, hcHv = null, hcXong = false;
+const cauHinhHC = () => ({ ds: Array.isArray(hcCauHinh.ds) && hcCauHinh.ds.length ? hcCauHinh.ds : HOA_CU.map(({ ma, ten, loai, gia, can }) => ({ ma, ten, loai, gia, can })), ngayMua: Array.isArray(hcCauHinh.ngayMua) && hcCauHinh.ngayMua.length ? hcCauHinh.ngayMua : [6, 1], nhac: !!hcCauHinh.nhac, tinCK: String(hcCauHinh.tinCK || "") });
+const phutVN = () => { const d = new Date(Date.now() + 7 * 36e5); return d.getUTCHours() * 60 + d.getUTCMinutes(); };
+function taiHoaCu() {
+  if (!hcM && !hcTai) hcTai = import("./hoa-cu.js?v=20261223a").then(m => { hcM = m;
+    hcHv = m.taoDatHoaCu({ ds: () => cauHinhHC().ds, ngayMua: () => cauHinhHC().ngayMua, tinCK: () => cauHinhHC().tinCK, hom: todayVN, phut: phutVN, khoi: () => khoiOf(myHv).replace("Cơ bản", ""), don: () => myProgress.hoaCu, moHop, toast, veLai: () => { renderTiles(); capNhatNhac(); }, luu: luuDonHC });
+    renderTiles(); capNhatNhac(); veHoaCuQL(); }).catch(() => { hcTai = null; });
+  if (db && mail && (approved || isTeacher) && hcCua !== mail) { hcCua = mail; hcXong = false; taiCauHinhHC(mail); }
 }
-const monKho = () => Object.values(khoMon).filter(m => m.ma !== "_caidat").sort((a, b) => String(a.loai).localeCompare(String(b.loai), "vi") || String(a.ten).localeCompare(String(b.ten), "vi"));
-function khoSapHet() { return monKho().filter(m => (Number(m.ton) || 0) <= 3 && (m.daBan || 0) > 0).map(m => m.ten); }
-/* ===== Đơn hoạ cụ: quản lý tạo đơn → học viên chuyển khoản rồi báo → quản lý xác nhận đã nhận tiền thì kho tự trừ ===== */
-let donAll = [], donCuaToi = [], donNhap = [], donTam = {};
-const TRANG_DON = { cho: "Chờ chuyển khoản", da_bao: "Đã báo chuyển khoản", da_thu: "Đã nhận tiền" };
-const tongDon = items => items.reduce((a, it) => a + (Number(it.sl) || 0) * (Number(it.gia) || 0), 0);
-const tenMon = items => (items || []).map(it => esc(it.ten) + " × " + it.sl).join(", ");
-function donHTML() {
-  const cho = donAll.filter(d => d.trangThai !== "da_thu");
-  const thu = donAll.filter(d => d.trangThai === "da_thu").slice(0, 10);
-  const dongMon = donNhap.length ? donNhap.map((it, i) => `<li><b>${esc(it.ten)} × ${it.sl}</b><span>${vnd(it.sl * it.gia)}</span><button type="button" class="linkish" data-dnb="${i}">Bỏ</button></li>`).join("") : `<li class="muted">Chưa chọn món nào.</li>`;
-  const hocVien = roster.map(h => `<option value="${esc(h.id)}">${esc(h.ten || "")}</option>`).join("");
-  return `
-    <form id="f-don" class="kho-f" novalidate>
-      <h4 class="kho-h4">Tạo đơn cho học viên</h4>
-      <label>Gmail học viên<input id="don-mail" maxlength="100" list="don-ds" autocapitalize="off" spellcheck="false" value="${esc(donTam.mail || "")}" placeholder="Gmail của học viên"></label>
-      <datalist id="don-ds">${hocVien}</datalist>
-      <label>Tên học viên<input id="don-ten" maxlength="80" value="${esc(donTam.ten || "")}" placeholder="VD: Nguyễn Văn An"></label>
-      <label>Món<select id="don-mon">${monKho().map(m => `<option value="${esc(m.ma)}">${esc(m.ten)} · tồn ${m.ton || 0}</option>`).join("")}</select></label>
-      <label>Số lượng<input id="don-sl" type="number" min="1" max="99" value="1" inputmode="numeric"></label>
-      <div><button class="btn small" type="button" id="don-them">+ Thêm món vào đơn</button></div>
-      <ul class="kho-gd">${dongMon}</ul>
-      <p><b>Tổng đơn: ${vnd(tongDon(donNhap))}</b></p>
-      <button class="btn primary" type="submit">Lưu đơn chờ chuyển khoản</button> <span class="status" id="don-st" role="status"></span>
-    </form>
-    <h4 class="kho-h4">Đơn đang chờ tiền (${cho.length})</h4>
-    <ul class="kho-gd">${cho.map(d => `<li class="${d.trangThai === "da_bao" ? "ban" : ""}">
-        <span>${TRANG_DON[d.trangThai] || ""}</span>
-        <b>${esc(d.ten || d.mail)} · ${tenMon(d.items)}</b>
-        <span>${vnd(d.tong)} · nội dung CK <b class="num">${esc(d.ma)}</b></span>
-        <button type="button" class="btn small" data-dxn="${esc(d.id)}">Xác nhận đã nhận tiền</button>
-        <button type="button" class="linkish" data-dxoa="${esc(d.id)}">Huỷ đơn</button></li>`).join("") || `<li class="muted">Không có đơn nào đang chờ.</li>`}</ul>
-    <h4 class="kho-h4">Đã nhận tiền gần đây</h4>
-    <ul class="kho-gd">${thu.map(d => `<li><span>Đã thu</span><b>${esc(d.ten || d.mail)} · ${tenMon(d.items)}</b><span>${vnd(d.tong)}</span><small>${fmtDate(d.thuLuc)}</small></li>`).join("") || `<li class="muted">Chưa có đơn đã thu.</li>`}</ul>`;
+async function taiCauHinhHC(chu) {
+  try { const d = (await getDoc(doc(db, "giaotrinh", "_hoacu"))).data(); if (mail === chu) hcCauHinh = d || {}; } catch (e) {}   // chưa đọc được thì dùng danh sách gốc
+  if (mail === chu) { hcXong = true; renderTiles(); veHoaCuQL(); }
 }
-function bindDon() {
-  const f = $("#f-don"); if (!f) return;
-  $("#don-mail").oninput = e => { donTam.mail = e.target.value; };
-  $("#don-ten").oninput = e => { donTam.ten = e.target.value; };
-  $("#don-them").onclick = () => {
-    const m = khoMon[$("#don-mon").value], sl = Math.max(1, Math.min(99, Math.round(Number($("#don-sl").value) || 0)));
-    if (!m) return;
-    const co = donNhap.find(x => x.ma === m.ma);
-    if (co) co.sl = Math.min(99, co.sl + sl); else donNhap.push({ ma: m.ma, ten: m.ten, sl, gia: m.gia || 0, von: m.von || 0 });
-    renderKho(true);
-  };
-  $$("#kho-body [data-dnb]").forEach(b => b.onclick = () => { donNhap.splice(Number(b.dataset.dnb), 1); renderKho(true); });
-  $$("#kho-body [data-dxn]").forEach(b => b.onclick = () => xacNhanDon(b.dataset.dxn));
-  $$("#kho-body [data-dxoa]").forEach(b => confirmButton(b, () => deleteDoc(doc(db, "dondh", b.dataset.dxoa)), "Bấm lần nữa để huỷ đơn"));
-  f.onsubmit = e => { e.preventDefault(); taoDon(); };
+// Đơn của em nằm trong tiến độ của em, mỗi ngày mua một đơn; đơn cũ quá 45 ngày thì dọn luôn
+async function luuDonHC(dot, don) {
+  const cu = Object.keys(myProgress.hoaCu || {}).filter(d => d < congNgay(todayVN(), -45));
+  await timed("Đặt hoạ cụ", luuTienDo({ hoaCu: { ...Object.fromEntries(cu.map(d => [d, deleteField()])), [dot]: don } }));
+  myProgress.hoaCu = { ...(myProgress.hoaCu || {}), [dot]: don }; cu.forEach(d => delete myProgress.hoaCu[d]);
 }
-async function taoDon() {
-  if (taoDon.dang) return; // đang tạo: bỏ qua lần bấm thứ hai (tránh 2 đơn, 2 mã chuyển khoản)
-  const st = $("#don-st"), mailHv = $("#don-mail").value.trim().toLowerCase(), ten = $("#don-ten").value.trim();
-  if (!mailHv.includes("@")) { st.textContent = "Nhập Gmail học viên."; return; }
-  if (!donNhap.length) { st.textContent = "Thêm ít nhất một món."; return; }
-  const ma = "HV" + Math.random().toString(36).slice(2, 6).toUpperCase();
-  st.textContent = "Đang lưu…"; taoDon.dang = true;
-  try {
-    await timed("Tạo đơn", addDoc(collection(db, "dondh"), { mail: mailHv, ten: ten || mailHv, items: donNhap, tong: tongDon(donNhap), ma, trangThai: "cho", tao: Date.now(), nguoi: mail }));
-    donNhap = []; donTam = {}; toast("Đã tạo đơn. Nội dung chuyển khoản: " + ma); renderKho(true);
-  } catch (e) { st.textContent = "Chưa lưu được: " + (e.code || "lỗi mạng"); }
-  finally { taoDon.dang = false; }
+var hcMo = false;   // đang ở thẻ Hoạ cụ trong Vận hành
+function moHoaCuQL(mo) { if (hcMo === mo) return; hcMo = mo; veHoaCuQL(); }
+function veHoaCuQL() {
+  const sec = $("#hoa-cu-lop"); if (!sec) return;
+  sec.hidden = !(user && isAdmin && hcMo); if (sec.hidden || deSau("van-hanh", veHoaCuQL)) return;
+  const box = $("#hoa-cu-body"), a = document.activeElement;
+  if (!hcM) { box.innerHTML = `<p class="muted">Đang tải…</p>`; return taiHoaCu(); }
+  if (box.contains(a) && a.closest(".hc-sua, #hc-tinck")) return;   // đang gõ dở thì không vẽ lại
+  const gop = (cu, them) => { const o = { ...cu }; Object.entries(them).forEach(([k, v]) => { o[k] = v && typeof v === "object" && !Array.isArray(v) ? gop(o[k] || {}, v) : v; }); return o; };
+  hcM.veHoaCu(box, { em: () => roster.filter(r => r.vaiTro !== "giaovien").map(r => ({ id: r.id, ten: r.ten || r.id, coso: r.coso || "", hoaCu: progressAll[r.id]?.hoaCu })), dat: () => hcDat, cauHinh: cauHinhHC, hom: todayVN, phut: phutVN, moHop, toast, web: location.origin + location.pathname,
+    luuDat: async p => { await timed("Lưu đơn hoạ cụ", setDoc(doc(db, "kho", "_dat"), p, { merge: true })); hcDat = gop(hcDat, p); },
+    luuCauHinh: async p => { const c = { ...cauHinhHC(), ...p, luc: Date.now() }; await timed("Lưu hoạ cụ", setDoc(doc(db, "giaotrinh", "_hoacu"), c)); hcCauHinh = c; } });
 }
-async function xacNhanDon(id) {
-  const d = donAll.find(x => x.id === id); if (!d) return;
-  try {
-    await timed("Xác nhận đơn", runTransaction(db, async tx => {
-      const ref = doc(db, "dondh", id), snap = await tx.get(ref);
-      if (!snap.exists() || snap.data().trangThai === "da_thu") throw new Error("da-thu");
-      const don = snap.data(), items = don.items || [];
-      const mons = await Promise.all(items.map(it => tx.get(doc(db, "kho", it.ma))));
-      mons.forEach((ms, i) => { const ton = Number(ms.data()?.ton) || 0; if (ton < items[i].sl) throw new Error("het:" + items[i].ten); });
-      mons.forEach((ms, i) => { const m = ms.data(); tx.update(ms.ref, { ton: (Number(m.ton) || 0) - items[i].sl, daBan: (Number(m.daBan) || 0) + items[i].sl }); });
-      items.forEach(it => tx.set(doc(collection(db, "khogd")), { loai: "ban", ma: it.ma, ten: it.ten, sl: it.sl, gia: it.gia, von: it.von || 0, ai: don.ten || don.mail, ngay: todayVN(), luc: Date.now(), nguoi: mail, donId: id }));
-      tx.update(ref, { trangThai: "da_thu", thuLuc: Date.now() });
-    }));
-    toast(`Đã nhận ${vnd(d.tong)} từ ${d.ten || d.mail}. Kho đã trừ.`);
-  } catch (e) {
-    const m = String(e.message || "");
-    toast(m.startsWith("het:") ? `Kho không đủ ${m.slice(4)}. Nhập thêm rồi xác nhận lại.` : m === "da-thu" ? "Đơn này đã xử lý rồi." : "Chưa xác nhận được. Kiểm tra mạng rồi bấm lại.", "err");
-  }
+// Số em đặt cho đợt sắp mua, để nhắc quản lý
+function demDonHC() {
+  if (!hcM) return null; const hom = todayVN(), dot = [...new Set([...roster.flatMap(r => Object.keys(progressAll[r.id]?.hoaCu || {})), ...Object.keys(hcDat.tay || {})])].filter(d => d >= hom).sort();
+  for (const d of dot) { const n = hcM.gopDon(roster.map(r => ({ id: r.id, ten: r.ten, hoaCu: progressAll[r.id]?.hoaCu })), hcDat, d).don.length; if (n) return { d, n, ten: hcM.tenNgay(d) }; }
+  return null;
 }
-async function danhDauDaChuyen(id) {
-  const b = writeBatch(db); b.update(doc(db, "dondh", id), { trangThai: "da_bao", baoLuc: Date.now() });
-  try { await timed("Báo đã chuyển khoản", b.commit()); toast("Đã báo. Anh chị kiểm tra và xác nhận nhé."); }
-  catch (e) { toast("Chưa báo được. Kiểm tra mạng rồi bấm lại.", "err"); }
-}
-function donCuaToiHTML() {
-  const cho = donCuaToi.filter(d => d.trangThai !== "da_thu");
-  if (!cho.length) return "";
-  return `<div class="hv-don"><h4 class="kho-h4">Đơn hoạ cụ của em</h4>${cho.map(d => `<div class="hv-don-i">
-    <div><b>${tenMon(d.items)}</b></div>
-    <div>Tổng <b class="num">${vnd(d.tong)}</b> · Nội dung chuyển khoản: <b class="num">${esc(d.ma)}</b></div>
-    ${d.trangThai === "da_bao" ? `<p class="muted">Em đã báo chuyển khoản. Anh chị xác nhận xong là đơn tự đóng.</p>` : `<button class="btn small" type="button" data-dadong="${esc(d.id)}">Em đã chuyển khoản</button>`}
-  </div>`).join("")}</div>`;
-}
-function tongTuDau() {
-  const ban = khoGD.filter(g => g.loai === "ban"), nhap = khoGD.filter(g => g.loai === "nhap");
-  const thu = ban.reduce((a, g) => a + g.sl * g.gia, 0), giaVon = ban.reduce((a, g) => a + g.sl * (g.von || 0), 0);
-  const chi = nhap.reduce((a, g) => a + g.sl * g.gia, 0);
-  const conTrongKho = monKho().reduce((a, m) => a + (Number(m.ton) || 0) * (Number(m.von) || 0), 0);
-  return { thu, giaVon, lai: thu - giaVon, chi, conTrongKho };
-}
-function laiLoThang(th) {
-  const gd = khoGD.filter(g => thangCua(g.ngay) === th);
-  const ban = gd.filter(g => g.loai === "ban"), nhap = gd.filter(g => g.loai === "nhap");
-  const doanhThu = ban.reduce((a, g) => a + g.sl * g.gia, 0), giaVon = ban.reduce((a, g) => a + g.sl * (g.von || 0), 0);
-  const chiNhap = nhap.reduce((a, g) => a + g.sl * g.gia, 0);
-  const theoMon = {}; ban.forEach(g => { const m = theoMon[g.ten] ||= { sl: 0, tien: 0, lai: 0 }; m.sl += g.sl; m.tien += g.sl * g.gia; m.lai += g.sl * (g.gia - (g.von || 0)); });
-  return { gd, doanhThu, giaVon, lai: doanhThu - giaVon, chiNhap, dongTien: doanhThu - chiNhap, soDon: ban.length, theoMon };
-}
-var khoMo = false, khoCho = false;   // khoMo: đang ở thẻ Kho trong Vận hành
-function moKho(mo) { if (khoMo === mo) return; khoMo = mo; renderKho(); }
-$("#kho-body").addEventListener("focusout", () => setTimeout(() => { if (khoCho && !khoDangGo()) renderKho(); }, 0));
-function khoDangGo() { const a = document.activeElement; return !!a && $("#kho-body").contains(a) && a.matches("input:not([type=search]),textarea,select"); }
-function renderKho(ep = false) {
-  const sec = $("#kho"); if (!sec) return;
-  sec.hidden = !(user && isAdmin && khoMo);
-  if (sec.hidden || deSau("van-hanh", renderKho)) return;
-  const body = $("#kho-body");
-  if (!ep && khoDangGo()) { khoCho = true; return; }   // đang nhập dở thì không vẽ lại, tránh mất chữ
-  khoCho = false;
-  if (khoLoi) { body.innerHTML = `<p class="xh-loi">Máy chủ chưa cho mở Kho (${esc(khoLoi)}). Anh chị dán luật bảo mật mới (firestore.rules) một lần là dùng được.</p>`; return; }
-  if (!khoDaTai) { body.innerHTML = `<p class="muted">Đang tải kho…</p>`; return; }
-  const ds = monKho();
-  if (!ds.length) {
-    body.innerHTML = `<div class="kho-trong"><b>Kho chưa có dữ liệu.</b><p class="muted">Bấm nút dưới để tạo kho từ sổ hoạ cụ tháng 07 (${HOA_CU.length} món, kèm số tồn ghi trong sổ). Sau đó anh chị kiểm kho thực tế và sửa lại số tồn.</p>
-      <button class="btn primary" id="kho-tao" type="button">Tạo kho từ sổ hoạ cụ</button> <span class="status" id="kho-tao-st"></span></div>`;
-    $("#kho-tao").onclick = async () => {
-      $("#kho-tao-st").textContent = "Đang tạo…";
-      const b = writeBatch(db);
-      HOA_CU.forEach(h => b.set(doc(db, "kho", h.ma), { ten: h.ten, loai: h.loai, gia: h.gia, von: Number(h.von) || 0, ton: Number(TON_DAU_KY[h.ma]) || 0, daBan: 0 }));
-      try { await timed("Tạo kho", b.commit()); toast("Đã tạo kho."); } catch (e) { $("#kho-tao-st").textContent = "Chưa tạo được: " + (e.code || "lỗi mạng"); }
-    };
-    return;
-  }
-  const thangNay = todayVN().slice(0, 7);
-  if (!khoThang) khoThang = thangNay;
-  const cacThang = [...new Set([thangNay, ...khoGD.map(g => thangCua(g.ngay))])].filter(Boolean).sort().reverse();
-  const tongVon = ds.reduce((a, m) => a + (m.ton || 0) * (m.von || 0), 0), tongBan = ds.reduce((a, m) => a + (m.ton || 0) * (m.gia || 0), 0);
-  const ll = laiLoThang(khoThang);
-  body.innerHTML = `<div class="kho-tabs" role="tablist">${[["ton", "📦 Tồn kho"], ["gd", "➕ Nhập · Bán"], ["don", "🧾 Đơn chờ tiền"], ["ll", "📈 Lãi lỗ tháng"]].map(([k, t]) => `<button type="button" data-kt="${k}" aria-selected="${khoTab === k}">${t}</button>`).join("")}</div>
-    <div class="kho-p" ${khoTab === "ton" ? "" : "hidden"}>
-      <div class="kho-so"><div><b>${ds.reduce((a, m) => a + (m.ton || 0), 0)}</b><span>món đang tồn</span></div><div><b>${vnd(tongVon)}</b><span>vốn nằm trong kho</span></div><div><b>${vnd(tongBan)}</b><span>nếu bán hết thu về</span></div><div><b>${ds.filter(m => !(m.ton > 0)).length}</b><span>món đã hết · ${ds.filter(m => m.ton > 0 && m.ton <= 3).length} món còn ít (1–3)</span></div></div>
-      <label class="kho-tim" for="kho-tim">Tìm món<input id="kho-tim" type="search" autocomplete="off" placeholder="Gõ tên món hoặc loại (không dấu cũng được)" value="${esc(khoTim)}"></label>
-      <p class="muted kho-tim-kq" id="kho-tim-kq" aria-live="polite"></p>
-      <div class="kho-bang kho-cuon"><div class="kho-r kho-h"><span>Món</span><span>Vốn</span><span>Giá bán</span><span>Tồn</span><span></span></div>
-      ${ds.map(m => `<div class="kho-r ${(m.ton || 0) <= 3 ? "it" : ""}" data-tim="${esc(timTen(m.ten + " " + (m.loai || "")))}"><span><b>${esc(m.ten)}</b><small>${esc(m.loai)}</small></span><span>${vnd(m.von)}</span><span>${vnd(m.gia)}</span><span class="num"><b>${m.ton || 0}</b></span>
-        <span><button type="button" class="linkish" data-ks="${esc(m.ma)}">Sửa</button></span></div>`).join("")}</div>
-      <p class="muted kho-note">Bấm "Sửa" để chỉnh giá hoặc số tồn sau khi kiểm kho.</p>
-      <p class="kho-nut"><button class="btn small" type="button" id="kho-ve0" title="Mọi món về tồn 0; giữ giá, lịch sử nhập bán và lãi lỗ">Đưa tồn về 0 để kiểm kho</button><button type="button" class="linkish" id="kho-csv-ton">Tải bảng tồn kho (CSV, mở bằng Google Trang tính)</button></p>
-    </div>
-    <div class="kho-p" ${khoTab === "gd" ? "" : "hidden"}>
-      <form id="f-kho" class="kho-f">
-        <div class="seg kho-loai" role="group"><button type="button" data-kl="ban" aria-pressed="true">Bán cho học viên</button><button type="button" data-kl="nhap" aria-pressed="false">Nhập hàng</button></div>
-        <label>Món<select id="kho-mon">${ds.map(m => `<option value="${esc(m.ma)}">${esc(m.ten)} · tồn ${m.ton || 0}</option>`).join("")}</select></label>
-        <label>Số lượng<input id="kho-sl" type="number" min="1" max="9999" value="1" required inputmode="numeric"></label>
-        <label>Đơn giá (đ)<input id="kho-gia" type="number" min="0" step="500" required inputmode="numeric"></label>
-        <label>Người mua / nơi nhập<input id="kho-ai" maxlength="80" list="xh-ds-ten" placeholder="VD: Bảo · Bình Phú"></label>
-        <label>Ngày<input id="kho-ngay" type="date" required value="${todayVN()}"></label>
-        <button class="btn primary" type="submit">Lưu giao dịch</button><span class="status" id="kho-st"></span>
-      </form>
-      <h4 class="kho-h4">Giao dịch gần đây</h4>
-      <ul class="kho-gd">${khoGD.slice(0, 25).map(g => `<li class="${g.loai}"><span>${g.loai === "ban" ? "Bán" : "Nhập"}</span><b>${esc(g.ten)} × ${g.sl}</b><span>${vnd(g.sl * g.gia)}</span><small>${esc(g.ai || "")} · ${ngayVN(g.ngay)}</small><button type="button" class="linkish" data-kx="${esc(g.id)}">Xoá</button></li>`).join("") || `<li class="muted">Chưa có giao dịch.</li>`}</ul>
-    </div>
-    <div class="kho-p" ${khoTab === "ll" ? "" : "hidden"}>
-      ${(() => { const t = tongTuDau(); return `<div class="kho-tong"><h4 class="kho-h4">Tổng từ đầu đến nay (chỉ quản lý thấy)</h4>
-        <div class="kho-so"><div><b>${vnd(t.thu)}</b><span>tổng tiền đã bán (thu về)</span></div><div><b>${vnd(t.giaVon)}</b><span>giá vốn của hàng đã bán</span></div>
-        <div class="${t.lai >= 0 ? "lai" : "lo"}"><b>${t.lai >= 0 ? "+" : ""}${vnd(t.lai)}</b><span>${t.lai >= 0 ? "LÃI" : "LỖ"} đã thực hiện</span></div>
-        <div><b>${vnd(t.chi)}</b><span>tổng tiền đã nhập hàng</span></div><div><b>${vnd(t.conTrongKho)}</b><span>vốn còn nằm trong kho</span></div></div>
-        <p class="muted kho-note">Tính từ các giao dịch đã ghi trong sổ kho. Hàng có sẵn trong kho lúc tạo kho chưa có giá nhập ghi lại thì không tính vào lãi.</p></div>`; })()}
-      <label class="kho-th">Tháng<select id="kho-thang">${cacThang.map(t => `<option value="${t}" ${t === khoThang ? "selected" : ""}>${t.slice(5)}/${t.slice(0, 4)}</option>`).join("")}</select></label>
-      <div class="kho-so"><div><b>${vnd(ll.doanhThu)}</b><span>doanh thu bán (${ll.soDon} lượt)</span></div><div><b>${vnd(ll.giaVon)}</b><span>giá vốn hàng đã bán</span></div>
-        <div class="${ll.lai >= 0 ? "lai" : "lo"}"><b>${ll.lai >= 0 ? "+" : ""}${vnd(ll.lai)}</b><span>${ll.lai >= 0 ? "LÃI" : "LỖ"} trên hàng đã bán</span></div><div><b>${vnd(ll.chiNhap)}</b><span>tiền nhập hàng trong tháng</span></div></div>
-      <p class="muted kho-note">Dòng tiền tháng (thu bán − chi nhập): <b>${vnd(ll.dongTien)}</b>. Nhập nhiều để dự trữ thì dòng tiền âm là bình thường, lãi thật xem ở ô "LÃI/LỖ".</p>
-      ${Object.keys(ll.theoMon).length ? `<div class="kho-bang"><div class="kho-r kho-h"><span>Món bán chạy</span><span>Số lượng</span><span>Doanh thu</span><span>Lãi</span><span></span></div>${Object.entries(ll.theoMon).sort((a, b) => b[1].tien - a[1].tien).map(([t, m]) => `<div class="kho-r"><span><b>${esc(t)}</b></span><span>${m.sl}</span><span>${vnd(m.tien)}</span><span>${vnd(m.lai)}</span><span></span></div>`).join("")}</div>` : `<p class="muted">Tháng này chưa bán món nào.</p>`}
-      <p class="kho-nut"><button type="button" class="btn small" id="kho-csv-thang">Tải giao dịch tháng (CSV)</button><button type="button" class="btn small" id="kho-gui">📧 Gửi báo cáo tháng này vào Gmail</button></p>
-    </div>`;
-  body.insertAdjacentHTML("beforeend", `<div class="kho-p" ${khoTab === "don" ? "" : "hidden"}>${donHTML()}</div>`);
-  bindDon();
-  body.querySelectorAll("[data-kt]").forEach(b => b.onclick = () => { khoTab = b.dataset.kt; renderKho(true); });
-  body.querySelectorAll("[data-ks]").forEach(b => b.onclick = () => suaMon(b.dataset.ks));
-  // Tìm món trong kho: lọc ngay khi gõ; dữ liệu cập nhật lúc đang gõ vẫn giữ chữ và con trỏ
-  { const o = $("#kho-tim"); if (o) { const loc = () => { khoTim = o.value; const q = timTen(o.value); let n = 0;
-      body.querySelectorAll(".kho-cuon .kho-r[data-tim]").forEach(r => { const co = !q || r.dataset.tim.includes(q); r.hidden = !co; if (co) n++; });
-      $("#kho-tim-kq").textContent = q ? (n ? `${n} món khớp “${o.value.trim()}”` : `Không có món nào khớp “${o.value.trim()}”`) : ""; };
-    o.oninput = loc; loc(); if (khoTimFocus) { o.focus(); try { o.setSelectionRange(o.value.length, o.value.length); } catch (e) {} }
-    o.onfocus = () => { khoTimFocus = true; }; o.onblur = () => { khoTimFocus = false; }; } }
-  body.querySelectorAll("[data-kx]").forEach(b => confirmButton(b, () => xoaGD(b.dataset.kx)));
-  const sel = $("#kho-thang"); if (sel) sel.onchange = () => { khoThang = sel.value; renderKho(true); };
-  $("#kho-csv-ton").onclick = () => taiCSV("ton-kho-" + todayVN() + ".csv", [["Món", "Loại", "Giá vốn", "Giá bán", "Tồn", "Vốn tồn"], ...ds.map(m => [m.ten, m.loai, m.von, m.gia, m.ton || 0, (m.ton || 0) * (m.von || 0)])]);
-  $("#kho-csv-thang").onclick = () => taiCSV("giao-dich-" + khoThang + ".csv", [["Ngày", "Loại", "Món", "SL", "Đơn giá", "Thành tiền", "Giá vốn/món", "Lãi", "Người"], ...ll.gd.map(g => [g.ngay, g.loai === "ban" ? "Bán" : "Nhập", g.ten, g.sl, g.gia, g.sl * g.gia, g.von || "", g.loai === "ban" ? g.sl * (g.gia - (g.von || 0)) : "", g.ai || ""])]);
-  $("#kho-gui").onclick = () => { guiBaoCao(khoThang, true); };
-  // Kiểm kho lại từ đầu: đưa tồn mọi món về 0 (giữ giá, lịch sử, lãi lỗ; có nhật ký để khôi phục)
-  confirmButton($("#kho-ve0"), () => { const b = writeBatch(db); ds.forEach(m => b.set(doc(db, "kho", m.ma), { ton: 0 }, { merge: true })); return b.commit(); }, "Bấm lần nữa: mọi món về tồn 0");
-  let loai = "ban";
-  const giaMacDinh = () => { const m = khoMon[$("#kho-mon").value]; $("#kho-gia").value = m ? (loai === "ban" ? m.gia : m.von) : ""; };
-  body.querySelectorAll("[data-kl]").forEach(b => b.onclick = () => { loai = b.dataset.kl; body.querySelectorAll("[data-kl]").forEach(x => x.setAttribute("aria-pressed", x === b)); giaMacDinh(); });
-  $("#kho-mon").onchange = giaMacDinh; giaMacDinh();
-  $("#f-kho").onsubmit = async e => {
-    e.preventDefault();
-    const m = khoMon[$("#kho-mon").value], sl = Math.max(1, Math.round(Number($("#kho-sl").value) || 0)), gia = Math.max(0, soVN($("#kho-gia").value) || 0);
-    if (!m) return;
-    const nut = e.submitter || $("#f-kho [type=submit]"); if (nut && nut.disabled) return; // chống bấm 2 lần ghi 2 giao dịch
-    if (loai === "ban" && sl > (m.ton || 0) && !confirm(`Kho chỉ còn ${m.ton || 0} ${m.ten}. Vẫn lưu?`)) return;
-    const ton = (m.ton || 0) + (loai === "nhap" ? sl : -sl);
-    const von = loai === "nhap" && ton > 0 ? Math.round(((m.ton > 0 ? m.ton : 0) * (m.von || 0) + sl * gia) / ((m.ton > 0 ? m.ton : 0) + sl)) : (m.von || 0);
-    const b = writeBatch(db);
-    b.set(doc(db, "khogd", Date.now().toString(36) + Math.random().toString(36).slice(2, 7)), { loai, ma: m.ma, ten: m.ten, sl, gia, von: m.von || 0, ai: $("#kho-ai").value.trim(), ngay: $("#kho-ngay").value || todayVN(), luc: Date.now(), nguoi: mail });
-    // Cộng/trừ ngay trên máy chủ (increment): 2 máy cùng lưu hay bấm nhanh cũng không lệch số tồn
-    b.set(doc(db, "kho", m.ma), { ton: increment(loai === "nhap" ? sl : -sl), von, ...(loai === "ban" ? { daBan: increment(sl) } : {}) }, { merge: true });
-    $("#kho-st").textContent = "Đang lưu…"; if (nut) nut.disabled = true;
-    try { await timed("Lưu kho", b.commit()); $("#kho-st").textContent = ""; toast(`Đã ${loai === "ban" ? "bán" : "nhập"} ${sl} ${m.ten}. Tồn còn khoảng ${ton}.`); renderKho(true); }
-    catch (err) { $("#kho-st").textContent = "Chưa lưu được: " + (err.code || "lỗi mạng") + ". Bấm Lưu lại."; }
-    finally { if (nut) nut.disabled = false; }
-  };
-}
-// Số kiểu Việt Nam: "120.000" / "1,5" / "12" → số; sai thì NaN (không lưu thành 0 âm thầm)
-const soVN = x => { let t = String(x ?? "").trim().replace(/\s|đ|₫/gi, ""); if (/^\d{1,3}([.,]\d{3})+$/.test(t)) t = t.replace(/[.,]/g, ""); else t = t.replace(",", "."); return t === "" ? NaN : Number(t); };
-let khoTim = "", khoTimFocus = false;
-async function suaMon(ma) {
-  const m = khoMon[ma]; if (!m) return;
-  const ton = prompt(`Số tồn thực tế của "${m.ten}":`, m.ton || 0); if (ton === null) return;
-  const gia = prompt(`Giá bán "${m.ten}" (đ):`, m.gia || 0); if (gia === null) return;
-  const von = prompt(`Giá nhập (vốn) "${m.ten}" (đ):`, m.von || 0); if (von === null) return;
-  const t = soVN(ton), g = soVN(gia), v = soVN(von);
-  if ([t, g, v].some(x => !(x >= 0))) return toast("Số chưa đúng. Chỉ gõ số, VD 12 hoặc 120.000.", "err");
-  try { await timed("Sửa kho", setDoc(doc(db, "kho", ma), { ton: Math.round(t), gia: g, von: v }, { merge: true })); toast("Đã cập nhật " + m.ten); }
-  catch (e) { toast("Chưa lưu được.", "err"); }
-}
-async function xoaGD(id) {
-  const g = khoGD.find(x => x.id === id), m = g && khoMon[g.ma]; if (!g) return;
-  const b = writeBatch(db);
-  b.delete(doc(db, "khogd", id));
-  if (m) b.set(doc(db, "kho", m.ma), { ton: (m.ton || 0) + (g.loai === "ban" ? g.sl : -g.sl), ...(g.loai === "ban" ? { daBan: Math.max(0, (m.daBan || 0) - g.sl) } : {}) }, { merge: true });
-  await timed("Xoá giao dịch", b.commit());
-}
+window.__hoaCu = { ds: () => cauHinhHC().ds, mo: () => { if (hcHv && !isTeacher && approved) { hcHv.mo(); return true; } return false; } };
 function taiCSV(ten, rows) {
   const csv = "﻿" + rows.map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); a.download = ten; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-}
-// Đầu tháng: tự gửi báo cáo lãi lỗ tháng trước vào Gmail anh chị (một lần, ghi nhớ trên máy chủ)
-async function baoCaoThang() {
-  if (!isAdmin || !EMAIL_NHAN_THONG_BAO || !khoDaTai) return;
-  const d = new Date(todayVN() + "T12:00:00"); d.setMonth(d.getMonth() - 1);
-  const th = d.toISOString().slice(0, 7), cd = khoMon._caidat || {};
-  if (cd.daGui === th || baoCaoThang.dang) return;
-  if (!khoGD.some(g => thangCua(g.ngay) <= th)) return;      // kho mới mở, chưa có tháng trước
-  baoCaoThang.dang = true;
-  try { await guiBaoCao(th, false); await setDoc(doc(db, "kho", "_caidat"), { daGui: th, luc: Date.now() }, { merge: true }); } catch (e) {}
-  baoCaoThang.dang = false;
-}
-async function guiBaoCao(th, tay) {
-  const ll = laiLoThang(th), ten = `${th.slice(5)}/${th.slice(0, 4)}`;
-  const top = Object.entries(ll.theoMon).sort((a, b) => b[1].tien - a[1].tien).slice(0, 8).map(([t, m]) => `${t}: ${m.sl} món · ${vnd(m.tien)} · lãi ${vnd(m.lai)}`).join("\n") || "Không bán món nào";
-  const het = khoSapHet().join(", ") || "Không có";
-  try {
-    const r = await fetch("https://formsubmit.co/ajax/" + EMAIL_NHAN_THONG_BAO, { method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" },
-      body: JSON.stringify({ _subject: `Báo cáo kho hoạ cụ tháng ${ten}: ${ll.lai >= 0 ? "LÃI" : "LỖ"} ${vnd(ll.lai)}`, _template: "table", _captcha: "false",
-        "Tháng": ten, "Doanh thu bán": vnd(ll.doanhThu), "Số lượt bán": ll.soDon, "Giá vốn hàng bán": vnd(ll.giaVon), "LÃI / LỖ": vnd(ll.lai),
-        "Tiền nhập hàng": vnd(ll.chiNhap), "Dòng tiền (thu − chi)": vnd(ll.dongTien), "Món bán chạy": top, "Sắp hết hàng": het }) });
-    if (tay) toast(r.ok ? "Đã gửi báo cáo vào Gmail." : "Chưa gửi được báo cáo.", r.ok ? "" : "err");
-  } catch (e) { if (tay) toast("Chưa gửi được báo cáo.", "err"); throw e; }
 }
 
 /* ================= Nối với trợ lý: ai đang đăng nhập + danh sách nhắc việc ================= */
@@ -5062,12 +4833,13 @@ function capNhatNhac() {
           if (n >= 0 && n <= 2) ds.push({ id: "han-" + h.id, icon: "⏰", muc: n === 0 ? "gap" : "", tieuDe: `${n === 0 ? "Hôm nay" : n === 1 ? "Ngày mai" : "Còn 2 ngày"} hết hạn: ${h.ten}`, nd: "Chưa đánh dấu nộp bài.", link: "#bai-tap", hw: "open", dich });
           else if (n < 0 && n >= -7 && !dangNghi(myHv, h.han)) ds.push({ id: "tre-" + h.id, icon: "🐢", muc: "gap", tieuDe: `Quá hạn: ${h.ten}`, nd: "Nộp muộn còn hơn không nộp. Nộp xong nhắn anh chị một câu nhé.", link: "#bai-tap", hw: "past", dich }); }
       });
+      taiHoaCu(); { const x = hcHv && !dangNghi(myHv, hom) && hcHv.nhac(); if (x) ds.push(x); }
     } else {
       const choCham = homework.reduce((a, h) => a + roster.filter(r => { if (!giaoCho(h, r)) return false; const fb = feedbackAll[r.id]?.[h.id], nop = progressAll[r.id]?.baitap?.[h.id]; return (nop && !fb) || daNopLai(fb, nop); }).length, 0);
       if (choCham) ds.push({ id: "cham-" + choCham, icon: "📝", muc: "gap", tieuDe: `${choCham} bài đang chờ chấm`, nd: "Có cả bài học viên đã nộp lại.", link: "#bai-tap", dich: "#hw-list" });
       if (tacVuM) ds.push(...tacVuM.nhac());
       if (isAdmin && reqCount) ds.push({ id: "duyet-" + reqCount, icon: "🙋", muc: "gap", tieuDe: `${reqCount} yêu cầu chờ duyệt`, link: "#duyet", dich: "#ql-duyet-h" });
-      if (typeof khoSapHet === "function") { const het = khoSapHet(); if (het.length) ds.push({ id: "kho-" + het.join(), icon: "📦", muc: "", tieuDe: `Kho sắp hết ${het.length} món`, nd: het.slice(0, 4).join(", "), link: "#kho", dich: "#kho" }); }
+      if (isAdmin) { taiHoaCu(); const x = demDonHC(); if (x) ds.push({ id: `hc-${x.d}-${x.n}`, icon: "🛒", muc: "", tieuDe: `${x.n} em đặt hoạ cụ`, nd: `Lớp mua ${x.ten}. Bấm để xem danh sách cần mua.`, link: "#hoa-cu" }); }
     }
     // Khung giờ cố định do quản lý đặt: từ giờ đã hẹn đến hết ngày thì vẫn hiện trong Nhắc việc
     lichDenGio().forEach(x => {
@@ -5124,16 +4896,6 @@ function capNhatNhac() {
   t.nhacViec(ds);
 }
 const bo2 = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").toLowerCase();
-/* Gửi tin cho anh chị trong kênh trao đổi riêng của học viên (dùng cho "Soạn tin mua hoạ cụ") */
-window.__guiTinThay = async nd => {
-  if (!db || !mail || isTeacher) throw new Error("chua-dang-nhap");
-  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7), luc = Date.now();
-  const b = writeBatch(db);
-  b.set(doc(db, "traodoi", mail), { vaiTro: "hocvien", ten: tenToi(), cuoi: nd.slice(0, 80), cuoiTu: mail, capNhat: luc, xemHV: luc }, { merge: true });
-  b.set(doc(db, `traodoi/${mail}/tin`, id), { tu: mail, ten: tenToi(), vt: "hv", nd: nd.slice(0, 1000), luc });
-  await timed("Gửi tin", b.commit());
-};
-
 /* ================= Làm việc: tin nhắn · thông báo · việc cần làm ================= */
 const vtCua = () => isAdmin ? "ql" : isTeacher ? "gv" : "hv";
 const VT_TEN = { ql: "Quản lý", gv: "Giáo viên", hv: "Học viên" };
@@ -5181,7 +4943,7 @@ function lvStart() {
   else if (isTeacher) listenLV(query(collection(db, "traodoi"), where("vaiTro", "==", "hocvien")), snap => { lvKenh = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderLV(); });
   if (!isAdmin) listenLV(doc(db, "traodoi", mail), d => { lvMine = d.exists() ? { id: d.id, ...d.data() } : null; renderLV(); });
   if (!isTeacher) lvOpen = mail; // học viên: chỉ có 1 cuộc trò chuyện với anh chị
-  if (isAdmin) khoStart();
+  if (isAdmin) unsubs.push(onSnapshot(doc(db, "kho", "_dat"), d => { hcDat = d.data() || {}; veHoaCuQL(); }, e => console.warn(e)));
 }
 function lvOnShow() {
   if (!canLearnNow()) return;
@@ -5583,7 +5345,7 @@ async function onUser(u) {
   staffReady = new Set(); staffSynced = new Set(); window.__rosterReady = false;
   roster = []; requests = []; teachers = []; progressAll = {}; feedbackAll = {};
   for (const k in anhCho) delete anhCho[k];
-  diemdanhAll = {}; myDiemdanh = {}; myHv = null; hvTuMayChu = false; troLyDaTai = { diemDanh: false, diem: false, bai: false, tienDo: false }; lvReset(); khoMon = {}; khoGD = []; donAll = []; donCuaToi = []; donNhap = []; donTam = {}; khoLoi = ""; khoDaTai = false;
+  diemdanhAll = {}; myDiemdanh = {}; myHv = null; hvTuMayChu = false; troLyDaTai = { diemDanh: false, diem: false, bai: false, tienDo: false }; lvReset(); hcCauHinh = {}; hcCua = ""; hcDat = {};
   if (prevMail && prevMail !== mail) fastData.clear(prevMail);
   if (prevMail && prevMail !== mail) { resourceDocs = []; resourceCache.clear(prevMail); }
   if (prevMail && prevMail !== mail) try { localStorage.removeItem(DATA_KEY + prevMail); } catch (e) {} // máy dùng chung: xoá dữ liệu người trước
@@ -5731,7 +5493,7 @@ async function onUser(u) {
     if (attendanceCache) { myDiemdanh = attendanceCache; troLyDaTai.diemDanh = true; }
     // Tiến độ đồng bộ trực tiếp: học trên điện thoại thì máy tính cũng thấy ngay, không ghi đè lẫn nhau
     listen(doc(db, "tiendo", mail), d => { const x = d.exists() ? d.data() : {};
-      troLyDaTai.tienDo = true; myProgress = { bai: x.bai || {}, baitap: x.baitap || {}, xem: x.xem || {}, driveBai: x.driveBai || {}, driveHistory: x.driveHistory || {}, buoi: x.buoi || {}, buoiDang: x.buoiDang || "", dangMon: x.dangMon || {}, soLoi: x.soLoi || {}, lichEm: x.lichEm || [], hoiDi: x.hoiDi || {}, veNgay: x.veNgay || {}, mucTieu: x.mucTieu || null }; veTinhDiem(); saveData(); renderLessons(); renderTheoBuoi(); renderResources(); renderHomework(); renderTiles(); });
+      troLyDaTai.tienDo = true; myProgress = { bai: x.bai || {}, baitap: x.baitap || {}, xem: x.xem || {}, driveBai: x.driveBai || {}, driveHistory: x.driveHistory || {}, buoi: x.buoi || {}, buoiDang: x.buoiDang || "", dangMon: x.dangMon || {}, soLoi: x.soLoi || {}, lichEm: x.lichEm || [], hoiDi: x.hoiDi || {}, veNgay: x.veNgay || {}, mucTieu: x.mucTieu || null, hoaCu: x.hoaCu || {} }; veTinhDiem(); saveData(); renderLessons(); renderTheoBuoi(); renderResources(); renderHomework(); renderTiles(); });
     listen(doc(db, "nhanxet", mail), d => { troLyDaTai.diem = true; myFeedback = d.exists() ? d.data() : {}; renderHomework(); renderMyProg(); saveData(); veLaiGoiY(); });
     listen(doc(db, "anhbaitap", mail), d => { myAnhBT = d.exists() ? d.data() : {}; renderHomework(); });
     // Điểm danh của chính em (lỗi quyền thì im lặng, panel vẫn hiện hướng dẫn)
@@ -5789,15 +5551,13 @@ async function onUser(u) {
   taiVanHanh().then(m => { if (!m || !user || mail !== (u.email || "").toLowerCase()) return;
     m.batDau({ db, fs: { collection, doc, getDoc, setDoc, deleteDoc, writeBatch, query, orderBy, where, limit, onSnapshot, deleteField }, themHuy: f => unsubs.push(f),
       mail, fastData, ten: (!isTeacher && myHv && myHv.ten) || (user && user.displayName) || mail.split("@")[0], isAdmin, isTeacher,
-      toast, moHop, nenAnh, homNay: todayVN, giaoVien: () => teachers, hocVien: () => roster, gvToi: () => myGvDoc, taiCSV, ddCa, ddNgay, doiCa: renderAttend, apTKB, moKho });
+      toast, moHop, nenAnh, homNay: todayVN, giaoVien: () => teachers, hocVien: () => roster, gvToi: () => myGvDoc, taiCSV, ddCa, ddNgay, doiCa: renderAttend, apTKB, moHoaCu: moHoaCuQL });
   });
-  if (!isAdmin && !isTeacher) listen(query(collection(db, "dondh"), where("mail", "==", mail)), snap => { donCuaToi = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderHvInfo(); });
   if (isAdmin) {
     listen(query(collection(db, "yeucau"), orderBy("guiLuc", "desc")), snap => {
       requests = snap.docs.filter(d => d.id !== mail).map(d => ({ id: d.id, ...d.data() })); saveStaffData(); renderRequests();
       if (!svChecked) { svChecked = true; checkRules(); }
     });
-    listen(collection(db, "dondh"), snap => { donAll = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.tao || 0) - (a.tao || 0)); renderKho(); });
     listen(collection(db, "doiten"), snap => {
       doiTen = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.luc || 0) - (b.luc || 0)); saveStaffData(); renderDoiTen();
     });

@@ -305,10 +305,11 @@ export const AVATAR = {
   "Đặng Huy Hoàn": "assets/img/avatar/dang-huy-hoan.webp",
 };
 
-// ===== HOẠ CỤ BÁN TẠI LỚP (theo sổ "HỌA CỤ" tháng 07) =====
-// gia: giá bán cho học viên · loai: Hình hoạ / Màu / MT2 / Phụ kiện
+// ===== HOẠ CỤ: DANH SÁCH THAM KHẢO (lớp không bán sẵn, học viên đặt trước) =====
+// Quản lý sửa ngay trên web (Vận hành → Hoạ cụ); bản sửa trên web được ưu tiên hơn bản ở đây.
+// gia: giá tham khảo cho học viên · loai: Hình hoạ / Màu / MT2 / Phụ kiện
 // can: các khoá nên mua món này (để trợ lý gợi ý)
-// KHÔNG ghi giá nhập vào đây: file này ai cũng đọc được. Giá nhập chỉ lưu trong Quản lý → Kho.
+// KHÔNG ghi giá nhập vào đây: file này ai cũng đọc được.
 export const HOA_CU = [
   { ma: "chi-koh", ten: "Bút chì KOH", loai: "Hình hoạ", gia: 12000, can: ["Cơ bản", "Khối H", "Khối V"] },
   { ma: "tui-koh", ten: "Túi bút chì KOH (4 chiếc)", loai: "Hình hoạ", gia: 125000, can: ["Cơ bản"] },
@@ -356,16 +357,13 @@ export const HOA_CU = [
   { ma: "moc-tom", ten: "Móc khoá tôm", loai: "Phụ kiện", gia: 20000, can: [] },
   { ma: "moc-capy", ten: "Móc khoá Capy", loai: "Phụ kiện", gia: 20000, can: [] },
   { ma: "sticker", ten: "Sticker (bộ 10)", loai: "Phụ kiện", gia: 10000, can: [] },
-  // Mục mới theo bảng giá Canva (cập nhật 10/2026). Chưa có giá vốn: điền giá vốn trong Kho nếu cần lãi/lỗ
+  // Mục mới theo bảng giá Canva (cập nhật 10/2026)
   { ma: "ong-a1", ten: "Ống vẽ A1", loai: "Hình hoạ", gia: 85000, can: [] },
   { ma: "tui-da", ten: "Túi bút vẽ da", loai: "Phụ kiện", gia: 40000, can: [] },
   { ma: "moc-lop", ten: "Móc khoá lớp", loai: "Phụ kiện", gia: 15000, can: [] },
   { ma: "combo-bot", ten: "Combo màu bột (5 màu)", loai: "Màu", gia: 320000, can: [] },
   { ma: "combo-pentel", ten: "Combo Pentel (bộ màu pha sẵn)", loai: "Màu", gia: 600000, can: [] },
 ];
-
-// Đã đưa về 0 ngày 10/10/2026 để anh chị kiểm kho lại từ đầu (nhập số thực tế bằng nút "Sửa" hoặc "Nhập hàng")
-export const TON_DAU_KY = {};
 
 // ===== SỐ HỌC VIÊN DỰ THI MỖI MÙA (để tính % đỗ ở Bảng vàng) =====
 // Điền tổng số học viên của lớp đi thi năm đó. Để 0 nếu chưa có: web chỉ hiện số đỗ, chưa tính %.

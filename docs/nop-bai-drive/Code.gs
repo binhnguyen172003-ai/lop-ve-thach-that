@@ -373,6 +373,38 @@ function loiNhanAnh(o) {
   if (o.vang || noBai.length || thap) cau.push("Chỗ nào chưa hiểu thì hỏi anh.");
   return goi + " ơi. " + cau.join(" ");
 }
+/* ---------- Nhắc đặt hoạ cụ (Gmail, mỗi tuần một thư) ----------
+   Lớp không bán sẵn: học viên đặt trên web trước 21h hôm trước ngày mua. Bật tắt và ngày mua ở web: Vận hành → Hoạ cụ (giaotrinh/_hoacu).
+   Gửi 6h sáng hôm trước ngày mua đầu tiên của tuần. Bạn đã đặt thì thôi; bạn sáng đó có lời nhắn riêng thì ghép vào lời nhắn, không gửi hai thư. */
+const THU_HC = ["Chủ nhật", "thứ Hai", "thứ Ba", "thứ Tư", "thứ Năm", "thứ Sáu", "thứ Bảy"];
+const congHC = (iso, n) => new Date(Date.parse(iso) + n * 864e5).toISOString().slice(0, 10), thuHC = iso => new Date(iso + "T00:00:00Z").getUTCDay();
+const ngayHC = iso => Number(iso.slice(8)) + "/" + Number(iso.slice(5, 7)), hoaHC = t => t[0].toUpperCase() + t.slice(1);
+const tenNgayHC = iso => (thuHC(iso) === 1 ? "sáng " : "") + THU_HC[thuHC(iso)] + " " + ngayHC(iso);
+const tenHanHC = dot => "21h " + THU_HC[thuHC(congHC(dot, -1))] + " " + ngayHC(congHC(dot, -1));
+// Mai là ngày mua đầu tiên của tuần thì trả về các ngày mua đợt này, không thì []
+function dotHoaCu(nay, ngayMua) {
+  const mua = d => (ngayMua || []).map(Number).indexOf(thuHC(d)) >= 0, d0 = congHC(nay, 1);
+  return !mua(d0) || mua(congHC(d0, -1)) || mua(congHC(d0, -2)) ? [] : [d0].concat([1, 2].map(i => congHC(d0, i)).filter(mua));
+}
+// Cùng nội dung với assets/js/hoa-cu.js trên web
+function loiNhacHoaCu(dot, ds) {
+  const ngay = dot.map(tenNgayHC).join(" và "), dung = (ds || []).filter(m => (m.can || []).length);
+  return { tieuDe: hoaHC(tenNgayHC(dot[0])) + " lớp mua hoạ cụ",
+    noiDung: "Chào các em.\n\n" + hoaHC(ngay) + " lớp đi mua hoạ cụ. Em nào cần thì đặt trên web trước " + tenHanHC(dot[0]) + " và chuyển khoản. Lớp không bán sẵn, đặt muộn thì chờ đợt sau.\n"
+      + (dung.length ? "\nMón hay dùng (giá tham khảo):\n" + dung.map(m => "- " + m.ten + ": " + tienVN(m.gia)).join("\n") + "\n" : "") + "\nXem đủ danh sách và đặt tại: " };
+}
+const tienVN = n => String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+$)/g, ".") + "đ";
+function hoaCuHomNay(nay) {   // null khi chưa bật hoặc hôm nay không phải ngày nhắc
+  try { const c = docWeb("giaotrinh/_hoacu", ScriptApp.getOAuthToken()) || {}, dot = c.nhac ? dotHoaCu(nay, c.ngayMua) : []; return dot.length ? { dot, ds: c.ds || [] } : null; }
+  catch (e) { console.error(e); return null; }
+}
+const daDatHC = (t, dot) => dot.some(d => (((t.hoaCu || {})[d] || {}).mon || []).length > 0);
+function guiThuHoaCu(hc, ds, conThu) {
+  const l = loiNhacHoaCu(hc.dot, hc.ds), minh = Session.getEffectiveUser().getEmail(); let gui = 0;
+  while (ds.length && conThu > 1) { const nhom = ds.splice(0, Math.min(45, conThu - 1)); conThu -= nhom.length + 1; gui += nhom.length;   // Gmail nhận tối đa 50 người một thư
+    MailApp.sendEmail({ to: minh, bcc: nhom.join(","), subject: l.tieuDe, body: l.noiDung + WEB + "#hoa-cu", name: "Lớp vẽ Thạch Thất" }); }
+  console.log("hoạ cụ: gửi " + gui + ", hết lượt " + ds.length);
+}
 function nhacSang() { guiNhacHocVien("sang"); }
 function nhacToi() { guiNhacHocVien("toi"); }
 function guiNhacHocVien(buoi) {
@@ -382,7 +414,7 @@ function guiNhacHocVien(buoi) {
   tuVinhDanh(hvs, bais, td, dd, nx);
   const namCua = h => Number(h.namSinh || String(h.ngaySinh || "").slice(0, 4)) || 0;
   const giao = (b, m, h) => (!(b.choHv || []).length || b.choHv.indexOf(m) >= 0) && (!(b.khoaHV || []).length || b.khoaHV.map(Number).indexOf(namCua(h)) >= 0) && (!b.coSo || String(h.coso || "").indexOf(b.coSo) >= 0);
-  const nghi = lopNghi(nay);
+  const nghi = lopNghi(nay), hc = nghi ? null : hoaCuHomNay(nay), thuHoaCu = [];
   let conThu = Math.max(0, MailApp.getRemainingDailyQuota() - 5), day = 0, thu = 0, hong = 0;
   hvs.filter(([, h]) => (!h.vaiTro || h.vaiTro === "hocvien") && !tamNghiNgay(h, nay)).forEach(([m, h]) => {
     const t = td[m] || {}, nop = t.baitap || {}, d = dd[m] || {};
@@ -391,8 +423,11 @@ function guiNhacHocVien(buoi) {
     const diem = Object.keys(nx[m] || {}).map(k => nx[m][k]).filter(x => x && typeof x === "object").map(x => [parseFloat(String(x.diem === undefined ? "" : x.diem).replace(",", ".")), x.luc || 0]).filter(([n]) => n >= 0 && n <= 10).sort((a, b) => b[1] - a[1]).slice(0, 6);
     const diemTB = diem.length >= 2 ? diem.reduce((a, [n]) => a + n, 0) / diem.length : null;
     const nam = namCua(h) ? namCua(h) + 18 : 2027, conNgay = Math.round((Date.parse(nam + "-" + NGAY_THI + "T00:00:00+07:00") - homNay) / 864e5);
-    const loi = loiNhanAnh({ ten: h.ten, vang: vang && vang.slice(0, 10), hom: nay, noBai, conNgay, namThi: nam, buoi, diemTB });
-    if (!loi) return;
+    let loi = loiNhanAnh({ ten: h.ten, vang: vang && vang.slice(0, 10), hom: nay, noBai, conNgay, namThi: nam, buoi, diemTB });
+    const canHC = hc && !daDatHC(t, hc.dot);
+    if (canHC && buoi === "sang" && !loi && /@/.test(m)) thuHoaCu.push(m);
+    if (!loi || (canHC && buoi === "toi")) return;   // sáng nay đã nhận thư hoạ cụ thì tối thôi, mỗi ngày một tin
+    if (canHC) loi += " " + hoaHC(tenNgayHC(hc.dot[0])) + " lớp mua hoạ cụ, cần gì đặt trên web trước " + tenHanHC(hc.dot[0]) + ".";
     // Mỗi bạn tối đa một tin một ngày: bạn có chuyện nhận buổi sáng, các bạn còn lại nhận buổi tối. Ngày lớp nghỉ thì thôi.
     const coChuyen = vang || noBai.length || (diemTB !== null && diemTB < DIEM_DAT);
     if (nghi || (buoi === "toi" && coChuyen)) return;
@@ -407,6 +442,7 @@ function guiNhacHocVien(buoi) {
       MailApp.sendEmail({ to: m, subject: "Anh nhắn " + (String(h.ten || "").trim().split(/\s+/).pop() || "em"), body: loi + "\n\nVào web lớp: " + WEB, name: "Lớp vẽ Thạch Thất" }); conThu--; thu++;
     }
   });
+  if (thuHoaCu.length) guiThuHoaCu(hc, thuHoaCu, conThu);
   console.log(buoi + ": đẩy " + day + ", email " + thu + ", máy hỏng " + hong);
 }
 // Chạy một lần để bật lời nhắn 6h sáng và 20h tối. Chạy lại không tạo trùng.

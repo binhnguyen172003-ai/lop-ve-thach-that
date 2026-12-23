@@ -1,5 +1,5 @@
 // =====================================================================
-//  TRỢ LÝ LỚP VẼ: bong bóng chat AI + bong bóng nhắc việc + soạn tin mua hoạ cụ
+//  TRỢ LÝ LỚP VẼ: bong bóng chat AI + bong bóng nhắc việc
 //  AI dùng Firebase AI Logic (Gemini). Khi chưa bật AI trong Firebase,
 //  trợ lý vẫn trả lời bằng bộ câu hỏi có sẵn bên dưới (không cần mạng AI).
 // =====================================================================
@@ -35,7 +35,8 @@ function lichHocText() {
   }).filter(Boolean).join("; ")).join("\n");
 }
 const lichThiText = () => LICH_THI.map(l => `${l.ten} · ${l.dot}: ${l.hienThi}/${NAM_THI}`).join("\n");
-const hoaCuText = () => HOA_CU.map(h => `${h.ten} (${h.loai}): ${vnd(h.gia)}`).join("; ");
+const dsHoaCu = () => window.__hoaCu?.ds() || HOA_CU;   // danh sách quản lý sửa trên web, chưa có thì dùng bản gốc
+const hoaCuText = () => dsHoaCu().map(h => `${h.ten} (${h.loai}): ${vnd(h.gia)}`).join("; ");
 function kienThuc() {
   return `TÊN LỚP: Lớp Vẽ Thạch Thất (tên cũ Dreamers), luyện thi năng khiếu Khối H và Khối V, quản lý: anh Bình (6 năm đứng lớp).
 LIÊN HỆ: gọi ${LIEN_HE.sdt}; Zalo tư vấn ${ZALO_HT}. ${LIEN_HE.coSo.map(c => `${c.ten}: ${c.diaChi}`).join(". ")}.
@@ -46,7 +47,7 @@ KHỐI H: thi hình hoạ người + bố cục trang trí màu (ngành đồ ho
 KHỐI V: thi Toán + hình hoạ tượng (+ Mỹ thuật 2/bố cục tuỳ trường) (ngành kiến trúc, quy hoạch, xây dựng – HAU, Xây dựng, ĐHQG).
 KHOÁ HỌC: Hình hoạ cơ bản (bắt đầu từ 0), Hình hoạ người (Khối H), Hình hoạ tượng (Khối V), Màu & bố cục màu (Khối H), Mỹ thuật 2 (Khối V), Ôn thi cấp tốc (tháng 3–5). Học thử miễn phí.
 GIÁO VIÊN: ${GIAO_VIEN.map(g => `${g.ten} (${g.vaiTro}${g.truong ? ", " + g.truong : ""})`).join("; ")}.
-HOẠ CỤ BÁN TẠI LỚP: ${hoaCuText()}.
+HOẠ CỤ: lớp KHÔNG bán sẵn, chỉ nhận đặt trước rồi mua hộ vào thứ Bảy hoặc sáng thứ Hai. Học viên đặt ở Tổng quan → Hoạ cụ, trước 21h hôm trước ngày mua, kèm chuyển khoản. Giá tham khảo: ${hoaCuText()}.
 HẠNG (RANK) trên web: F→E→D→C→B→A→S→SS→SSS→SSS+, kiếm XP bằng đi học (+10/buổi), nộp bài (+15), bài ≥8 điểm (+10), bài lên Bài vẽ nổi bật (+100, Top 1 thêm +25). Từ hạng A mỗi hạng cần thêm 2.000 XP.
 BÀI TẬP: anh chị chấm 3 tiêu chí hình cơ bản, sắc độ, tổng thể; chưa đạt tiêu chí nào thì phải làm lại và bấm "Nộp lại".
 HỌC PHÍ: không công bố trên web vì tuỳ khoá, số buổi và ưu đãi từng đợt; để lại SĐT hoặc nhắn Zalo ${ZALO_HT} để anh chị báo đúng mức và ưu đãi hiện có. Học thử 1 tuần, không học tiếp thì không mất phí; nếu học tiếp, học phí tính từ ngày đầu học thử.
@@ -107,9 +108,9 @@ const CAU = [
 ];
 function goiYHoaCu(khoi) {
   khoi = khoi || (nguoi && nguoi.khoi) || "";
-  const list = HOA_CU.filter(h => h.can && h.can.length && (!khoi || h.can.some(c => bo(khoi).includes(bo(c)) || c === "Cơ bản")));
+  const list = dsHoaCu().filter(h => h.can && h.can.length && (!khoi || h.can.some(c => bo(khoi).includes(bo(c)) || c === "Cơ bản")));
   return P(`Bộ cơ bản ${khoi ? "cho <b>" + esc(khoi) + "</b>" : "cho người mới"}:`) + UL(list.map(h => `${esc(h.ten)} · <b>${vnd(h.gia)}</b>`)) +
-    P(`Bấm <b>🛒 Soạn tin mua hoạ cụ</b> để Chì soạn sẵn tin gửi anh chị.`, `Đừng mua bút xịn rồi để trong hộp làm kỷ niệm nha.`);
+    P(`Lớp không bán sẵn, em đặt trước để lớp mua hộ vào thứ Bảy hoặc sáng thứ Hai, nhận đặt tới 21h hôm trước.`, `Đừng mua bút xịn rồi để trong hộp làm kỷ niệm nha.`);
 }
 function nhanXetHocTap() {
   if (nguoi && nguoi.vaiTro !== 'hv') return P(`Bạn đang đăng nhập với vai trò ${nguoi.vaiTro === 'ql' ? 'quản lý' : 'giáo viên'} nên không có dữ liệu đi học/nộp bài riêng để Chì đối chiếu đâu — mục này dành cho tài khoản học viên.`, `Muốn xem tiến độ của một bạn cụ thể thì vào <a href="#tai-khoan">Quản lý lớp</a>, Chì ở đây chỉ đánh giá dữ liệu của chính tài khoản đang hỏi thôi.`);
@@ -331,14 +332,13 @@ function dung() {
     </section>
     <section class="tl-khung tl-chat" id="tl-chat" hidden aria-label="Trợ lý Bé Chì">
       <header class="tl-keo" title="Giữ và kéo để di chuyển"><span class="tl-av">✏️</span><div><b>Bé Chì</b><small id="tl-che">Trợ lý lầy lội của lớp</small></div><button type="button" class="tl-x" data-to aria-label="Phóng to"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button><button type="button" class="tl-x" data-dong aria-label="Đóng">✕</button></header>
-      <div class="tl-tabs"><button type="button" data-tab="hoi" aria-selected="true">💬 Hỏi đáp</button><button type="button" data-tab="bt" aria-selected="false" hidden>📝 Bài tập<span class="tl-bt-dem" id="tl-bt-dem" hidden></span></button><button type="button" data-tab="mua" aria-selected="false">🛒 Mua hoạ cụ</button><button type="button" data-tab="dk" aria-selected="false" hidden>📝 Đăng ký tư vấn</button></div>
+      <div class="tl-tabs"><button type="button" data-tab="hoi" aria-selected="true">💬 Hỏi đáp</button><button type="button" data-tab="bt" aria-selected="false" hidden>📝 Bài tập<span class="tl-bt-dem" id="tl-bt-dem" hidden></span></button><button type="button" data-tab="dk" aria-selected="false" hidden>📝 Đăng ký tư vấn</button></div>
       <div class="tl-hoi" id="tl-hoi">
         <div class="tl-tin" id="tl-tin" aria-live="polite"></div>
         <div class="tl-goi" id="tl-goi"></div>
         <form class="tl-go" id="tl-go"><input id="tl-nd" aria-label="Câu hỏi cho Chì" maxlength="400" autocomplete="off" placeholder="Hỏi Chì về lớp, khối thi, hoạ cụ…"><button class="btn small primary" type="submit">Gửi</button></form>
       </div>
       <div class="tl-bt" id="tl-bt" hidden></div>
-      <div class="tl-mua" id="tl-mua" hidden></div>
       <div class="tl-dk" id="tl-dk" hidden></div>
     </section>`;
   document.body.append(w);
@@ -391,9 +391,8 @@ function dung() {
   document.addEventListener("keydown", e => { if (e.key === "Escape") chat.hidden = pNhac.hidden = true; });
   w.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => {
     w.querySelectorAll("[data-tab]").forEach(x => x.setAttribute("aria-selected", x === b));
-    $("#tl-hoi").hidden = b.dataset.tab !== "hoi"; $("#tl-bt").hidden = b.dataset.tab !== "bt"; $("#tl-mua").hidden = b.dataset.tab !== "mua"; $("#tl-dk").hidden = b.dataset.tab !== "dk";
+    $("#tl-hoi").hidden = b.dataset.tab !== "hoi"; $("#tl-bt").hidden = b.dataset.tab !== "bt"; $("#tl-dk").hidden = b.dataset.tab !== "dk";
     if (b.dataset.tab === "bt") veBT();
-    if (b.dataset.tab === "mua") veMua();
     if (b.dataset.tab === "dk") veDK();
   });
   // Bàn phím điện thoại bật lên: co khung chat vào phần màn hình còn lại, ô nhập luôn nằm trên bàn phím
@@ -561,8 +560,9 @@ Câu hỏi người dùng: ${q}`);
   } finally { dangTraLoi = false; }
 }
 function themNutMua(el) {
-  const b = document.createElement("button"); b.type = "button"; b.className = "tl-lich-nut chinh tl-nut-mua"; b.textContent = "🛒 Soạn tin mua hoạ cụ";
-  b.onclick = () => document.querySelector('#tl-chat [data-tab="mua"]').click(); el.append(b);
+  if (nguoi?.vaiTro !== "hv" || !window.__hoaCu) return;
+  const b = document.createElement("button"); b.type = "button"; b.className = "tl-lich-nut chinh tl-nut-mua"; b.textContent = "🛒 Đặt hoạ cụ";
+  b.onclick = () => { if (window.__hoaCu.mo()) $("#tl-chat").hidden = true; }; el.append(b);
 }
 
 /* ---------- Bài tập trong khung chat (chỉ học viên) ---------- */
@@ -602,40 +602,6 @@ function veBT() {
     diDen({ link: "#bai-tap", hw: "tat", dich: `[data-nhac-id="${CSS.escape("bt-" + x.id)}"]` }); });
   box.querySelectorAll("[data-bt-hoi]").forEach(b => b.onclick = () => { const x = ds[+b.dataset.btHoi]; $('#tl-chat [data-tab="hoi"]').click();
     $("#tl-nd").value = `Bài "${x.ten}" em nên ${x.trangThai === "lamlai" ? "sửa" : "làm"} thế nào?`; $("#tl-nd").focus({ preventScroll: true }); });
-}
-
-/* ---------- Soạn tin mua hoạ cụ ---------- */
-let gio = store.get("lvtt-gio", {});
-function veMua() {
-  const nhom = [...new Set(HOA_CU.map(h => h.loai))];
-  const khoi = (nguoi && nguoi.khoi) || "";
-  const tong = HOA_CU.reduce((a, h) => a + (gio[h.ma] || 0) * h.gia, 0), n = Object.values(gio).reduce((a, b) => a + b, 0);
-  $("#tl-mua").innerHTML = `<div class="tl-mua-dau"><span>Chọn món cần mua, Chì soạn tin gửi anh chị.</span><button type="button" class="btn small" id="tl-goi-y">✨ Gợi ý bộ cơ bản${khoi ? " " + esc(khoi) : ""}</button></div>
-    <div class="tl-mua-ds">${nhom.map(g => `<h4>${esc(g)}</h4>${HOA_CU.filter(h => h.loai === g).map(h => `<div class="tl-mon"><span>${esc(h.ten)}<small>${vnd(h.gia)}</small></span>
-      <span class="tl-sl"><button type="button" data-m="${h.ma}" data-d="-1" aria-label="Bớt">−</button><b>${gio[h.ma] || 0}</b><button type="button" data-m="${h.ma}" data-d="1" aria-label="Thêm">+</button></span></div>`).join("")}`).join("")}</div>
-    <div class="tl-mua-cuoi"><div><b>${n} món · ${vnd(tong)}</b><small>Giá tham khảo theo sổ của lớp, anh chị xác nhận lại khi giao.</small></div>
-      <textarea id="tl-tin-mua" rows="5" readonly>${esc(tinMua())}</textarea>
-      <div class="tl-mua-nut"><button type="button" class="btn small" id="tl-chep" ${n ? "" : "disabled"}>📋 Sao chép</button>
-      ${nguoi && nguoi.vaiTro === "hv" ? `<button type="button" class="btn small primary" id="tl-gui" ${n ? "" : "disabled"}>📨 Gửi anh chị trên web</button>` : ""}
-      <a class="btn small" href="${ZALO_LINK}" target="_blank" rel="noopener">Mở Zalo anh chị</a>
-      ${n ? `<button type="button" class="btn small" id="tl-xoa">Xoá giỏ</button>` : ""}</div></div>`;
-  $("#tl-mua").querySelectorAll("[data-m]").forEach(b => b.onclick = () => { const m = b.dataset.m; gio[m] = Math.max(0, (gio[m] || 0) + Number(b.dataset.d)); if (!gio[m]) delete gio[m]; store.set("lvtt-gio", gio); veMua(); });
-  $("#tl-goi-y").onclick = () => { HOA_CU.filter(h => h.can && h.can.some(c => c === "Cơ bản" || (khoi && bo(khoi).includes(bo(c))))).forEach(h => gio[h.ma] = gio[h.ma] || 1); store.set("lvtt-gio", gio); veMua(); };
-  const chep = $("#tl-chep"); if (chep) chep.onclick = async () => { try { await navigator.clipboard.writeText(tinMua()); chep.textContent = "Đã chép ✓"; } catch (e) { $("#tl-tin-mua").select(); document.execCommand("copy"); chep.textContent = "Đã chép ✓"; } };
-  const gui = $("#tl-gui"); if (gui) gui.onclick = async () => {
-    gui.disabled = true; gui.textContent = "Đang gửi…";
-    try { await window.__guiTinThay(tinMua()); gui.textContent = "Đã gửi anh chị ✓"; gio = {}; store.set("lvtt-gio", gio); setTimeout(veMua, 1500); }
-    catch (e) { gui.disabled = false; gui.textContent = "Chưa gửi được, thử lại"; }
-  };
-  const xoa = $("#tl-xoa"); if (xoa) xoa.onclick = () => { gio = {}; store.set("lvtt-gio", gio); veMua(); };
-}
-function tinMua() {
-  const ds = HOA_CU.filter(h => gio[h.ma]);
-  if (!ds.length) return "Chưa chọn món nào.";
-  const tong = ds.reduce((a, h) => a + gio[h.ma] * h.gia, 0);
-  return `🛒 ĐĂNG KÝ MUA HOẠ CỤ\nHọc viên: ${(nguoi && nguoi.ten) || "…"}${nguoi && nguoi.coso ? " · " + nguoi.coso : ""}\n` +
-    ds.map((h, i) => `${i + 1}. ${h.ten} × ${gio[h.ma]} = ${vnd(gio[h.ma] * h.gia)}`).join("\n") +
-    `\nTổng tạm tính: ${vnd(tong)}\nEm nhận ở buổi học gần nhất ạ.`;
 }
 
 /* ---------- Nhắc việc ---------- */
@@ -725,7 +691,7 @@ function hopVaiTro() {
   $("#tl-che").textContent = k ? "Thường trả lời ngay · học thử 1 tuần" : "Trợ lý học tập của lớp";
   $("#tl-chat-nut").setAttribute("aria-label", k ? "Chat tư vấn" : "Hỏi trợ lý Bé Chì");
   $('#tl-chat [data-tab="bt"]').hidden = nguoi?.vaiTro !== "hv"; veBT();
-  $('#tl-chat [data-tab="mua"]').hidden = k; $('#tl-chat [data-tab="dk"]').hidden = !k;
+  $('#tl-chat [data-tab="dk"]').hidden = !k;
   const dang = $('#tl-chat [data-tab][aria-selected="true"]'); if (dang && dang.hidden) $('#tl-chat [data-tab="hoi"]').click();
   $("#tl-nd").placeholder = k ? "Hỏi về khoá học, học phí, lịch học…" : "Hỏi Chì về lớp, khối thi, hoạ cụ…";
   veGoi();

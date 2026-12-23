@@ -190,3 +190,20 @@ test("gửi lại sau khi rớt mạng không lưu trùng ảnh; nhật ký ngà
   assert.equal(o.reduce((a, [, v]) => a + JSON.parse(v).length, 0), 303);
   m.bao(); assert.equal((m.thu[0].htmlBody.match(/Nguyễn An/g) || []).length, 303);
 });
+
+test("thư đặt hoạ cụ: thứ Sáu gửi một thư ẩn danh, bỏ bạn đã đặt và tạm nghỉ, bạn có chuyện thì ghép vào lời nhắn; tắt hoặc ngày khác thì không gửi; nội dung khớp với web", async () => {
+  const { loiNhacHoaCu } = await import("../assets/js/hoa-cu.js");
+  const S = v => ({ stringValue: v }), I = v => ({ integerValue: String(v) }), M = o => ({ mapValue: { fields: o } }), A = v => ({ arrayValue: { values: v } });
+  const dung = (ngay, nhac = true) => { const m = may({ bang: {
+    hocvien: [["a@x.com", { ten: S("An") }], ["b@x.com", { ten: S("Bình") }], ["c@x.com", { ten: S("Chi") }], ["d@x.com", { ten: S("Dũng"), tamNghi: A([M({ tu: S("2026-12-20") })]) }], ["e@x.com", { ten: S("Yến") }]],
+    baitap: [["b1", { ten: S("Tĩnh vật"), han: S("2026-12-20") }]],
+    tiendo: [["a@x.com", { baitap: M({ b1: I(1) }) }], ["b@x.com", { baitap: M({ b1: I(1) }), hoaCu: M({ "2026-12-26": M({ mon: A([M({ ten: S("Tẩy"), sl: I(1) })]) }) }) }], ["e@x.com", { baitap: M({ b1: I(1) }) }]], diemdanh: [], nhanxet: [] } });
+    const f = m.ctx.Utilities.formatDate; m.ctx.Utilities.formatDate = (a, b, k) => k === "yyyy-MM-dd" ? ngay : f(a, b, k); m.ctx.lopNghi = () => false; m.ctx.tuVinhDanh = () => {};
+    m.ctx.docWeb = d => d === "giaotrinh/_hoacu" ? { nhac, ngayMua: [6, 1], ds: [{ ten: "Tẩy", gia: 8000, can: ["Cơ bản"] }, { ten: "Combo", gia: 1250000, can: ["Khối H"] }] } : null; return m; };
+  const m = dung("2026-12-25"); m.ctx.guiNhacHocVien("sang");
+  const hc = m.thu.find(t => t.bcc), rieng = m.thu.find(t => t.to === "c@x.com"); assert.equal(m.thu.length, 2); assert.equal(hc.to, "thay@example.com"); assert.equal(hc.bcc, "a@x.com,e@x.com");
+  const w = loiNhacHoaCu(["2026-12-26", "2026-12-28"], [{ ten: "Tẩy", gia: 8000, can: ["Cơ bản"] }, { ten: "Combo", gia: 1250000, can: ["Khối H"] }]); assert.equal(hc.subject, w.tieuDe); assert.equal(hc.body, w.noiDung + "https://binhnguyen172003-ai.github.io/lop-ve-thach-that/#hoa-cu");
+  assert.match(rieng.body, /Thứ Bảy 26\/12 lớp mua hoạ cụ, cần gì đặt trên web trước 21h thứ Sáu 25\/12\./);
+  for (const [n, b] of [["2026-12-25", false], ["2026-12-24", true], ["2026-12-27", true]]) { const x = dung(n, b); x.ctx.guiNhacHocVien("sang"); assert.ok(!x.thu.some(t => t.bcc), n); }   // chủ nhật: tuần đó đã nhắc từ thứ Sáu
+  const it = dung("2026-12-25"); it.ctx.MailApp.getRemainingDailyQuota = () => 8; it.ctx.guiNhacHocVien("sang"); assert.equal(it.thu.find(t => t.bcc).bcc, "a@x.com");   // sắp hết lượt thư trong ngày thì chỉ gửi trong hạn mức
+});
