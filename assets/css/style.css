@@ -5105,3 +5105,10 @@ nav.on-hero .wrap .nav-phan .nav-p:not([aria-pressed="true"]),nav.on-hero .wrap>
   .acc-nav{background:var(--paper)}:root[data-theme="dark"] nav:not(.on-hero){background:#15171b}
   .dock.glass,.dock{background:#111418}
 }
+/* Nội quy lớp trong phiếu tạo tài khoản và thẻ chờ duyệt */
+.nq{margin:0;padding:14px 16px;border:1px solid var(--rule);border-radius:12px;min-width:0}
+.nq legend{padding:0 6px;font-weight:700}.nq p{margin:0 0 8px}
+[data-noi-quy] h4{margin:12px 0 6px;font-size:.95rem}
+.nq .mv-ds{color:inherit;margin:0 0 10px;gap:6px;font-weight:400}
+.nq .check{margin-top:14px;padding-top:12px;border-top:1px solid var(--rule)}
+#wait-nq{margin:0 0 14px}

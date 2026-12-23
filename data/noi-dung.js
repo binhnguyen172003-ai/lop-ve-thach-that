@@ -390,3 +390,22 @@ export const BAN_TIN = [
     link: "https://hau.edu.vn/home_c08/Thong-bao-ke-hoach-to-chuc-thi-nang-khieu-nam-2027-cua-Truong-Dai-hoc-Kien-truc-Ha-Noi_n4942.html",
     anh: "assets/img/tin/tuyen-sinh-2027.jpg" },
 ];
+
+// NỘI QUY LỚP: hiện ở "Buổi học đầu tiên" và ở phiếu tạo tài khoản (học viên phải đồng ý mới được duyệt).
+// Sửa chữ ở đây là cả hai chỗ đổi theo. Khi thay đổi điều quan trọng thì đổi luôn NOI_QUY_BAN thành ngày sửa.
+// taiLop: true = chỉ áp dụng khi học tại lớp, học viên Online không thấy.
+export const NOI_QUY_BAN = "2026-12-22";
+export const NOI_QUY = [
+  { nhom: "Ở lớp", taiLop: true, y: [
+    "Lớp điểm danh và ký bài vẽ mỗi buổi.",
+    "Giữ trật tự, không làm ồn ảnh hưởng cả lớp.",
+    "Tắt chuông điện thoại, không nhắn tin hay nghịch điện thoại trong giờ.",
+    "Lớp lo giấy vẽ 1–2 tờ mỗi buổi. Muốn mua thêm giấy luyện ở nhà thì báo lớp trưởng.",
+    "Về thì bóc bài mang về, cất gọn ghế, để bảng đúng chỗ và dọn rác quanh chỗ mình ngồi." ] },
+  { nhom: "Bài về nhà", y: [
+    "Học buổi nào làm bài về nhà của buổi đó, xong chụp ảnh nộp trên web.",
+    "Thiếu bài về nhà thì buổi sau vẽ bù, chưa lên bài mới." ] },
+  { nhom: "Nghỉ học và học phí", y: [
+    "Nghỉ buổi nào thì báo trước và học bù trong tháng. Tự ý nghỉ thì không được bù.",
+    "Đóng học phí đúng hạn lớp báo. Chưa đóng kịp thì báo anh trước." ] },
+];

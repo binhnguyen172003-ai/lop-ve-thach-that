@@ -149,7 +149,8 @@ service cloud.firestore {
         && request.resource.data.gmail == mail
         && request.resource.data.vaiTro in ['hocvien', 'giaovien']
         && request.resource.data.keys().hasOnly(['vaiTro', 'gmail', 'ten', 'namSinh', 'ngaySinh', 'truongThi', 'sdt', 'sdtPh', 'truong', 'lopHoc',
-             'khuVuc', 'coso', 'chuongTrinh', 'khoi', 'namThi', 'mucTieu', 'ghiChu', 'guiLuc'])
+             'khuVuc', 'coso', 'chuongTrinh', 'khoi', 'namThi', 'mucTieu', 'ghiChu', 'noiQuy', 'guiLuc'])
+        && shortText(request.resource.data, 'noiQuy', 20)
         && request.resource.data.ten is string && request.resource.data.ten.size() > 0 && request.resource.data.ten.size() <= 80
         && shortText(request.resource.data, 'sdt', 15)
         && shortText(request.resource.data, 'sdtPh', 15)

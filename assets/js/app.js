@@ -25,7 +25,7 @@ import { createResourceCache } from "./resource-cache.js?v=20261013resourceFast"
 import { soSanhTenHocVien } from "./ten-hoc-vien.js?v=20261010bs";
 import { GO_KHOI_CA, thuocDanhSachCa } from "./danh-sach-ca.js?v=20261010bs";
 import * as vanTay from "./van-tay.js?v=20261013removed";
-import { LIEN_HE, NAM_THI, LICH_THI, BO_LOC_TRUONG, CA_HOC, THOI_GIAN_BIEU, BAI_VE, BANG_VANG, TRUONG, MUC_TIEU, GIAO_VIEN, VIDEO_BIA, BAI_NOI_BAT, THANH_TUU_TRAO, XP_THUONG, AVATAR, SO_DU_THI, HOA_CU, TON_DAU_KY, BAN_TIN, SAN_PHAM, LICH_THI_CAP_NHAT, DO_MANG, MANG_XA_HOI } from "../../data/noi-dung.js?v=20261206dates";
+import { NOI_QUY, NOI_QUY_BAN, LIEN_HE, NAM_THI, LICH_THI, BO_LOC_TRUONG, CA_HOC, THOI_GIAN_BIEU, BAI_VE, BANG_VANG, TRUONG, MUC_TIEU, GIAO_VIEN, VIDEO_BIA, BAI_NOI_BAT, THANH_TUU_TRAO, XP_THUONG, AVATAR, SO_DU_THI, HOA_CU, TON_DAU_KY, BAN_TIN, SAN_PHAM, LICH_THI_CAP_NHAT, DO_MANG, MANG_XA_HOI } from "../../data/noi-dung.js?v=20261206dates";
 
 // Firebase được tải riêng, để phần giới thiệu vẫn chạy kể cả khi mạng chậm hoặc chưa cấu hình.
 const FB = "https://www.gstatic.com/firebasejs/10.12.2/";
@@ -2334,6 +2334,8 @@ function renderAccount(pending) {
   if (pendingReq && !editingReq) {
     $("#who-status").innerHTML = `<span class="chip line">Chờ duyệt</span>`;
     $("#wait-text").textContent = `Em đã gửi ngày ${fmtDate(pendingReq.guiLuc)}. Anh chị duyệt xong, trang này tự mở khoá, em không cần làm gì thêm.`;
+    $("#wait-nq").hidden = !(pendingReq.vaiTro === "hocvien" && !nqCua(pendingReq));   // bản lưu trên máy không có vaiTro: chưa đọc được phiếu thật thì chưa hỏi
+    if (!$("#wait-nq").hidden) $("#wait-text").textContent = `Em đã gửi ngày ${fmtDate(pendingReq.guiLuc)}.`;
     setStep(3); return;
   }
   $("#who-status").innerHTML = `<span class="chip line">Chưa gửi thông tin</span> Làm tiếp bước 2 ở bên dưới.`;
@@ -3490,11 +3492,11 @@ function renderRequests() {
   // Số điện thoại bấm được để gọi hoặc lưu danh bạ
   const soDt = (so, nhan) => { const s = String(so || "").replace(/\D/g, ""); return s
     ? `<a class="req-sdt" href="tel:${esc(s)}">${esc(so)}<small>${esc(nhan)}</small></a>` : ""; };
-  $("#requests").innerHTML = requests.map(r => {
+  $("#requests").innerHTML = requests.map(boDauNQ).map(r => {
     const gv = r.vaiTro === "giaovien";
     return `<div class="req-item">
       <div class="req-head"><div class="req-ai"><b>${v(r.ten)}</b> <span class="chip ${gv ? "" : "ok"}">${gv ? "Giáo viên" : "Học viên"}</span>
-        <span class="muted num">Gửi ${fmtDate(r.guiLuc)}</span></div>
+        <span class="muted num">Gửi ${fmtDate(r.guiLuc)}</span>${gv ? "" : r.noiQuy ? `<span class="chip ok">Đã đồng ý nội quy</span>` : `<span class="chip warn">Chưa đồng ý nội quy</span>`}</div>
         <div class="req-nut"><button class="btn small" data-no="${esc(r.id)}">Từ chối</button><button class="btn small primary" data-ok="${esc(r.id)}">✓ ${gv ? "Duyệt giáo viên" : "Duyệt học viên"}</button></div></div>
       <p class="req-tom">${tomTat(r) || `<span class="muted">Chưa điền thông tin lớp</span>`}</p>
       <div class="req-lh">${soDt(r.sdtPh, "bố mẹ")}${soDt(r.sdt, gv ? "điện thoại" : "của em")}
@@ -3513,8 +3515,9 @@ function renderRequests() {
   }).join("");
   $$("#requests [data-ok]").forEach(b => b.onclick = async () => {
     if (b.disabled) return; // đang duyệt: bỏ qua lần bấm thứ hai
-    const r = requests.find(x => x.id === b.dataset.ok); if (!r) return;
+    const goc = requests.find(x => x.id === b.dataset.ok); if (!goc) return; const r = boDauNQ(goc);
     const khoaHoc = khoaDaChon(r.id), la = ($(`[data-cv="${CSS.escape(r.id)}"]`) || {}).value || (r.vaiTro === "giaovien" ? "Trợ giảng" : "Học viên");
+    if (la === "Học viên" && !r.noiQuy) return toast(`${r.ten} chưa đồng ý nội quy. Nhắc em mở web, vào Tài khoản, bấm đồng ý rồi duyệt.`, "err");
     const { id, ...data } = r, vaiTro = la === "Học viên" ? "hocvien" : "giaovien", cv = la; delete data.vaiTro;
     const batch = writeBatch(db);
     if (vaiTro === "giaovien") batch.set(doc(db, "giaovien", r.id), { ten: r.ten, gmail: r.gmail, sdt: r.sdt || "", coso: r.coso || "", ghiChu: r.ghiChu || "", chucVu: cv, mon: ($(`[data-mon="${CSS.escape(r.id)}"]`) || {}).value || "", duyetLuc: Date.now() });
@@ -5557,10 +5560,11 @@ async function onUser(u) {
   if (!isTeacher && !approved) { ycDoc = await requestData; pending = ycDoc || pending; }
   if (user !== u) return;
   // Phiếu lần trước bị máy chủ từ chối: tự gửi lại khi học viên mở web.
-  const unsent = !isTeacher && !approved && !ycDoc ? store.get(UNSENT + mail, null) : null;
+  let unsent = !isTeacher && !approved && !ycDoc ? store.get(UNSENT + mail, null) : null;
+  if (unsent && unsent.vaiTro === "hocvien" && !unsent.noiQuy) unsent = null;   // phiếu cũ chưa đồng ý nội quy: để em mở form gửi lại
   if (unsent) {
     try {
-      await setDoc(doc(db, "yeucau", mail), { ...unsent, guiLuc: Date.now() });
+      await guiPhieu(mail, { ...unsent, guiLuc: Date.now() });
       store.set(UNSENT + mail, null); dropDraft("nhap-tk-" + mail);
       pending = unsent; guiEmailThongBao(unsent, "Phiếu này trước đó chưa lưu được, nay đã tự gửi lại thành công.");
       toast("Phiếu của em đã gửi được cho anh chị.");
@@ -5936,6 +5940,31 @@ function submitTo(form, statusEl, busy, okMsg, write, keep) {
     } catch (e) { mo(); loi(); }
   });
 }
+// Luật Firebase bản cũ chưa có trường noiQuy sẽ từ chối phiếu: gửi lại, ghi dấu đồng ý vào cuối lời nhắn để không mất phiếu nào.
+const NQ_DAU = /\s*\[Đồng ý nội quy ([\d-]+)\]/;
+const nqCua = r => r.noiQuy || (NQ_DAU.exec(r.ghiChu || "") || [])[1] || "";
+const boDauNQ = r => ({ ...r, noiQuy: nqCua(r), ghiChu: String(r.ghiChu || "").replace(NQ_DAU, "") });
+async function guiPhieu(m, data, opt) {
+  const ref = doc(db, "yeucau", m), ghi = d => opt ? setDoc(ref, d, opt) : setDoc(ref, d);
+  try { await ghi(data); } catch (e) {
+    if (!data.noiQuy || !e || e.code !== "permission-denied") throw e;
+    const { noiQuy, ...cu } = data, dau = ` [Đồng ý nội quy ${noiQuy}]`;
+    await ghi({ ...cu, ghiChu: String(cu.ghiChu || "").slice(0, 300 - dau.length) + dau });
+  }
+}
+/* Nội quy lớp (data/noi-dung.js): "Buổi học đầu tiên", phiếu tạo tài khoản, thẻ chờ duyệt */
+function veNoiQuy() {
+  $$("[data-noi-quy]").forEach(o => { const onl = o.dataset.noiQuy === "cs" && $("#rg-cs").value === "Online";
+    o.innerHTML = NOI_QUY.filter(n => !(onl && n.taiLop)).map(n => `<h4>${esc(n.nhom)}</h4><ul class="mv-ds">${n.y.map(t => `<li>${esc(t)}</li>`).join("")}</ul>`).join(""); });
+}
+veNoiQuy(); $("#rg-cs").addEventListener("change", veNoiQuy);
+// Phiếu gửi từ trước khi có nội quy: học viên bấm đồng ý ngay ở thẻ chờ duyệt, không phải điền lại
+$("#btn-nq").onclick = async () => {
+  const nut = $("#btn-nq"), cu = pendingReq, m = mail; if (nut.disabled || !db || !cu) return; nut.disabled = true;
+  try { await timed("Đồng ý nội quy", guiPhieu(m, { ghiChu: cu.ghiChu || "", noiQuy: NOI_QUY_BAN }, { merge: true })); if (mail !== m) return;
+    const moi = { ...cu, noiQuy: NOI_QUY_BAN }; renderAccount(moi); saveSession(moi); toast("Đã ghi nhận ✓ Em chờ anh chị duyệt nhé."); }
+  catch (e) { toast("Chưa gửi được. Kiểm tra mạng rồi bấm lại.", "err"); } finally { nut.disabled = false; }
+};
 /* Đăng ký tài khoản: lưu vào Firebase + gửi email báo cho anh chị */
 const cleanPhone = x => String(x || "").replace(/[\s.\-()]/g, "");
 const okPhone = x => /^(0|\+84)\d{9,10}$/.test(cleanPhone(x));
@@ -5952,6 +5981,7 @@ $("#f-reg").addEventListener("submit", async ev => {
   if (gv && !okPhone(v("#rg-sdtgv"))) return bad("Số điện thoại chưa đúng. Viết 10 số, bắt đầu bằng số 0.", "#rg-sdtgv");
   if (!gv && !okPhone(v("#rg-sdtph"))) return bad("Số điện thoại bố mẹ chưa đúng. Viết 10 số, bắt đầu bằng số 0.", "#rg-sdtph");
   if (!gv && v("#rg-sdt") && !okPhone(v("#rg-sdt"))) { $("#f-reg details").open = true; return bad("Số điện thoại của em chưa đúng. Viết 10 số, hoặc để trống.", "#rg-sdt"); }
+  if (!gv && !$("#rg-nq").checked) return bad("Em đọc nội quy lớp rồi tích ô đồng ý nhé.", "#rg-nq");
   const data = gv
     ? { vaiTro: "giaovien", gmail: mail, ten: v("#rg-ten"), sdt: cleanPhone(v("#rg-sdtgv")), coso: v("#rg-cs"), ghiChu: v("#rg-gc"), guiLuc: Date.now() }
     : {
@@ -5959,14 +5989,14 @@ $("#f-reg").addEventListener("submit", async ev => {
       sdt: cleanPhone(v("#rg-sdt")), sdtPh: cleanPhone(v("#rg-sdtph")),
       truong: v("#rg-truong"), lopHoc: v("#rg-lophoc"), khuVuc: v("#rg-kv"), coso: v("#rg-cs"),
       chuongTrinh: v("#rg-ct"), khoi: v("#rg-khoi"), truongThi: v("#rg-truongthi"), namThi: v("#rg-namthi"), mucTieu: v("#rg-mt"), ghiChu: v("#rg-gc"),
-      guiLuc: Date.now()
+      noiQuy: NOI_QUY_BAN, guiLuc: Date.now()
     };
   const nut = $("#rg-btn"); if (nut.disabled) return; // đang gửi: bỏ qua lần bấm thứ hai
   const forMail = mail;
   store.set(UNSENT + forMail, data); // đóng trang giữa chừng thì lần sau mở lại web tự gửi lại
   st.textContent = "Đang gửi cho anh chị…"; nut.disabled = true;
   const t = performance.now();
-  const gui = setDoc(doc(db, "yeucau", mail), data);
+  const gui = guiPhieu(mail, data);
   const daNhan = () => { if (mail !== forMail) return; editingReq = false; renderAccount(data); saveSession(data); };
   choXacNhan(gui).then(kq => { if (kq === "cho" && mail === forMail) { st.textContent = CHO_MANG; st.classList.add("err"); } }, () => {});
   gui.finally(() => { nut.disabled = false; }).catch(() => {});
@@ -6024,7 +6054,7 @@ $("#btn-edit").onclick = () => {
   set("#rg-ten", r.ten); set("#rg-nam", r.ngaySinh || ""); set("#rg-truongthi", r.truongThi || ""); set("#rg-sdtph", r.sdtPh); set("#rg-cs", r.coso); set("#rg-ct", r.chuongTrinh);
   set("#rg-sdt", r.vaiTro === "giaovien" ? "" : r.sdt); set("#rg-sdtgv", r.vaiTro === "giaovien" ? r.sdt : "");
   set("#rg-truong", r.truong); set("#rg-lophoc", r.lopHoc); set("#rg-kv", r.khuVuc); set("#rg-khoi", r.khoi);
-  set("#rg-namthi", r.namThi); set("#rg-mt", r.mucTieu); set("#rg-gc", r.ghiChu);
+  set("#rg-namthi", r.namThi); set("#rg-mt", r.mucTieu); set("#rg-gc", boDauNQ(r).ghiChu); $("#rg-nq").checked = !!nqCua(r); veNoiQuy();
   renderAccount(pendingReq);
 };
 $("#btn-check").onclick = async () => {

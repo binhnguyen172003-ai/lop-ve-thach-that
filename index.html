@@ -358,13 +358,7 @@
     </div>
     <div class="mv-panel" role="tabpanel" id="mv-2" aria-labelledby="mvt-2" hidden>
       <h3>Nội quy lớp học</h3>
-      <ul class="mv-ds">
-        <li>Lớp điểm danh và ký bài vẽ mỗi buổi.</li>
-        <li>Giữ trật tự, không làm ồn ảnh hưởng cả lớp.</li>
-        <li>Tắt chuông điện thoại, không nhắn tin hay nghịch điện thoại trong giờ.</li>
-        <li>Lớp lo giấy vẽ 1–2 tờ mỗi buổi. Muốn mua thêm giấy luyện ở nhà thì báo lớp trưởng.</li>
-        <li>Về thì bóc bài mang về, cất gọn ghế, để bảng đúng chỗ và dọn rác quanh chỗ mình ngồi.</li>
-      </ul>
+      <div data-noi-quy></div>
     </div>
     <div class="mv-panel" role="tabpanel" id="mv-3" aria-labelledby="mvt-3" hidden>
       <h3>Các trường mỹ thuật thi những gì</h3>
@@ -888,7 +882,7 @@
   <!-- Bước 2: gửi thông tin -->
   <div class="card step-card" id="card-reg" hidden>
     <h3 style="margin-bottom:4px">Gửi thông tin cho anh chị</h3>
-    <p class="muted" id="reg-hint" style="margin-bottom:16px">Điền 5 ô có dấu <span class="req">*</span> là đủ. Mất khoảng 1 phút.</p>
+    <p class="muted" id="reg-hint" style="margin-bottom:16px">Điền các ô có dấu <span class="req">*</span>, đọc nội quy lớp rồi gửi. Mất khoảng 2 phút.</p>
     <form id="f-reg">
       <label for="rg-vt">Em là<select id="rg-vt"><option value="hocvien">Học sinh</option><option value="giaovien">Trợ giảng / Giáo viên của lớp</option></select></label>
       <label for="rg-ten"><span>Họ và tên <span class="req">*</span></span><input id="rg-ten" required maxlength="80" autocomplete="name" placeholder="VD: Nguyễn Văn An"></label>
@@ -911,6 +905,12 @@
         <label for="rg-mt" style="margin-top:12px">Trường hoặc ngành muốn vào<input id="rg-mt" maxlength="120" placeholder="VD: ĐH Kiến trúc HN"></label>
       </details>
       <label for="rg-gc">Lời nhắn cho anh chị<textarea id="rg-gc" maxlength="300" placeholder="Không bắt buộc"></textarea></label>
+      <fieldset class="nq chi-hv" id="rg-nq-khung">
+        <legend>Nội quy lớp</legend>
+        <p class="muted">Em đọc hết nội quy. Đồng ý thì anh chị mới duyệt tài khoản.</p>
+        <div data-noi-quy="cs"></div>
+        <label class="check" for="rg-nq"><input id="rg-nq" type="checkbox" required> <span><b>Em đã đọc và đồng ý thực hiện nội quy lớp.</b></span></label>
+      </fieldset>
       <label class="check" for="rg-dy"><input id="rg-dy" type="checkbox" required> <span class="chi-hv-text">Bố mẹ em đã đồng ý cho em gửi thông tin này. Chỉ anh chị của lớp xem được.</span></label>
       <div><button class="btn primary big" type="submit" id="rg-btn">Gửi cho anh chị</button></div>
       <p class="status" id="rg-status" style="margin-top:8px"></p>
@@ -921,6 +921,11 @@
   <div class="card step-card done-card" id="card-wait" hidden>
     <h3>Đã gửi, em chờ anh chị duyệt nhé</h3>
     <p class="muted" id="wait-text" style="margin-block:6px 14px">Anh chị duyệt xong, em mở lại trang này là vào học được.</p>
+    <div class="nq" id="wait-nq" hidden>
+      <p><b>Còn một bước:</b> em đọc nội quy lớp rồi bấm đồng ý, anh chị mới duyệt được.</p>
+      <div data-noi-quy></div>
+      <button class="btn primary big" id="btn-nq" type="button">Em đã đọc và đồng ý nội quy</button>
+    </div>
     <div class="ctas" style="margin-top:0"><button class="btn" id="btn-check" type="button">Kiểm tra lại</button><button class="btn" id="btn-edit" type="button">Sửa thông tin đã gửi</button></div>
   </div>
 
