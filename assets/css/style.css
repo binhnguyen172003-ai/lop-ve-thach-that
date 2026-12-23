@@ -5119,3 +5119,5 @@ nav.on-hero .wrap .nav-phan .nav-p:not([aria-pressed="true"]),nav.on-hero .wrap>
 .tbuoi-tim{display:block;margin:16px 0 12px}.tbuoi-lop li[hidden]{display:none}
 .seed-box{margin:40px 0 28px;padding:20px}.seed-nut{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:12px 0}.seed-box>p{margin-block:14px 0}
 .teacher>h3{margin-top:28px}
+.tbuoi-kt ul+h3{margin-top:28px}
+.tbuoi-bai>h2+p{margin-top:12px}
