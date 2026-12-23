@@ -36,20 +36,25 @@ function doPost(e) {
     if (tep.some(x => !x)) return loi("Có ảnh không đọc được. Chọn ảnh khác nhé.");
 
     const khoa = LockService.getScriptLock(); khoa.waitLock(25000);
-    let thuMuc, thuMucHv, daCo;
+    // lan: mã của một lần nộp do web đặt. Mạng rớt lúc trả lời, em bấm Gửi lại thì mã vẫn cũ: ảnh nào đã lên rồi thì bỏ qua, không lưu trùng.
+    const lan = /^[\w-]{8,40}$/.test(String(d.lan || "")) ? String(d.lan) : "";
+    let thuMuc, thuMucHv, daCo, daGui = 0;
     const mon = monCua(bai), dauBai = Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, hid)).slice(0, 40);
     try {
       thuMucHv = thuMucHocVien(mail, hv.ten);
       thuMuc = thuMucCon(thuMucHv, "mon", mail + "|" + mon, mon);
-      daCo = (Drive.Files.list({ q: "'" + thuMuc + "' in parents and trashed=false and appProperties has { key='bai' and value='" + dauBai + "' }", pageSize: 50, fields: "files(id)" }).files || []).length;
+      const cu = Drive.Files.list({ q: "'" + thuMuc + "' in parents and trashed=false and appProperties has { key='bai' and value='" + dauBai + "' }", pageSize: 50, fields: "files(id,appProperties)" }).files || [];
+      daCo = cu.length; if (lan) daGui = cu.filter(f => (f.appProperties || {}).lan === lan).length;
     } finally { khoa.releaseLock(); }
-    if (daCo + tep.length > TOI_DA_MOI_BAI) return loi("Bài này đã đủ " + TOI_DA_MOI_BAI + " ảnh. Nhắn anh chị nếu cần gửi thêm.");
+    const link = "https://drive.google.com/drive/folders/" + thuMucHv, moi = tep.slice(daGui);
+    if (!moi.length) return tra({ ok: true, thuMuc: link, soAnh: tep.length });
+    if (daCo + moi.length > TOI_DA_MOI_BAI) return loi("Bài này đã đủ " + TOI_DA_MOI_BAI + " ảnh. Nhắn anh chị nếu cần gửi thêm.");
     const luc = ngayVN("dd-MM-yyyy HH'h'mm"), nhan = (sach(hv.ten) || mail) + " - " + luc + " - " + (sach(bai.ten) || "Bài tập");   // tải ảnh về vẫn biết của ai, ngày nào, bài nào
-    tep.forEach((b, i) => Drive.Files.create({ name: nhan + " - " + (daCo + i + 1) + ".jpg", parents: [thuMuc], appProperties: { bai: dauBai } }, Utilities.newBlob(b, "image/jpeg"), { fields: "id" }));
+    moi.forEach((b, i) => Drive.Files.create({ name: nhan + " - " + (daCo + i + 1) + ".jpg", parents: [thuMuc], appProperties: lan ? { bai: dauBai, lan: lan } : { bai: dauBai } }, Utilities.newBlob(b, "image/jpeg"), { fields: "id" }));
     // Tên thư mục ghi ngày nộp gần nhất: mở Drive là thấy ngay ai vừa nộp, nộp môn gì
     doiTen(thuMucHv, (sach(hv.ten) || mail) + " · nộp " + ngayVN()); doiTen(thuMuc, mon + " · " + ngayVN());
     ghiNhatKy(hv.ten || mail, mon + ": " + (bai.ten || "Bài tập"), tep.length);
-    return tra({ ok: true, thuMuc: "https://drive.google.com/drive/folders/" + thuMucHv, soAnh: tep.length });
+    return tra({ ok: true, thuMuc: link, soAnh: tep.length });
   } catch (err) { console.error(err); return loi("Drive đang bận, em thử lại sau ít phút."); }
 }
 
@@ -168,12 +173,15 @@ function loi(t) { return tra({ ok: false, loi: t }); }
 const GIO_BAO_CAO = 22;
 const homNayVN = () => Utilities.formatDate(new Date(), "Asia/Ho_Chi_Minh", "yyyy-MM-dd");
 // Ghi hỏng thì thôi, không được làm hỏng việc nộp bài của học viên.
-// shortcut: mỗi ngày chứa khoảng 100 lượt nộp (giới hạn 9 KB của Google), đông hơn thì chuyển sang bảng tính.
+// Google chỉ cho mỗi ô nhớ 9 KB, nên một ngày chia thành nhiều ô: NK-<ngày>, NK-<ngày>.1, NK-<ngày>.2…
+function oNhatKy(p, nay) { const t = p.getProperties(), dau = "NK-" + nay; return Object.keys(t).filter(k => k === dau || k.indexOf(dau + ".") === 0).sort((a, b) => (Number(a.slice(dau.length + 1)) || 0) - (Number(b.slice(dau.length + 1)) || 0)).map(k => [k, t[k]]); }
+function docNhatKy(p, nay) { return oNhatKy(p, nay).reduce((a, o) => a.concat(JSON.parse(o[1] || "[]")), []); }
 function ghiNhatKy(ten, bai, soAnh) {
   const khoa = LockService.getScriptLock();
   try {
     khoa.waitLock(10000);
-    const p = PropertiesService.getScriptProperties(), k = "NK-" + homNayVN(), ds = JSON.parse(p.getProperty(k) || "[]");
+    const p = PropertiesService.getScriptProperties(), dau = "NK-" + homNayVN(), o = oNhatKy(p, homNayVN()), cuoi = o[o.length - 1];
+    const day = !!cuoi && cuoi[1].length > 2800, k = !cuoi ? dau : day ? dau + "." + o.length : cuoi[0], ds = cuoi && !day ? JSON.parse(cuoi[1]) : [];
     ds.push([Utilities.formatDate(new Date(), "Asia/Ho_Chi_Minh", "HH:mm"), String(ten).slice(0, 40), String(bai).slice(0, 40), soAnh]);
     p.setProperty(k, JSON.stringify(ds));
   } catch (e) { console.error(e); } finally { khoa.releaseLock(); }
@@ -214,7 +222,7 @@ function tongHopKhoa(hvs, bais, tds, nay) {
 const anChu = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]), KIEU_O = 'style="padding:6px 10px;border-bottom:1px solid #ddd;text-align:left;vertical-align:top"';
 const bangMail = (dau, hang) => '<table style="border-collapse:collapse;font-family:sans-serif;font-size:14px"><tr>' + dau.map(t => "<th " + KIEU_O + ">" + t + "</th>").join("") + "</tr>" + hang.map(d => "<tr>" + d.map(x => "<td " + KIEU_O + ">" + anChu(x) + "</td>").join("") + "</tr>").join("") + "</table>";
 function guiBaoCaoNgay() {
-  const p = PropertiesService.getScriptProperties(), nay = homNayVN(), ds = JSON.parse(p.getProperty("NK-" + nay) || "[]");
+  const p = PropertiesService.getScriptProperties(), nay = homNayVN(), ds = docNhatKy(p, nay);
   const ngay = nay.split("-").reverse().slice(0, 2).join("/");
   const an = anChu, bang = bangMail;
   let khoa = null, loiDoc = "";

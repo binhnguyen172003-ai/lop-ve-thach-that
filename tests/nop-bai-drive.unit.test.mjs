@@ -179,3 +179,14 @@ test("bài nộp theo buổi của Giáo trình: không cần có trong mục B�
   assert.equal(r.ok, true); assert.ok(m.tep.some(t => t.name === "Hình hoạ · 21/12")); assert.match(m.tep.find(t => t.blob).name, /Mắt chính diện \(trên lớp\) - 1\.jpg$/);
   assert.equal(may({ bai: null }).gui({ hid: "buoi-hhn-mat-khac" }).ok, false); assert.equal(may({ bai: null, hv: null }).gui({ hid: "buoi-hhn-mat-lop" }).ok, false);
 });
+
+test("gửi lại sau khi rớt mạng không lưu trùng ảnh; nhật ký ngày đông không bị đầy", () => {
+  const m = may(), lan = "abc123-thu456", so = () => m.tep.filter(t => t.blob).length;
+  assert.equal(m.gui({ lan, anh: [jpg, jpg] }).ok, true); const l2 = m.gui({ lan, anh: [jpg, jpg] }); assert.equal(l2.ok, true); assert.ok(l2.thuMuc); assert.equal(so(), 2);
+  assert.equal(m.gui({ lan: "lan-khac-789", anh: [jpg] }).ok, true); assert.equal(so(), 3);
+  m.tep.splice(m.tep.findIndex(t => t.blob), 1); m.gui({ lan, anh: [jpg, jpg] }); assert.equal(so(), 3);   // lần trước mới lên được 1 ảnh thì chỉ gửi nốt ảnh còn thiếu
+  for (let i = 0; i < 300; i++) assert.equal(m.gui({ hid: "bt-" + i }).ok, true);
+  const o = Object.entries(m.pr).filter(([k]) => k.startsWith("NK-2026-12-21")); assert.ok(o.length > 3); assert.ok(o.every(([k, v]) => Buffer.byteLength(k + v) < 9000));
+  assert.equal(o.reduce((a, [, v]) => a + JSON.parse(v).length, 0), 303);
+  m.bao(); assert.equal((m.thu[0].htmlBody.match(/Nguyễn An/g) || []).length, 303);
+});

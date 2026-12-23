@@ -1,6 +1,7 @@
 // Dùng chung cho biểu mẫu và lịch chúc sinh nhật; không phụ thuộc múi giờ thiết bị.
+const dinhDang = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' });   // tạo một lần, dùng mãi (tạo mới mỗi học viên rất chậm)
 export function ngayVietNam(now = new Date()) {
-  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(now);
+  const parts = dinhDang.formatToParts(now);
   const get = type => parts.find(p => p.type === type).value;
   return `${get('year')}-${get('month')}-${get('day')}`;
 }

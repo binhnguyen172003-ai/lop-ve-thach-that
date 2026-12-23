@@ -6,10 +6,13 @@ import { BUOI_MON, LOI } from "../../data/buoi-mon.js?v=20261222khung";
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 // Trải các phần thành danh sách có số: buổi chính "1, 2…", khối mở rộng (tự chọn) "MR1, MR2…"
+const nhoDS = new WeakMap();   // 64 học viên × 5 môn mà tính lại mỗi lần thì khựng: mỗi bộ chuyên đề chỉ trải một lần
 export function danhSachBuoi(phan = PHAN_BUOI) {
   let chinh = 0, mr = 0;
-  return phan.flatMap(p => p.buoi.map(b => ({ ...b, phan: p.phan, ghiChu: p.ghiChu, tuChon: p.tuChon,
+  if (nhoDS.has(phan)) return nhoDS.get(phan);
+  const ds = phan.flatMap(p => p.buoi.map(b => ({ ...b, phan: p.phan, ghiChu: p.ghiChu, tuChon: p.tuChon,
     so: p.tuChon ? "MR" + (++mr) : String(++chinh), nhan: p.tuChon ? "Mở rộng " + mr : "Buổi " + chinh })));
+  nhoDS.set(phan, ds); return ds;
 }
 // Nội dung đầy đủ (đọc từ Firestore) thay cho khung công khai. Trả về false nếu tệp không đúng dạng.
 export function hopLe(d) {

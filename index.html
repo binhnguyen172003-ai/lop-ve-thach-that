@@ -179,6 +179,8 @@
   <header class="hero cine" id="gioi-thieu">
     <div class="cine-bg" aria-hidden="true">
       <picture>
+        <source media="(max-width:640px)" type="image/webp" srcset="assets/img/bia-doc.webp">
+        <source type="image/webp" srcset="assets/img/bia-800.webp 800w, assets/img/bia-1280.webp 1280w" sizes="100vw">
         <source media="(max-width:640px)" srcset="assets/img/bia-doc.jpg">
         <img class="cover-img" src="assets/img/bia-1280.jpg" srcset="assets/img/bia-800.jpg 800w, assets/img/bia-1280.jpg 1280w" sizes="100vw" width="1280" height="960" fetchpriority="high" decoding="async" alt="">
       </picture>
@@ -1068,17 +1070,16 @@
       <label for="dd-search" class="dd-search">Tìm học viên<input type="search" id="dd-search" placeholder="Nhập tên, có dấu hoặc không dấu" autocomplete="off" aria-controls="dd-list dd-watch"></label>
       <label for="dd-sort" class="dd-sort">Sắp xếp<select id="dd-sort"><option value="name">Theo tên A–Z</option><option value="least">Ít buổi nhất</option><option value="most">Nhiều buổi nhất</option><option value="attention">Cần nhắc trước</option></select></label>
     </div>
-    <p class="muted dd-filter-note">Tìm tên và chọn cơ sở áp dụng cho cả hai danh sách. Số buổi tính trong 28 ngày đến hôm nay; học viên chưa có điểm danh trong thời gian này được xếp cuối.</p>
+    <p class="muted dd-filter-note">Số buổi tính trong 28 ngày đến hôm nay; học viên chưa có điểm danh trong thời gian này được xếp cuối.</p>
     <div class="dd-phan" id="dd-phan"></div>
     <p class="dd-sum" id="dd-sum" role="status" aria-live="polite"></p>
     <ul class="dd-list" id="dd-list"></ul>
     <div data-admin hidden>
-    <h3 style="margin-top:34px">Chuyên cần &amp; dự báo đỗ <span class="chip">Quản lý</span></h3>
-    <details class="ui-help"><summary>Xem hướng dẫn</summary>
+    <details class="card dd-watch-o" id="dd-watch-o"><summary><b>Chuyên cần &amp; dự báo đỗ</b> <span class="chip">Quản lý</span></summary>
     <p class="muted" style="margin-bottom:12px">Chọn "Ít buổi nhất" hoặc "Nhiều buổi nhất" để xem số buổi đã đi học. Bấm "Chép tin nhắn" rồi dán vào Zalo gửi phụ huynh.</p>
     <p class="muted dd-filter-note" id="dd-watch-note">Lịch đề xuất được làm tròn lên theo buổi học, dựa trên số giờ còn thiếu, thời gian đến ngày thi và mức học tối thiểu của lớp. Anh chị điều chỉnh theo tình hình từng em.</p>
-    </details>
     <div class="dd-watch" id="dd-watch"></div>
+    </details>
     </div>
   </div>
 </main>
