@@ -311,7 +311,7 @@ export const AVATAR = {
 // can: các khoá nên mua món này (để trợ lý gợi ý)
 // KHÔNG ghi giá nhập vào đây: file này ai cũng đọc được.
 export const HOA_CU = [
-  { ma: "combo-mau", ten: "Combo màu cơ bản (Pentel, 2 cọ, palette, hộp, xịt ẩm, xô, khay chiết)", loai: "Combo", gia: 627000, can: [] },
+  { ma: "combo-mau", ten: "Combo màu cơ bản (Pentel, 2 cọ, palette, hộp, xịt ẩm, xô, khay chiết)", loai: "Combo", gia: 633000, can: [] },
   { ma: "combo-mt2", ten: "Combo Mỹ thuật 2 (chì Đức, thước, sổ, compa)", loai: "Combo", gia: 112000, can: ["Khối V"] },
   { ma: "chi-koh", ten: "Bút chì KOH", loai: "Hình hoạ", gia: 12000, can: ["Cơ bản", "Khối H", "Khối V"] },
   { ma: "tui-koh", ten: "Túi bút chì KOH (4 chiếc)", loai: "Hình hoạ", gia: 125000, can: ["Cơ bản"] },
@@ -339,11 +339,10 @@ export const HOA_CU = [
   { ma: "pentel", ten: "Màu Pentel", loai: "Màu", gia: 350000, can: [] },
   { ma: "pay", ten: "Pay (bảng pha)", loai: "Màu", gia: 16000, can: ["Khối H"] },
   { ma: "xit-am", ten: "Xịt ẩm màu", loai: "Màu", gia: 45000, can: [] },
-  { ma: "xo-nho", ten: "Xô rửa cọ nhỏ", loai: "Màu", gia: 38000, can: ["Khối H"] },
-  { ma: "xo-to", ten: "Xô rửa cọ to", loai: "Màu", gia: 60000, can: [] },
+  { ma: "xo-to", ten: "Xô rửa cọ", loai: "Màu", gia: 58000, can: ["Khối H"] },
   { ma: "hop-bot", ten: "Hộp đựng bột màu", loai: "Màu", gia: 2000, can: [] },
   { ma: "hop-pha", ten: "Hộp pha màu sẵn", loai: "Màu", gia: 16000, can: [] },
-  { ma: "hop-bao-quan", ten: "Hộp bảo quản màu", loai: "Màu", gia: 40000, can: [] },
+  { ma: "hop-bao-quan", ten: "Hộp đựng màu", loai: "Màu", gia: 48000, can: [] },
   { ma: "khan-giay", ten: "Khăn giấy", loai: "Màu", gia: 9000, can: [] },
   { ma: "chi-duc", ten: "Bút chì Đức đen", loai: "MT2", gia: 20000, can: ["Khối V"] },
   { ma: "giay-scan", ten: "Giấy scan (bộ 3 tờ)", loai: "MT2", gia: 7000, can: [] },
@@ -361,7 +360,6 @@ export const HOA_CU = [
   { ma: "ong-a1", ten: "Ống vẽ A1", loai: "Hình hoạ", gia: 85000, can: [] },
   { ma: "tui-da", ten: "Túi bút vẽ da", loai: "Phụ kiện", gia: 40000, can: [] },
   { ma: "moc-lop", ten: "Móc khoá lớp", loai: "Phụ kiện", gia: 15000, can: [] },
-  { ma: "combo-bot", ten: "Combo màu bột (5 màu)", loai: "Màu", gia: 320000, can: [] },
   // Bộ dụng cụ màu cơ bản và Mỹ thuật 2 (cập nhật 24/12/2026)
   { ma: "co-2", ten: "Cọ vẽ màu (bộ 2 cây)", loai: "Màu", gia: 85000, can: [] },
   { ma: "palette", ten: "Palette", loai: "Màu", gia: 30000, can: [] },
