@@ -58,7 +58,7 @@
 <link rel="modulepreload" href="assets/js/giao-bai.js?v=20261222thi">
 <link rel="modulepreload" href="assets/js/de-thi.js?v=20261221khoa">
 <link rel="modulepreload" href="assets/js/drive-bai-tap.js?v=20261021drive">
-<link rel="modulepreload" href="assets/js/diem-do.js?v=20261222sis">
+<link rel="modulepreload" href="assets/js/diem-do.js?v=20261223a">
 <link rel="modulepreload" href="assets/js/kiem-bai.js?v=20261222dc">
 <link rel="modulepreload" href="assets/js/nhac-hoc.js?v=20261222kip">
 <link rel="modulepreload" href="assets/js/dieu-chinh.js?v=20261222loi">
@@ -70,10 +70,10 @@
 <link rel="modulepreload" href="assets/js/attachments.js?v=20261009b">
 <link rel="modulepreload" href="data/mon-hoc.js?v=20261222gop">
 <link rel="modulepreload" href="data/giao-trinh-mau.js?v=20261010bf">
-<link rel="modulepreload" href="assets/js/resource-workspace.js?v=20261013auditComplete">
+<link rel="modulepreload" href="assets/js/resource-workspace.js?v=20261223a">
 <link rel="modulepreload" href="assets/js/resource-cache.js?v=20261013resourceFast">
 <link rel="modulepreload" href="assets/js/ten-hoc-vien.js?v=20261010bs">
-<link rel="modulepreload" href="assets/js/danh-sach-ca.js?v=20261010bs">
+<link rel="modulepreload" href="assets/js/danh-sach-ca.js?v=20261223a">
 <link rel="modulepreload" href="assets/js/van-tay.js?v=20261013removed">
 <link rel="modulepreload" href="config/firebase-config.js?v=20261009b">
 <link rel="modulepreload" href="data/noi-dung.js?v=20261206dates">
@@ -461,15 +461,43 @@
     <details class="fb-trang" id="fb-trang" hidden></details>
   </section>
 
-  <section data-phan="thi" id="lich-hoc" aria-labelledby="h-lich" class="phan-an">
+  <section data-phan="thi" id="khoi" aria-labelledby="h-khoi" class="phan-an">
     <div class="sec-head">
-      <div><p class="eyebrow">Thời gian biểu</p><h2 id="h-lich">Lịch học tại hai cơ sở</h2></div>
-      <p class="muted keep"><span id="ca-hoc-text"></span> Lịch có thể thay đổi theo từng khoá, anh chị sẽ báo khi xếp lớp.</p>
+      <div><p class="eyebrow">Dành cho phụ huynh</p><h2 id="h-khoi">Khối H và Khối V khác nhau thế nào?</h2></div>
     </div>
-    <div class="hom-nay" id="hom-nay" aria-live="polite"></div>
-    <div class="sched-tabs" id="sched-tabs" role="tablist"></div>
-    <div class="sched-wrap"><table class="sched" id="sched"></table></div>
-    <div class="sched-days" id="sched-days"></div>
+    <div class="khoi">
+      <div class="kh-the">
+        <span class="letter">H</span>
+        <p class="kh-ct"><span>1 môn văn hoá</span> + <span class="ve">2 bài vẽ</span></p>
+        <p class="kh-nganh">Thiết kế đồ hoạ, nội thất, thời trang, hội hoạ…</p>
+        <details class="khoi-dl"><summary>Xem tổ hợp và trường xét</summary><ul class="kh-ds">
+          <li><b class="kh-ma">H00</b><span><b>Văn</b> + Hình hoạ + Bố cục màu</span><span class="kh-tr"><i class="tr" data-tr="MTCN">MTCN</i><i class="tr" data-tr="HAU">HAU</i><i class="tr" data-tr="SIS">SIS</i><i class="tr" data-tr="HUCE">HUCE</i><i class="tr" data-tr="NUAE">NUAE</i><i class="tr" data-tr="VNUFA">VNUFA</i></span></li>
+          <li><b class="kh-ma">H02</b><span><b>Toán</b> + Hình hoạ + Bố cục màu</span><span class="kh-tr"><i class="tr" data-tr="HAU">HAU</i><i class="tr" data-tr="SIS">SIS</i></span></li>
+          <li><b class="kh-ma">H07</b><span><b>Toán</b> + Hình hoạ + Bố cục màu</span><span class="kh-tr"><i class="tr" data-tr="MTCN">MTCN</i><i class="tr" data-tr="HUCE">HUCE</i></span></li>
+        </ul></details>
+        <a class="btn small" href="#tinh-diem" data-dt-khoi="H">Xem điểm chuẩn Khối H</a>
+      </div>
+      <div class="kh-the">
+        <span class="letter">V</span>
+        <p class="kh-ct"><span>Toán</span> + <span>1 môn văn hoá</span> + <span class="ve">1 đến 2 bài vẽ</span></p>
+        <p class="kh-nganh">Kiến trúc, quy hoạch, cảnh quan, kiến trúc nội thất</p>
+        <details class="khoi-dl"><summary>Xem tổ hợp và trường xét</summary><ul class="kh-ds">
+          <li><b class="kh-ma">V00</b><span>Toán + <b>Vật lý</b> + Vẽ</span><span class="kh-tr"><i class="tr" data-tr="HAU">HAU</i><i class="tr" data-tr="HUCE">HUCE</i><i class="tr" data-tr="SIS">SIS</i></span></li>
+          <li><b class="kh-ma">V01</b><span>Toán + <b>Văn</b> + Vẽ</span><span class="kh-tr"><i class="tr" data-tr="HAU">HAU</i><i class="tr" data-tr="HUCE">HUCE</i><i class="tr" data-tr="SIS">SIS</i></span></li>
+          <li><b class="kh-ma">V02</b><span>Toán + <b>Tiếng Anh</b> + Vẽ</span><span class="kh-tr"><i class="tr" data-tr="HAU">HAU</i><i class="tr" data-tr="HUCE">HUCE</i><i class="tr" data-tr="SIS">SIS</i></span></li>
+        </ul><p class="kh-chu">Khối V thường nhân hệ số môn Toán hoặc môn vẽ. HUCE nhận V01 ở ngành Quy hoạch.</p></details>
+        <a class="btn small" href="#tinh-diem" data-dt-khoi="V">Xem điểm chuẩn Khối V</a>
+      </div>
+    </div>
+  </section>
+
+  <section data-phan="thi" id="tinh-diem" aria-labelledby="h-diem" class="tinh-diem phan-an">
+    <div class="sec-head">
+      <div><p class="eyebrow">Điểm thi</p><h2 id="h-diem">Em cần bao nhiêu điểm để đỗ?</h2></div>
+      <p class="muted">Chọn trường, xem điểm chuẩn từng ngành rồi nhập điểm của em. Web chỉ ngay còn thiếu bao nhiêu và nên nâng môn nào.</p>
+    </div>
+    <div id="dd-box"></div>
+    <p class="khoi-note">Điểm chuẩn năm 2026, cập nhật 23/12/2026. Trước khi đăng ký nguyện vọng, em và bố mẹ xem lại đề án 2027 của đúng trường.</p>
   </section>
 
   <section data-phan="thi" id="lich-thi" aria-labelledby="h-thi" class="phan-an">
@@ -482,62 +510,15 @@
     <div class="months" id="months"></div>
   </section>
 
-  <section data-phan="thi" id="khoi" aria-labelledby="h-khoi" class="phan-an">
+  <section data-phan="thi" id="lich-hoc" aria-labelledby="h-lich" class="phan-an">
     <div class="sec-head">
-      <div><p class="eyebrow">Dành cho phụ huynh</p><h2 id="h-khoi">Khối H và Khối V khác nhau thế nào?</h2></div>
+      <div><p class="eyebrow">Thời gian biểu</p><h2 id="h-lich">Lịch học tại hai cơ sở</h2></div>
+      <p class="muted keep"><span id="ca-hoc-text"></span> Lịch có thể thay đổi theo từng khoá, anh chị sẽ báo khi xếp lớp.</p>
     </div>
-    <div class="khoi">
-      <div class="kh-the">
-        <span class="letter">H</span>
-        <p class="kh-ct"><span>1 môn văn hoá</span> + <span class="ve">2 bài vẽ</span></p>
-        <p class="kh-nganh">Thiết kế đồ hoạ, nội thất, thời trang, hội hoạ…</p>
-        <details class="khoi-dl"><summary>Xem tổ hợp và trường xét</summary><ul class="kh-ds">
-          <li><b class="kh-ma">H00</b><span><b>Văn</b> + Hình hoạ + Bố cục màu</span><span class="kh-tr"><i class="tr" data-tr="MTCN">MTCN</i><i class="tr" data-tr="HAU">HAU</i><i class="tr" data-tr="SIS">SIS</i><i class="tr" data-tr="NUAE">NUAE</i><i class="tr" data-tr="VNUFA">VNUFA</i></span></li>
-          <li><b class="kh-ma">H02</b><span><b>Toán</b> + Hình hoạ + Bố cục màu</span><span class="kh-tr"><i class="tr" data-tr="HAU">HAU</i><i class="tr" data-tr="SIS">SIS</i></span></li>
-          <li><b class="kh-ma">H07</b><span><b>Toán</b> + Hình hoạ + Bố cục màu</span><span class="kh-tr"><i class="tr" data-tr="MTCN">MTCN</i><i class="tr" data-tr="HUCE">HUCE</i></span></li>
-        </ul></details>
-      </div>
-      <div class="kh-the">
-        <span class="letter">V</span>
-        <p class="kh-ct"><span>Toán</span> + <span>1 môn văn hoá</span> + <span class="ve">1 bài vẽ</span></p>
-        <p class="kh-nganh">Kiến trúc, quy hoạch, cảnh quan, kiến trúc nội thất</p>
-        <details class="khoi-dl"><summary>Xem tổ hợp và trường xét</summary><ul class="kh-ds">
-          <li><b class="kh-ma">V00</b><span>Toán + <b>Vật lý</b> + Vẽ</span><span class="kh-tr"><i class="tr" data-tr="HAU">HAU</i><i class="tr" data-tr="HUCE">HUCE</i><i class="tr" data-tr="SIS">SIS</i></span></li>
-          <li><b class="kh-ma">V01</b><span>Toán + <b>Văn</b> + Vẽ</span><span class="kh-tr"><i class="tr" data-tr="HAU">HAU</i><i class="tr" data-tr="HUCE">HUCE</i><i class="tr" data-tr="SIS">SIS</i></span></li>
-          <li><b class="kh-ma">V02</b><span>Toán + <b>Tiếng Anh</b> + Vẽ</span><span class="kh-tr"><i class="tr" data-tr="HAU">HAU</i><i class="tr" data-tr="HUCE">HUCE</i><i class="tr" data-tr="SIS">SIS</i></span></li>
-        </ul><p class="kh-chu">Khối V thường nhân hệ số môn Toán hoặc môn vẽ. Từng trường xem bảng bên dưới.</p></details>
-      </div>
-    </div>
-    <div class="tinh-diem" id="tinh-diem">
-      <h3>Điểm chuẩn và cách tính từng trường</h3>
-      <p class="muted">Chạm vào tên trường để xem. Điểm là của năm 2026, thang 30 nếu không ghi khác.</p>
-      <details class="dt-hang"><summary><i class="tr" data-tr="HAU">HAU</i><b>Kiến trúc Hà Nội</b><span>Khối V và H · điểm 22,5 đến 28,3</span></summary>
-        <dl class="dt-dong"><dt>Thi gì</dt><dd>Khối V: Toán + 1 môn + Vẽ mỹ thuật. Khối H: Văn hoặc Toán + Hình hoạ + Bố cục màu.</dd><dt>Tính điểm</dt><dd>Khối V: vẽ nhân 2, Toán nhân 1,4 (thang 40). Khối H: cộng 3 môn (thang 30). Văn hoá lấy điểm thi tốt nghiệp.</dd><dt>Chú ý</dt><dd>2027: Thiết kế nội thất dự kiến chuyển sang khối V; Hình hoạ làm 210 phút.</dd></dl>
-        <table class="dt-bang"><tbody><tr><td>Kiến trúc</td><td class="num">28,27/40</td></tr><tr><td>Quy hoạch, Cảnh quan, Thiết kế đô thị</td><td class="num">25,92/40</td></tr><tr><td>Nghệ thuật số</td><td class="num">24,00</td></tr><tr><td>Thiết kế đồ hoạ</td><td class="num">23,47</td></tr><tr><td>Thiết kế nội thất</td><td class="num">22,75</td></tr><tr><td>Điêu khắc, Mỹ thuật đô thị</td><td class="num">22,50</td></tr><tr><td>Thiết kế thời trang</td><td class="num">22,50</td></tr></tbody></table>
-        <a class="dt-nguon" href="https://giaoduc.net.vn/diem-trung-tuyen-nhom-nganh-va-cac-nganhchuyen-nganh-xet-tuyen-doc-lap-cua-truong-dh-kien-truc-hn-post262012.gd" target="_blank" rel="noopener">Xem thông báo gốc ↗</a></details>
-      <details class="dt-hang"><summary><i class="tr" data-tr="MTCN">MTCN</i><b>Mỹ thuật Công nghiệp</b><span>Khối H · điểm 22,2 đến 24,1</span></summary>
-        <dl class="dt-dong"><dt>Thi gì</dt><dd>Văn hoặc Toán + Bố cục màu + Hình hoạ.</dd><dt>Tính điểm</dt><dd>Cộng 3 môn, không nhân (thang 30). <b>Từ 2027 bỏ học bạ</b>: Văn hoặc Toán lấy điểm thi tốt nghiệp.</dd><dt>Chú ý</dt><dd>2027: Thiết kế nội thất chỉ xét Toán (H07). Điểm 2026 tính bằng học bạ nên năm 2027 có thể khác nhiều.</dd></dl>
-        <table class="dt-bang"><tbody><tr><td>Thiết kế đồ hoạ</td><td class="num">24,05</td></tr><tr><td>Hội hoạ</td><td class="num">23,58</td></tr><tr><td>Thiết kế nội thất</td><td class="num">23,01</td></tr><tr><td>Thiết kế công nghiệp</td><td class="num">22,84</td></tr><tr><td>Điêu khắc</td><td class="num">22,26</td></tr><tr><td>Gốm</td><td class="num">22,20</td></tr></tbody></table>
-        <a class="dt-nguon" href="https://mtud.edu.vn/thong-bao-ve-du-kien-thay-doi-trong-tuyen-sinh-dai-hoc-2027/" target="_blank" rel="noopener">Xem thông báo gốc ↗</a></details>
-      <details class="dt-hang"><summary><i class="tr" data-tr="HUCE">HUCE</i><b>Xây dựng Hà Nội</b><span>Khối V và H · điểm 19,4 đến 23,5</span></summary>
-        <dl class="dt-dong"><dt>Thi gì</dt><dd>Toán + 1 môn + 2 bài vẽ (Hình hoạ, Sáng tác).</dd><dt>Tính điểm</dt><dd>Toán nhân 2, cộng hết rồi quy về thang 30. Văn hoá lấy điểm thi tốt nghiệp.</dd><dt>Chú ý</dt><dd>2027: thi vẽ 2 đợt, lấy đợt cao hơn.</dd></dl>
-        <table class="dt-bang"><tbody><tr><td>Mỹ thuật đô thị (khối H)</td><td class="num">23,47</td></tr><tr><td>Kiến trúc</td><td class="num">21,87</td></tr><tr><td>Quy hoạch</td><td class="num">21,60</td></tr><tr><td>Kiến trúc nội thất</td><td class="num">20,20</td></tr><tr><td>Kiến trúc công nghệ</td><td class="num">20,00</td></tr><tr><td>Kiến trúc cảnh quan</td><td class="num">19,35</td></tr></tbody></table>
-        <a class="dt-nguon" href="https://tuyensinh.huce.edu.vn/huong-dan-thi-mon-nang-khieu-ky-tuyen-sinh-dai-hoc-nam-2027-6" target="_blank" rel="noopener">Xem thông báo gốc ↗</a></details>
-      <details class="dt-hang"><summary><i class="tr" data-tr="SIS">SIS</i><b>ĐH Quốc gia (Liên ngành và Nghệ thuật)</b><span>Khối H và V · điểm 20,0 đến 23,3</span></summary>
-        <dl class="dt-dong"><dt>Thi gì</dt><dd>Khối H (Đồ hoạ công nghệ số, Nội thất bền vững, Thời trang và sáng tạo): Văn (H00) hoặc Toán (H02) + Hình hoạ + Bố cục trang trí màu. Nghệ thuật tạo hình đương đại, Nhiếp ảnh mỹ thuật: Văn hoặc Toán + Portfolio + Thực hành kèm phỏng vấn. Kiến trúc và cảnh quan (khối V): Toán + 1 môn + bài Bố cục tạo hình kèm phỏng vấn.</dd><dt>Tính điểm</dt><dd>Khối H: Văn hoặc Toán (điểm thi tốt nghiệp) + Hình hoạ + Bố cục màu, không nhân (thang 30). Kiến trúc và cảnh quan: (Toán × 1,4 + môn 2 × 0,6 + Năng khiếu × 2) × 3/4 (thang 30). Xét bằng điểm HSA thì: (HSA quy đổi + 2 bài vẽ) × 3/5.</dd><dt>Chú ý</dt><dd>Mỗi bài vẽ từ 5 điểm trở lên. Thi vẽ tối đa 2 đợt, mỗi bài lấy điểm cao nhất.</dd></dl>
-        <table class="dt-bang"><tbody><tr><td>Đồ hoạ công nghệ số (H)</td><td class="num">23,30</td></tr><tr><td>Nội thất bền vững (H)</td><td class="num">22,45</td></tr><tr><td>Thời trang và sáng tạo (H)</td><td class="num">21,80</td></tr><tr><td>Nghệ thuật tạo hình đương đại (H)</td><td class="num">20,90</td></tr><tr><td>Nhiếp ảnh mỹ thuật (H)</td><td class="num">20,90</td></tr><tr><td>Kiến trúc và cảnh quan (V)</td><td class="num">20,01</td></tr></tbody></table>
-        <a class="dt-nguon" href="https://vnu.edu.vn/diem-chuan-diem-trung-tuyen-dai-hoc-chinh-quy-nam-2026-post40358.html" target="_blank" rel="noopener">Xem thông báo gốc ↗</a></details>
-      <details class="dt-hang"><summary><i class="tr" data-tr="VNUFA">VNUFA</i><b>Mỹ thuật Việt Nam</b><span>Khối H · điểm 29,1 đến 32,1 (thang 40)</span></summary>
-        <dl class="dt-dong"><dt>Thi gì</dt><dd>Hội hoạ, Đồ hoạ: Hình hoạ người toàn thân + Bố cục tranh màu. Thiết kế đồ hoạ: Hình hoạ người bán thân + Trang trí. Lý luận phê bình: Hình hoạ tĩnh vật đen trắng + Bố cục. Điêu khắc: Tượng tròn + Phù điêu.</dd><dt>Tính điểm</dt><dd>Hình hoạ (hoặc Tượng tròn) × 2 + Bố cục (hoặc Trang trí, Phù điêu) + Văn (thang 40). Văn là điểm trung bình môn Văn 3 năm THPT (học bạ), không dùng điểm thi tốt nghiệp.</dd><dt>Chú ý</dt><dd>Mỗi bài vẽ từ 6,5 trở lên (tính trước khi nhân). Văn từ 5,0, riêng Sư phạm Mỹ thuật từ 6,5. Thi 1 đợt, giữa tháng 6.</dd></dl>
-        <table class="dt-bang"><tbody><tr><td>Đồ hoạ</td><td class="num">32,10/40</td></tr><tr><td>Hội hoạ</td><td class="num">30,91/40</td></tr><tr><td>Thiết kế đồ hoạ</td><td class="num">29,13/40</td></tr></tbody></table>
-        <a class="dt-nguon" href="https://diemthi.tuyensinh247.com/de-an-tuyen-sinh/dai-hoc-my-thuat-viet-nam-MTH.html" target="_blank" rel="noopener">Xem thông báo gốc ↗</a></details>
-      <details class="dt-hang"><summary><i class="tr" data-tr="NUAE">NUAE</i><b>Sư phạm Nghệ thuật TW</b><span>Khối H · điểm 22,3 đến 23,5</span></summary>
-        <dl class="dt-dong"><dt>Thi gì</dt><dd>Văn + Hình hoạ (vẽ tượng chân dung, chì, 240 phút) + Vẽ màu (trang trí hình cơ bản, màu bột hoặc gouache, 240 phút).</dd><dt>Tính điểm</dt><dd>Năm 2026: cộng Văn + Hình hoạ + Vẽ màu, điểm chuẩn tính trên thang 30. Văn em chọn một trong hai: điểm trung bình môn Văn 3 năm THPT (học bạ) hoặc điểm thi tốt nghiệp.</dd><dt>Chú ý</dt><dd>Hệ số đổi gần như mỗi năm: 2024 nhân 2 điểm vẽ, 2025 nhân 1,5, 2026 không nhân. Văn từ 5,0. Sư phạm Mỹ thuật: Văn học bạ từ 6,5 và lớp 12 học lực khá, hoặc điểm xét tốt nghiệp từ 6,5. Thi vẽ 2 đợt (tháng 5 và tháng 6).</dd></dl>
-        <table class="dt-bang"><tbody><tr><td>Hội hoạ</td><td class="num">23,50</td></tr><tr><td>Sư phạm Mỹ thuật</td><td class="num">23,00</td></tr><tr><td>Thiết kế đồ hoạ</td><td class="num">22,50</td></tr><tr><td>Thiết kế thời trang</td><td class="num">22,25</td></tr></tbody></table>
-        <a class="dt-nguon" href="https://giaoducthoidai.vn/truong-dh-su-pham-nghe-thuat-trung-uong-tuyen-hon-2000-sinh-vien-post771595.html" target="_blank" rel="noopener">Xem thông báo gốc ↗</a></details>
-      <div id="dd-box"></div>
-      <p class="khoi-note">Cập nhật 22/12/2026. Trước khi đăng ký nguyện vọng, em và bố mẹ xem lại đề án 2027 của đúng trường.</p>
-    </div>
+    <div class="hom-nay" id="hom-nay" aria-live="polite"></div>
+    <div class="sched-tabs" id="sched-tabs" role="tablist"></div>
+    <div class="sched-wrap"><table class="sched" id="sched"></table></div>
+    <div class="sched-days" id="sched-days"></div>
   </section>
 
   <section data-phan="thi" id="lo-trinh" aria-labelledby="h-lt" class="phan-an">
@@ -778,12 +759,6 @@
   <div class="acc-tiles" id="acc-tiles" hidden></div>
 
   <!-- Bảng xếp hạng & thành tựu: chỉ hiện trong Tổng quan -->
-  <!-- Kho hoạ cụ: chỉ quản lý thấy -->
-  <section class="kho" id="kho" aria-labelledby="h-kho" hidden>
-    <div class="sec-head"><div><p class="eyebrow">Quản lý</p><h2 id="h-kho">Kho hoạ cụ</h2></div>
-      <p class="muted keep">Nhập hàng, bán cho học viên, xem tồn kho và lãi lỗ từng tháng. Đầu mỗi tháng web tự gửi báo cáo lãi lỗ tháng trước vào Gmail của anh chị.</p></div>
-    <div id="kho-body"></div>
-  </section>
   <section class="acc-xh" id="xep-hang" aria-labelledby="h-xh" hidden>
     <div class="sec-head">
       <div><p class="eyebrow">Hạng & thành tựu</p><h2 id="h-xh">Bảng xếp hạng &amp; cách leo hạng</h2></div>
@@ -1053,6 +1028,12 @@
   </div>
   <div class="lock" data-lock></div>
   <div id="vh-body"></div>
+  <!-- Kho hoạ cụ: chỉ quản lý thấy, hiện khi mở thẻ Kho trong Vận hành -->
+  <section class="kho" id="kho" aria-labelledby="h-kho" hidden>
+    <div class="sec-head"><div><h2 id="h-kho">Kho hoạ cụ</h2></div>
+      <p class="muted keep">Nhập hàng, bán cho học viên, xem tồn kho và lãi lỗ từng tháng. Đầu mỗi tháng web tự gửi báo cáo lãi lỗ tháng trước vào Gmail của anh chị.</p></div>
+    <div id="kho-body"></div>
+  </section>
 </main>
 
 <main class="wrap" id="v-diem-danh" hidden>

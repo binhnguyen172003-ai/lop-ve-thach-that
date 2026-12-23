@@ -30,10 +30,11 @@ const val = id => ($("#" + id)?.value || "").trim();
 
 /* ================= Khởi động ================= */
 let ganMoTab = false, cacheTimer = 0;
+// Trang khác hẹn sẵn thẻ cần mở (Chấm công, Kho hoạ cụ…)
+export function moThe() { try { const m = sessionStorage.getItem("vh-mo"); if (m) { tabVH = m; sessionStorage.removeItem("vh-mo"); } } catch (er) {} if (C) ve(); }
 export function batDau(ctx) {
   if (!ganMoTab) { ganMoTab = true; document.addEventListener("click", e => { const a = e.target.closest?.("[data-vh-mo]"); if (a) { tabVH = a.dataset.vhMo; try { sessionStorage.removeItem("vh-mo"); } catch (er) {} ve(); } }); }
-  try { const m = sessionStorage.getItem("vh-mo"); if (m) { tabVH = m; sessionStorage.removeItem("vh-mo"); } } catch (er) {}
-  dung(); C = ctx;
+  moThe(); dung(); C = ctx;
   const cacheRole = C.isAdmin ? "admin" : C.isTeacher ? "teacher" : "student";
   const cached = C.fastData?.read(C.mail, cacheRole, "operations");
   if (cached) Object.assign(D, cached, { loi: "" });
@@ -74,7 +75,7 @@ export function batDau(ctx) {
   const nav = $('#acc-nav [data-acc="van-hanh"]');
   if (nav) nav.innerHTML = C.isTeacher ? '<i aria-hidden="true">🛠️</i>Vận hành <span class="nbadge num" id="acc-vh-n" hidden></span>' : '<i aria-hidden="true">🧹</i>Trực nhật';
   if ($("#vh-h1")) $("#vh-h1").textContent = C.isTeacher ? "Vận hành lớp" : "Trực nhật & báo sự cố";
-  if ($("#vh-intro")) $("#vh-intro").textContent = C.isTeacher ? "Ca dạy, bàn giao học viên, báo thiếu đồ, trực nhật cuối buổi" + (C.isAdmin ? " và nhật ký sửa dữ liệu." : ".") : "Xem lịch trực nhật và báo thiếu đồ, đồ hỏng ở lớp.";
+  if ($("#vh-intro")) $("#vh-intro").textContent = C.isTeacher ? "Ca dạy, bàn giao học viên, báo thiếu đồ, trực nhật cuối buổi" + (C.isAdmin ? ", kho hoạ cụ và nhật ký sửa dữ liệu." : ".") : "Xem lịch trực nhật và báo thiếu đồ, đồ hỏng ở lớp.";
   ve();
 }
 export function dung() {
@@ -297,22 +298,22 @@ function moCham(t, b) {
 function veVH() {
   const box = $("#vh-body"); if (!box) return;
   if (!C) { box.innerHTML = ""; return; }
-  if (D.loi) { box.innerHTML = hopLoi(); return; }
-  const tabs = C.isTeacher ? [["ca", "📅 Ca dạy"], ["cc", C.isAdmin ? "👀 Theo dõi GV" : "🗓 Chấm công"], ["bg", "🔁 Bàn giao"], ["sc", "🧰 Sự cố"], ["tn", "🧹 Trực nhật"], ...(C.isAdmin ? [["nk", "🕘 Nhật ký sửa"]] : [])] : [["tn", "🧹 Trực nhật"], ["sc", "🧰 Báo thiếu đồ, sự cố"]];
+  if (D.loi) { box.innerHTML = hopLoi(); C.moKho?.(false); return; }
+  const tabs = C.isTeacher ? [["ca", "📅 Ca dạy"], ["cc", C.isAdmin ? "👀 Theo dõi GV" : "🗓 Chấm công"], ["bg", "🔁 Bàn giao"], ["sc", "🧰 Sự cố"], ["tn", "🧹 Trực nhật"], ...(C.isAdmin ? [["kho", "📦 Kho hoạ cụ"], ["nk", "🕘 Nhật ký sửa"]] : [])] : [["tn", "🧹 Trực nhật"], ["sc", "🧰 Báo thiếu đồ, sự cố"]];
   if (!tabs.some(t => t[0] === tabVH)) tabVH = tabs[0][0];
   const scMoi = C.isAdmin ? D.suco.filter(s => s.trangThai === "moi").length : 0, dcCho = C.isAdmin ? D.doica.filter(d => d.trangThai === "cho").length : 0;
   const so = k => { const n = k === "sc" ? scMoi : k === "ca" ? dcCho : 0; return n ? ` <span class="nbadge num">${n}</span>` : ""; };
   // giữ nội dung đang gõ khi dữ liệu mới về: không vẽ lại khi người dùng đang nhập trong khung này
   const dangGo = box.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
   if (dangGo && box.dataset.tab === tabVH) { const l = box.querySelector(".vh-ds-ngoai"); if (l && !l.contains(document.activeElement)) { l.innerHTML = danhSach(); ganDanhSach(); } return; }
-  box.dataset.tab = tabVH;
+  box.dataset.tab = tabVH; C.moKho?.(tabVH === "kho");   // Kho là khối riêng nằm ngay dưới thanh thẻ
   box.innerHTML = `<div class="tabs" role="tablist">${tabs.map(([k, t]) => `<button class="tab" type="button" role="tab" data-vh="${k}" aria-selected="${k === tabVH}">${t}${so(k)}</button>`).join("")}</div>
-    <div class="vh-pane">${({ ca: paneCa, cc: paneCC, bg: paneBG, sc: paneSC, tn: paneTN, nk: paneNK })[tabVH]()}<div class="vh-ds-ngoai">${danhSach()}</div></div>`;
+    <div class="vh-pane">${({ ca: paneCa, cc: paneCC, bg: paneBG, sc: paneSC, tn: paneTN, nk: paneNK, kho: () => "" })[tabVH]()}<div class="vh-ds-ngoai">${danhSach()}</div></div>`;
   box.querySelectorAll("[data-vh]").forEach(b => b.onclick = () => { tabVH = b.dataset.vh; veVH(); });
-  ({ ca: ganCa, cc: () => {}, bg: ganBG, sc: ganSC, tn: ganTN, nk: () => {} })[tabVH]();
+  ({ ca: ganCa, cc: () => {}, bg: ganBG, sc: ganSC, tn: ganTN, nk: () => {}, kho: () => {} })[tabVH]();
   ganDanhSach();
 }
-const danhSach = () => ({ ca: dsCa, cc: dsCC, bg: dsBG, sc: dsSC, tn: dsTN, nk: dsNK })[tabVH]();
+const danhSach = () => ({ ca: dsCa, cc: dsCC, bg: dsBG, sc: dsSC, tn: dsTN, nk: dsNK, kho: () => "" })[tabVH]();
 // điện thoại: bảng công / lương hiện dạng thẻ, mỗi ô mang tên cột của nó
 function nhanCot(goc) {
   goc.querySelectorAll("table.cc-bang").forEach(t => { const ten = [...t.querySelectorAll("thead th")].map(th => th.textContent.trim());

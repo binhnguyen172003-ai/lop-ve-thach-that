@@ -186,7 +186,10 @@ export function createResourceWorkspace(root, { phan, seeds = [], ebook = false,
   function render() {
     if (!root) return;
     if (accessEditing && q(".rw-viewers")) viewerScroll = q(".rw-viewers").scrollTop;
-    const all = activeRows(), groups = categories(all);
+    const all = activeRows();
+    // Góc chia sẻ: chủ đề chưa có bài thì chỉ quản lý thấy
+    const groups = categories(all).filter(name => !publicMode || state.canManage || resourceLessons(all, name).length);
+    if (publicMode && !groups.length) { paint('<div class="lock rw-trong"><h3>Chưa có bài nào</h3><p class="muted">Anh chị đang soạn. Khi có bài mới, mục này sẽ hiện trong menu.</p></div>'); return; }
     if (!groups.includes(category)) { categoryChosen = false; category = groups.find(name => canView(all, name)) || groups[0] || ""; }
     if (!categoryChosen && !canView(all, category)) category = groups.find(name => canView(all, name)) || category;
     if (!canView(all, category)) {

@@ -28,6 +28,8 @@ function ghepHHCB(m) {
 }
 const monCua = ma => (dayDu && dayDu[ma]) || BUOI_MON[ma];
 export const soBuoi = (ma, chinh = false) => (monCua(ma)?.phan || []).reduce((a, p) => a + (chinh && p.tuChon ? 0 : p.buoi.length), 0);
+// Buổi này thuộc môn nào ("hhcb", "tuong", "mau"…)
+export const maCuaBuoi = id => Object.keys(BUOI_MON).find(ma => danhSachBuoi(monCua(ma).phan).some(b => b.id === id)) || "";
 export const dangCua = (tienDo, ma) => ((tienDo || {}).dangMon || {})[ma] || (ma === "hhcb" ? (tienDo || {}).buoiDang || "" : "");
 export function tomTat(ds, tienDo = {}) {
   const xong = tienDo.buoi || {}, chinh = ds.filter(b => !b.tuChon);

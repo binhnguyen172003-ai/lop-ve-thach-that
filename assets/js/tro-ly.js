@@ -431,7 +431,7 @@ function datCum(cum) {
   const dock = document.getElementById("dock"), ds = dock && getComputedStyle(dock);
   const day = ds && ds.display !== "none" && dock.offsetHeight ? H - (parseFloat(ds.bottom) || 0) - dock.offsetHeight - 10 : H - 12;
   // Menu 4 nút dưới đáy (điện thoại, đã vào lớp) cũng phải chừa chỗ
-  const tab = document.getElementById("tab-duoi"), tt = tab && tab.offsetHeight && getComputedStyle(tab).display !== "none" ? tab.getBoundingClientRect().top - 10 : H;
+  const tab = document.getElementById("tab-duoi"), tt = tab && tab.offsetHeight && getComputedStyle(tab).display !== "none" ? tab.getBoundingClientRect().top - 32 : H;   // chừa cả vòng tròn vàng nhô lên khỏi thanh
   const day2 = Math.min(day, tt);
   const x = v.ben === "L" ? 12 : W - r.width - 12, y = kep(v.y * H, 12, day2 - r.height);
   Object.assign(cum.style, { left: x + "px", top: y + "px", right: "auto", bottom: "auto" });

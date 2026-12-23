@@ -49,7 +49,7 @@ test("trang chủ chia phần: chỉ hiện phần đang chọn, link tới mụ
   await expect(page.locator("#bang-vang")).toBeVisible(); await expect(page.locator("#ban-tin")).toBeHidden(); await page.locator('#tc-phan [data-p="lop"], #nav-phan [data-p="lop"]').filter({visible:true}).click();
   await expect(page.locator("#tn-grid")).toBeVisible();   // mục thường mở sẵn cả trên điện thoại
   await expect(page.locator("#khoi")).toBeHidden(); await expect(page.locator("#dang-ky")).toBeVisible();
-  await page.evaluate(() => { location.hash = "#khoi"; }); await page.locator(".dt-hang summary").first().click(); await expect(page.locator(".dt-hang[open] .dt-bang")).toBeVisible(); await expect(page.locator("#ban-tin")).toBeHidden();
+  await page.evaluate(() => { location.hash = "#khoi"; }); await page.locator('[data-dt-khoi="H"]').click(); await expect(page.locator('#dd-box [data-dt-nganh]').first()).toBeVisible(); await expect(page.locator("#dd-box .dt-ct")).toContainText("Hình hoạ"); await expect(page.locator("#ban-tin")).toBeHidden();
   await page.locator('#tc-phan [data-p="noi"], #nav-phan [data-p="noi"]').filter({visible:true}).click(); await expect(page.locator("#bang-vang")).toBeVisible();
 });
 test("vòng xoay giáo viên: người nghỉ và thẻ thêm chỉ quản lý thấy", async ({ page }, info) => {
