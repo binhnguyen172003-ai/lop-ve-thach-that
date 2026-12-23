@@ -7,6 +7,7 @@ test("học viên đánh dấu buổi, giáo viên xem cả lớp", async ({ pag
   await page.route("**/assets/js/app.js?*", async r => { const s = await readFile(new URL("../assets/js/app.js", import.meta.url), "utf8");
     await r.fulfill({ contentType: "text/javascript", body: s + `
       window.tbGhi = []; window.tbSan = () => { db = {}; doc = (d, ...p) => p.join("/"); setDoc = async (p, d) => { if (window.tbHong) throw Error("x"); tbGhi.push([p, d]); }; };
+      window.tbLoi = () => { progressAll["an@x"].soLoi = { "khoi-lap-phuong": { hinh: 1 }, "khoi-cau": { hinh: 1, net: 1 } }; progressAll["bi@x"] = { soLoi: { "khoi-cau": { net: 1 } } }; renderTheoBuoi(); };
       window.tbGv = () => { isTeacher = true; roster = [{ id: "an@x", ten: "Nguyễn An" }, { id: "bi@x", ten: "<b>Bi</b>" }]; progressAll = { "an@x": { buoi: { "keo-net-dan-net": 5 }, buoiDang: "khoi-chop" } }; renderTheoBuoi(); };` }); });
   await page.goto("/#theo-buoi"); await page.waitForFunction(() => window.tbSan); await page.evaluate(() => tbSan());
   const tb = page.locator("#tbuoi-body"), bai = tb.locator(".tbuoi-bai");
@@ -15,19 +16,24 @@ test("học viên đánh dấu buổi, giáo viên xem cả lớp", async ({ pag
   await tb.locator(".tbuoi-mo summary").click(); await expect(tb.locator(".tbuoi-mo")).toContainText("Tiêu chí lên bài");
   await page.screenshot({ path: test.info().outputPath("mo-dau.png"), fullPage: true });
   await tb.locator(".tbuoi-mo summary").click();
-  await tb.locator("[data-tbuoi-lam]").click(); await expect(tb.locator(".tbuoi-tom")).toContainText("1/55 buổi");
+  await tb.locator("[data-tbuoi-lam]").click(); await expect(tb.locator(".tbuoi-tom")).toContainText("1/61 buổi");
   await bai.locator(".tbuoi-chuyen button").last().click(); await expect(bai.locator("h2")).toHaveText("Buổi 2: Khối lập phương");
   await tb.locator("[data-tbuoi-dang]").click(); await expect(tb.locator("[data-tbuoi-dang]")).toHaveAttribute("aria-pressed", "true");
   const ghi = await page.evaluate(() => tbGhi); expect(ghi[0][0]).toBe("tiendo/fixture@example.com");
   expect(Object.keys(ghi[0][1].buoi)).toEqual(["keo-net-dan-net"]); expect(ghi[1][1].buoiDang).toBe("khoi-lap-phuong");
   await page.evaluate(() => { window.tbHong = 1; }); await tb.locator("[data-tbuoi-lam]").click();
-  await expect(tb.locator(".tbuoi-tom")).toContainText("1/55 buổi"); await expect(tb.locator("[data-tbuoi-lam]")).toHaveAttribute("aria-pressed", "false");
+  await expect(tb.locator(".tbuoi-tom")).toContainText("1/61 buổi"); await expect(tb.locator("[data-tbuoi-lam]")).toHaveAttribute("aria-pressed", "false");
   if (!(await tb.locator(".tbuoi-ds").evaluate(d => d.open))) await tb.locator(".tbuoi-ds summary").click();
   await expect(tb.locator(".tick.done")).toHaveCount(1); await expect(tb.locator(".tbuoi-dang")).toHaveCount(1);
   await page.screenshot({ path: test.info().outputPath("em.png"), fullPage: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   await page.evaluate(() => tbGv()); await expect(tb.locator(".tbuoi-lop li").first()).toContainText("Buổi 4 – Khối chóp"); await expect(tb.locator(".tbuoi-lop")).toContainText("<b>Bi</b>");
   await expect(tb.locator("[data-tbuoi-lam]")).toHaveCount(0);
+  await expect(bai).toContainText("Chưa em nào ghi lỗi ở buổi này");
+  await page.evaluate(() => tbLoi());
+  await expect(bai.locator(".tbuoi-soloi li")).toHaveCount(1); await expect(bai.locator(".tbuoi-soloi")).toContainText("Nguyễn An");
+  await tb.locator("[data-tbuoi-so]").click(); await expect(bai.locator("h2")).toHaveText("Sổ lỗi cả lớp"); await expect(bai.locator(".tbuoi-soloi li").first()).toContainText("Nét bẩn"); await expect(bai.locator(".tbuoi-soloi")).toContainText("Nguyễn An (2 buổi)"); await expect(bai).toContainText("<b>Bi</b>");
+  await bai.screenshot({ path: test.info().outputPath("so-loi-lop.png") });
   await page.screenshot({ path: test.info().outputPath("gv.png"), fullPage: true });
   expect(loi).toEqual([]);
 });

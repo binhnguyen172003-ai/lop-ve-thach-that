@@ -2,7 +2,7 @@
 // Nội dung chi tiết (kiến thức, bài trên lớp, bài về nhà) nằm trong Firestore giaotrinh/_lotrinh, chỉ người đã duyệt đọc được.
 // Quản lý nạp ở trang Giáo trình → "Nạp nội dung theo buổi". KHÔNG chép giáo án vào đây.
 // KHÔNG đổi "id" của buổi đã có: tiến độ học viên lưu theo id này.
-import { MO_DAU, PHAN_BUOI } from "./bai-tap-buoi.js?v=20261223duyet";
+import { MO_DAU, PHAN_BUOI } from "./bai-tap-buoi.js?v=20261223b";
 
 const KHUNG = {
  "hhn": {

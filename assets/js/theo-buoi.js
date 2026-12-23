@@ -1,7 +1,7 @@
 // Giáo trình (trang #giao-trinh): mỗi môn chia chuyên đề → buổi. Mỗi buổi có kiến thức, bài trên lớp, bài về nhà, sổ lỗi.
 // Nội dung ở data/buoi-mon.js. Tiến độ lưu trong tiendo/<gmail>:
 //   buoi = { id: thời điểm } (chung mọi môn), dangMon = { mã môn: id buổi đang học }, soLoi = { id buổi: { mã lỗi: true } }.
-import { MO_DAU, PHAN_BUOI } from "../../data/bai-tap-buoi.js?v=20261223duyet";
+import { MO_DAU, PHAN_BUOI } from "../../data/bai-tap-buoi.js?v=20261223b";
 import { BUOI_MON, LOI } from "../../data/buoi-mon.js?v=20261222khung";
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
@@ -76,6 +76,10 @@ export function taoTheoBuoi(box, { danhDauLam, danhDauDang, ghiLoi, cuonToi, veL
         : `<p>Chưa ghi lỗi nào.</p>`}`;
   }
 
+  // Giáo viên, quản lý: lỗi của cả lớp (học viên tự tích). id = null: gộp mọi buổi của môn
+  const loiLop = id => LOI.map(l => ({ ...l, ai: tt.lop.map(h => ({ ten: h.ten, n: ds.filter(b => (!id || b.id === id) && ((h.tienDo.soLoi || {})[b.id] || {})[l.ma]).length })).filter(x => x.n).sort((a, b) => b.n - a.n) }));
+  const veLoiLop = id => { const co = loiLop(id).filter(l => l.ai.length).sort((a, b) => b.ai.length - a.ai.length || (b.uuTien ? 1 : 0) - (a.uuTien ? 1 : 0));
+    return co.length ? `<ol class="tbuoi-soloi">${co.map(l => `<li><b>${esc(l.ten)}</b> <span class="num">${l.ai.length} em</span>${l.uuTien ? ' <span class="tbuoi-uu">Sửa trước</span>' : ""}<p>${l.ai.map(x => esc(x.ten) + (id ? "" : ` (${x.n} buổi)`)).join(", ")}</p><p class="muted"><b>Cách sửa:</b> ${esc(l.sua)}</p></li>`).join("")}</ol>` : `<p>Chưa em nào ghi lỗi${id ? " ở buổi này" : ""}.</p>`; };
   function ve() {
     if (!mon) return;
     const { giaoVien, lop } = tt, td = tt.tienDo || {}, tienDo = { buoi: td.buoi || {}, buoiDang: dangCua(td, ma) }, xong = tienDo.buoi, soLoi = td.soLoi || {}, t = tomTat(ds, tienDo);
@@ -83,7 +87,7 @@ export function taoTheoBuoi(box, { danhDauLam, danhDauDang, ghiLoi, cuonToi, veL
     const i = Math.max(0, ds.findIndex(b => b.id === mo)), b = ds[i], pt = t.tong ? Math.round(t.lam / t.tong * 100) : 0, dang = tienDo.buoiDang === b.id;
     const dl = demLoi(soLoi, ds), cu = $(".tbuoi-ds-trong").scrollTop;
     $(".tbuoi-goiy").innerHTML = giaoVien ? "" : tt.goiY || "";
-    $(".tbuoi-tom").innerHTML = giaoVien ? `<p class="muted">Anh chị đang xem như học viên. Tiến độ và lỗi của cả lớp ở cuối trang.</p>` : `<div class="tbuoi-so"><b>${t.lam}/${t.tong} buổi${t.lamMR ? ` · ${t.lamMR} mở rộng` : ""}</b>
+    $(".tbuoi-tom").innerHTML = giaoVien ? `<p class="muted">Anh chị đang xem như học viên. Tiến độ của cả lớp ở cuối trang.</p><button class="btn small" type="button" data-tbuoi-so aria-pressed="${xemSo}">📒 Sổ lỗi cả lớp</button>` : `<div class="tbuoi-so"><b>${t.lam}/${t.tong} buổi${t.lamMR ? ` · ${t.lamMR} mở rộng` : ""}</b>
       <div class="tbuoi-thanh" role="progressbar" aria-label="Bài về nhà đã làm" aria-valuemin="0" aria-valuemax="${t.tong}" aria-valuenow="${t.lam}"><i style="width:${pt}%"></i></div></div>
       <button class="btn small" type="button" data-tbuoi="${esc(t.dang.id)}">Học tiếp: ${esc(t.dang.nhan)} →</button>
       <button class="btn small" type="button" data-tbuoi-so aria-pressed="${xemSo}">📒 Sổ lỗi${dl.length ? `: ${esc(dl[0].ten)} ×${dl[0].so}` : ""}</button>`;
@@ -93,7 +97,7 @@ export function taoTheoBuoi(box, { danhDauLam, danhDauDang, ghiLoi, cuonToi, veL
     // Quản lý: bài tự thêm chưa khớp chuyên đề nào (học viên không thấy)
     const chuaGan = tt.quanLy ? tt.lt.filter(l => !phanCuaLT(l)) : [];
     $(".tbuoi-chua-gan").innerHTML = chuaGan.length ? `<h3>Bài tự thêm chưa gắn chuyên đề (chỉ quản lý thấy)</h3><p class="muted">Đổi tên bài có từ khoá của chuyên đề thì bài tự vào đúng chỗ.</p>${chuaGan.map(baiDoc).join("")}` : "";
-    if (xemSo && !giaoVien) $(".tbuoi-bai").innerHTML = veSoLoi(soLoi);
+    if (xemSo) $(".tbuoi-bai").innerHTML = giaoVien ? `<p class="eyebrow">Sổ lỗi</p><h2>Sổ lỗi cả lớp</h2><p class="muted">Học viên tích lỗi ở cuối mỗi buổi, web gộp lại ở đây. Lỗi nhiều em mắc nhất đứng đầu.</p>${veLoiLop(null)}` : veSoLoi(soLoi);
     else {
       const p = mon.phan.find(p => p.phan === b.phan) || {}, ktP = p.kienThuc || [], ktB = b.kienThuc || [], dau = p.buoi && p.buoi[0] && p.buoi[0].id === b.id, them = docThem(p), loiB = soLoi[b.id] || {};
       $(".tbuoi-bai").innerHTML = `<p class="eyebrow">${esc(b.phan)}${b.ghiChu ? ` · ${esc(b.ghiChu)}` : ""}</p><h2>${esc(b.nhan)}: ${esc(b.ten)}</h2>
@@ -101,12 +105,12 @@ export function taoTheoBuoi(box, { danhDauLam, danhDauDang, ghiLoi, cuonToi, veL
           ${ktP.length ? (ktB.length || !dau ? `<details class="tbuoi-chung"${!ktB.length && dau ? " open" : ""}><summary>Kiến thức chung của chuyên đề (${ktP.length})</summary><ul>${ktP.map(dongY).join("")}</ul></details>` : `<ul>${ktP.map(dongY).join("")}</ul>`) : ""}${them.map(baiDoc).join("")}</div>` : ""}
         ${b.lop ? `<div class="tbuoi-khoi"><h3>Bài trên lớp</h3>${Array.isArray(b.lop) ? `<ul>${b.lop.filter(x => x[1]).map(dongY).join("")}</ul>` : `<p>${esc(b.lop)}</p>`}</div>
         <div class="tbuoi-khoi nha"><h3>Bài về nhà</h3>${nhaHTML(b.nha)}${b.luuY && b.luuY.length ? `<h4>Lưu ý</h4><ul>${b.luuY.map(dongY).join("")}</ul>` : ""}</div>` : `<p class="muted">Nội dung buổi này đang được cập nhật. Em hỏi anh chị bài trên lớp và bài về nhà nhé.</p>`}
-        ${giaoVien ? "" : `<div class="tbuoi-khoi loi"><h3>Sổ lỗi buổi này</h3><p class="muted">Bài của em mắc lỗi nào thì tích vào. Hình và bố cục sửa trước.</p>
+        ${giaoVien ? `<div class="tbuoi-khoi loi"><h3>Sổ lỗi buổi này</h3><p class="muted">Học viên tự tích ở đây: ${LOI.map(l => esc(l.ten.toLowerCase())).join(", ")}.</p>${veLoiLop(b.id)}</div>` : `<div class="tbuoi-khoi loi"><h3>Sổ lỗi buổi này</h3><p class="muted">Bài của em mắc lỗi nào thì tích vào. Hình và bố cục sửa trước.</p>
           <div class="tbuoi-loi-ds">${LOI.map(l => `<button type="button" class="tbuoi-chip${l.uuTien ? " uu" : ""}" data-tbuoi-loi="${l.ma}" aria-pressed="${!!loiB[l.ma]}">${loiB[l.ma] ? "✓ " : ""}${esc(l.ten)}</button>`).join("")}</div>
           ${LOI.filter(l => loiB[l.ma]).map(l => `<p class="tbuoi-sua"><b>${esc(l.ten)}:</b> ${esc(l.sua)}</p>`).join("")}</div>
         <div class="tbuoi-nut"><button class="btn ${xong[b.id] ? "" : "primary"}" type="button" data-tbuoi-lam aria-pressed="${!!xong[b.id]}">${xong[b.id] ? "✓ Đã làm bài về nhà" : "Đã làm bài về nhà"}</button>
         <button class="btn" type="button" data-tbuoi-dang aria-pressed="${dang}">${dang ? "✓ Đang học buổi này" : "Đang học buổi này"}</button>
-        <a class="btn" href="#bai-tap">Nộp ảnh →</a></div>`}
+        <a class="btn" href="#bai-tap">Nộp ảnh vào Drive →</a></div>`}
         <div class="tbuoi-chuyen">${i ? `<button class="btn small" type="button" data-tbuoi="${esc(ds[i - 1].id)}">← ${esc(ds[i - 1].nhan)}</button>` : "<span></span>"}${ds[i + 1] ? `<button class="btn small" type="button" data-tbuoi="${esc(ds[i + 1].id)}">${esc(ds[i + 1].nhan)} →</button>` : ""}</div>`;
     }
     const lb = $(".tbuoi-lop"); lb.hidden = !giaoVien;
