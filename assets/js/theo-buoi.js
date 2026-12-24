@@ -138,7 +138,7 @@ export function taoTheoBuoi(box, { nutNop, nop, ghiNop, nutChua, moChuyenDe, dan
     if (!mo) mo = t.dang.id;
     const i = Math.max(0, ds.findIndex(b => b.id === mo)), b = ds[i], pt = t.tong ? Math.round(t.lam / t.tong * 100) : 0, dang = tienDo.buoiDang === b.id;
     const phanKT = mon.phan.map(p => (p.kienThuc || []).length || docThem(p).length), kt = phanKT[xemKT] ? mon.phan[xemKT] : null;   // chuyên đề có trang kiến thức riêng
-    const dl = demLoi(soLoi, ds), cu = $(".tbuoi-ds-trong").scrollTop;
+    const dl = demLoi(soLoi, ds), cu = $(".tbuoi-ds").open ? $(".tbuoi-ds-trong").scrollTop : 0;   // danh sách đang gập thì khỏi đo, đo là máy phải xếp lại cả trang
     $(".tbuoi-goiy").innerHTML = giaoVien ? "" : tt.goiY || "";
     $(".tbuoi-tom").innerHTML = giaoVien ? `<p class="muted">Anh chị đang xem như học viên. Tiến độ của cả lớp ở cuối trang.</p><button class="btn small" type="button" data-tbuoi-so aria-pressed="${xemSo}">📒 Sổ lỗi cả lớp</button>` : `<div class="tbuoi-so"><b>${t.lam}/${t.tong} buổi${t.lamMR ? ` · ${t.lamMR} mở rộng` : ""}</b>
       <div class="tbuoi-thanh" role="progressbar" aria-label="Buổi đã xong" aria-valuemin="0" aria-valuemax="${t.tong}" aria-valuenow="${t.lam}"><i style="width:${pt}%"></i></div></div>
@@ -146,7 +146,7 @@ export function taoTheoBuoi(box, { nutNop, nop, ghiNop, nutChua, moChuyenDe, dan
       <button class="btn small" type="button" data-tbuoi-so aria-pressed="${xemSo}">📒 Sổ lỗi${dl.length ? `: ${esc(dl[0].ten)} ×${dl[0].so}` : ""}</button>`;
     $(".tbuoi-ds-trong").innerHTML = mon.phan.map((p, n) => `<h3>${esc(p.phan)} <small class="num">${khoa(n) ? "🔒 " : ""}${giaoVien ? `${p.buoi.length} buổi` : `${baiChuyenDe(p, tienDo).co}/${p.buoi.length * 2} bài`}${p.ghiChu ? ` · ${esc(p.ghiChu)}` : ""}</small></h3><div class="lesson-nav">${phanKT[n] ? `<button type="button" class="tbuoi-nutkt" data-tbuoi-kt="${n}"${!xemSo && xemKT === n ? ' aria-current="true"' : ""}><span aria-hidden="true">📘</span><span>Kiến thức</span></button>` : ""}${ds.filter(x => x.phan === p.phan).map(x =>
       `<button type="button" data-tbuoi="${esc(x.id)}"${!xemSo && !kt && x.id === b.id ? ' aria-current="true"' : ""}><span class="tick${xong[x.id] ? " done" : ""}"></span><span class="num tbuoi-stt">${x.so}</span><span>${esc(x.ten)}${xong[x.id] ? '<span class="tbuoi-an"> (đã làm)</span>' : ""}</span>${tienDo.buoiDang === x.id ? '<span class="tbuoi-dang">Đang học</span>' : ""}</button>`).join("")}</div>`).join("");
-    $(".tbuoi-ds-trong").scrollTop = cu;
+    if (cu) $(".tbuoi-ds-trong").scrollTop = cu;
     // Quản lý: bài tự thêm chưa khớp chuyên đề nào (học viên không thấy)
     const chuaGan = tt.quanLy ? tt.lt.filter(l => !phanCuaLT(l)) : [];
     $(".tbuoi-chua-gan").innerHTML = chuaGan.length ? `<h3>Bài tự thêm chưa gắn chuyên đề (chỉ quản lý thấy)</h3><p class="muted">Đổi tên bài có từ khoá của chuyên đề thì bài tự vào đúng chỗ.</p>${chuaGan.map(baiDoc).join("")}` : "";
