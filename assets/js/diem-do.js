@@ -64,6 +64,20 @@ const TEN_CU = { "Quy hoạch, Cảnh quan, Thiết kế đô thị": "Quy hoạ
 const timNganh = (c, ten) => c.nganh.find(n => n[0] === (TEN_CU[ten] || ten)) || null;
 // Điểm ưu tiên khu vực theo Quy chế tuyển sinh 2026 (Thông tư 06/2026): tính trên thang 30, từ 22,5 trở lên thì giảm dần về 0; thang 40 quy đổi theo tỉ lệ
 export const KHU_VUC = { "1": ["KV1", 0.75, 0], "2nt": ["KV2-NT", 0.5, 1], "2": ["KV2", 0.25, 1], "3": ["KV3", 0, 2] };   // [tên, điểm cộng, vị trí trong sanTong]
+// Trường THPT quanh Thạch Thất và khu vực theo danh mục mã trường thi tốt nghiệp 2026. [mã lưu, tên, khu vực]
+// Khu vực tính theo trường em học lâu nhất. Trường ở thị xã Sơn Tây cũ và xã Đồng Trung cũ đổi khu vực từ 1/7/2025: bạn tốt nghiệp 2026 học 2 năm theo khu vực cũ, bạn tốt nghiệp từ 2027 học 2 năm theo khu vực mới.
+export const TRUONG_THPT = [
+  ["Thạch Thất, Hoà Lạc", [["86", "THPT Thạch Thất", "2"], ["69", "THPT Phùng Khắc Khoan", "2"], ["28", "THPT Hai Bà Trưng", "2"], ["133", "THPT Minh Hà", "2"], ["263", "THPT Phan Huy Chú (Thạch Thất)", "2"], ["2", "THPT Bắc Lương Sơn", "1"], ["122", "THPT Khoa học Giáo dục", "2"], ["216", "THPT FPT Hoà Lạc", "2"], ["303", "TH School Hoà Lạc", "2"], ["427", "GDTX Thạch Thất", "2"]]],
+  ["Quốc Oai", [["77", "THPT Quốc Oai", "2"], ["48", "THPT Minh Khai", "2"], ["6", "THPT Cao Bá Quát", "2"], ["124", "THPT Phan Huy Chú (Quốc Oai)", "2"], ["258", "PT Nguyễn Trực", "2"], ["423", "GDTX Quốc Oai", "2"]]],
+  ["Sơn Tây, tốt nghiệp từ 2027", [["79", "THPT chuyên Sơn Tây", "3"], ["103", "THPT Tùng Thiện", "3"], ["115", "THPT Xuân Khanh", "3"], ["36", "Hữu Nghị 80", "3"], ["412", "GDTX Sơn Tây", "3"]]],
+  ["Sơn Tây, đã tốt nghiệp 2026", [["155", "THPT chuyên Sơn Tây", "2"], ["158", "THPT Tùng Thiện", "2"], ["159", "THPT Xuân Khanh", "2"], ["157", "Hữu Nghị 80", "2"], ["430", "GDTX Sơn Tây", "2"]]],
+  ["Phúc Thọ", [["72", "THPT Phúc Thọ", "2"], ["55", "THPT Ngọc Tảo", "2"], ["108", "THPT Vân Cốc", "2"], ["227", "PT Hồng Đức", "2"], ["35", "Hữu Nghị T78", "2"], ["422", "GDTX Phúc Thọ", "2"]]],
+  ["Ba Vì", [["76", "THPT Quảng Oai", "2"], ["56", "THPT Ngô Quyền", "2"], ["4", "THPT Bất Bạt", "2"], ["237", "THPT Lương Thế Vinh", "2"], ["278", "THPT Trần Phú", "2"], ["1", "THPT Ba Vì", "1"], ["120", "THPT Minh Quang", "1"], ["18", "PT Dân tộc nội trú", "1"], ["413", "GDTX Ba Vì", "2"]]],
+  ["Phú Thọ, vùng Hoà Bình cũ", [["p238", "THPT Lương Sơn", "1"], ["p246", "THPT Nam Lương Sơn", "1"], ["p211", "THPT Cù Chính Lan", "1"], ["p227", "THPT Kỳ Sơn", "1"], ["p256", "THPT Phú Cường", "1"], ["p209", "THPT Công Nghiệp", "1"], ["p229", "THPT Lạc Long Quân", "1"]]],
+  ["Phú Thọ, vùng Thanh Thuỷ, Tam Nông", [["p278", "THPT Thanh Thuỷ", "2nt"], ["p223", "THPT Hưng Hoá", "2nt"], ["p270", "THPT Tam Nông", "2nt"], ["p283", "THPT Trung Nghĩa, tốt nghiệp từ 2027", "1"], ["p721", "THPT Trung Nghĩa, tốt nghiệp 2026", "2nt"], ["p415", "THPT Tản Đà, tốt nghiệp từ 2027", "1"], ["p726", "THPT Tản Đà, tốt nghiệp 2026", "2nt"]]],
+  ["Phú Thọ, vùng Vĩnh Tường", [["p234", "THPT Lê Xoay", "2nt"], ["p217", "THPT Đội Cấn", "2nt"], ["p253", "THPT Nguyễn Viết Xuân", "2nt"], ["p251", "THPT Nguyễn Thị Giang", "2nt"]]],
+];
+export const timTHPT = ma => TRUONG_THPT.flatMap(([, ds]) => ds).find(x => x[0] === ma) || null;
 export function uuTien(c, tong, kv) {
   const muc = (KHU_VUC[kv] || [])[1] || 0, t = Math.min(30, tong / c.thang * 30);
   return Math.round((t >= 22.5 ? (30 - t) / 7.5 * muc : muc) * c.thang / 30 * 100) / 100;
@@ -199,7 +213,9 @@ export function taoTinhDiem(box, o) {
   const phuChu = (c, k, max) => { const v = so(d[k]);
     if (v != null && v > max) return max === 5 && v <= 10 ? `<em class="loi">Bài này chấm thang 5. ${vn(v)}/10 là ${vn(lam2(v / 2))}/5.</em> <button type="button" class="linkish" data-dt-doi5="${k}">Đổi thành ${vn(lam2(v / 2))}</button>` : `<em class="loi">Điểm cao nhất là ${max}. Em xem lại dấu phẩy.</em>`;
     return [c.hs && c.hs[k] ? `Nhân ${c.hs[k]}` : "", max === 5 ? (v == null ? "chấm thang 5" : `bằng ${vn(lam2(v * 2))}/10 ở lớp`) : ""].filter(Boolean).join(" · "); };
-  const kvChu = () => { const x = KHU_VUC[d.kv]; return !x ? "Chưa chọn thì web chưa cộng" : x[1] ? `Cộng tối đa ${vn(uuTien(cachXet(d.cach), 0, d.kv))} trên thang ${cachXet(d.cach).thang}` : "Không có điểm cộng"; };
+  const kvChu = () => { const x = KHU_VUC[d.kv]; return !x ? "Chọn trường, web tự biết khu vực và cộng điểm" : `${x[0]}, ${x[1] ? `cộng tối đa ${vn(uuTien(cachXet(d.cach), 0, d.kv))} trên thang ${cachXet(d.cach).thang}` : "không có điểm cộng"}`; };
+  const luaTHPT = () => { const chon = timTHPT(d.thpt)?.[2] === d.kv ? d.thpt : d.kv ? "kv" + d.kv : "", o1 = (v, ten) => `<option value="${v}"${v === chon ? " selected" : ""}>${esc(ten)}</option>`;
+    return o1("", "Chọn trường của em") + TRUONG_THPT.map(([vung, ds]) => `<optgroup label="${esc(vung)}">${ds.map(([ma, ten, kv]) => o1(ma, `${ten} · ${KHU_VUC[kv][0]}`)).join("")}</optgroup>`).join("") + `<optgroup label="Trường khác, chọn khu vực">${["1", "2nt", "2", "3"].map(k => o1("kv" + k, KHU_VUC[k][0])).join("")}</optgroup>`; };
   function ve() {
     const c = cachXet(d.cach), t = TRUONG_THI[c.truong], cach = CACH_XET.filter(x => x.truong === c.truong); d.nganh = (timNganh(c, d.nganh) || c.nganh[0])[0];
     const cham = o.diemCham ? o.diemCham() || {} : {}, toi = f => vn1(c.tinh(Object.fromEntries([...c.vh.map(([k]) => [k, f ? 0 : 10]), ...c.ve.map(([k, , max]) => [k, f ? max : 0])])));
@@ -217,8 +233,8 @@ export function taoTinhDiem(box, o) {
       <section class="dt-b"><h3><i>3</i>Điểm của em</h3><p class="muted">Nhập điểm thi thử gần nhất hoặc điểm em tự ước. Môn nào chưa có thì để trống.</p>
         <div class="dt-nhap"><p class="dt-nhom"><b>Văn hoá</b><span>${esc(c.laVh)} · tối đa ${toi(false)}/${c.thang}</span></p>${c.vh.map(([k, ten, loai]) => o1(k, ten, 10, loai)).join("")}
         <p class="dt-nhom"><b>Bài vẽ</b><span>tối đa ${toi(true)}/${c.thang}</span></p>${c.ve.map(x => o1(...x)).join("")}
-        <p class="dt-nhom"><b>Ưu tiên khu vực</b><span>theo trường THPT em học lâu nhất</span></p>
-        <label><span>Khu vực của em<small data-dt-phu="kv">${kvChu()}</small></span><select data-dt-kv>${[["", "Chưa rõ"], ...["1", "2nt", "2", "3"].map(k => [k, KHU_VUC[k][0]])].map(([k, ten]) => `<option value="${k}"${(d.kv || "") === k ? " selected" : ""}>${ten}</option>`).join("")}</select></label></div></section>
+        <p class="dt-nhom"><b>Ưu tiên khu vực</b><span>theo trường em học lâu nhất, không theo nơi ở</span></p>
+        <label class="dt-thpt"><span>Trường THPT của em<small data-dt-phu="kv">${kvChu()}</small></span><select data-dt-kv>${luaTHPT()}</select></label></div></section>
       <section class="dt-b dt-kq" role="status" aria-live="polite"></section></div>
       <section class="dt-b dt-muc" aria-labelledby="dt-muc-t"></section></div>`;
     box.dataset.cach = c.id; ketQua();
@@ -227,7 +243,7 @@ export function taoTinhDiem(box, o) {
     box.querySelectorAll("[data-dt-nganh]").forEach(b => b.onclick = () => { d.nganh = b.dataset.dtNganh; o.luu(d); box.querySelectorAll("[data-dt-nganh]").forEach(x => x.setAttribute("aria-pressed", x === b)); ketQua(); });
     box.querySelectorAll("[data-dd]").forEach(el => el.oninput = () => { const k = el.dataset.dd, max = (c.ve.find(x => x[0] === k) || [0, 0, 10])[2]; d[k] = el.value.replace(/[^\d.,]/g, ""); if (el.value !== d[k]) el.value = d[k];
       const qua = so(d[k]) > max; qua ? el.setAttribute("aria-invalid", "true") : el.removeAttribute("aria-invalid"); box.querySelector(`[data-dt-phu="${k}"]`).innerHTML = phuChu(c, k, max); o.luu(d); ketQua(); });
-    box.querySelector("[data-dt-kv]").onchange = e => { d.kv = e.target.value; o.luu(d); box.querySelector('[data-dt-phu="kv"]').textContent = kvChu();
+    box.querySelector("[data-dt-kv]").onchange = e => { const v = e.target.value, t = timTHPT(v); d.thpt = t ? v : ""; d.kv = t ? t[2] : v.replace("kv", ""); o.luu(d); box.querySelector('[data-dt-phu="kv"]').textContent = kvChu();
       c.nganh.forEach(([ten, s]) => { box.querySelector(`[data-dt-tb="${CSS.escape(ten)}"]`).textContent = vn1(len1(keHoach(c, { kv: d.kv }, s).tbCan)); }); ketQua(); };
     box.querySelector(".dt-nhap").onclick = e => { const b = e.target.closest("[data-dt-doi5]"); if (!b) return; e.preventDefault(); const i = box.querySelector(`[data-dd="${b.dataset.dtDoi5}"]`); i.value = vn(lam2(so(i.value) / 2)); i.oninput(); i.focus(); };
     box.querySelectorAll("[data-dt-dung]").forEach(b => b.onclick = e => { e.preventDefault(); const i = box.querySelector(`[data-dd="${b.dataset.dtDung}"]`); i.value = b.dataset.v; i.oninput(); });

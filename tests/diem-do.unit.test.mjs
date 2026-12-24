@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CACH_XET, LOI_VE, MOC_VE, TRUONG_THI, cachXet, goiYCachXet, keHoach, loiKhuyen, tomTatMucTieu, truongKhac, uuTien } from "../assets/js/diem-do.js";
+import { CACH_XET, LOI_VE, MOC_VE, TRUONG_THI, cachXet, goiYCachXet, keHoach, loiKhuyen, tomTatMucTieu, truongKhac, uuTien, TRUONG_THPT, timTHPT, KHU_VUC } from "../assets/js/diem-do.js";
 const tron = x => Math.round(x * 100) / 100;
 test("công thức từng trường cho điểm tối đa đúng thang; đủ khối, tổ hợp, lời khuyên và thông tin trường", () => {
   for (const c of CACH_XET) {
@@ -65,4 +65,9 @@ test("điểm vẽ tối thiểu: Mỹ thuật Công nghiệp từng bài từ 5
   const h = cachXet("HAU-V"), d = { toan: 10, m2: 10, mt1: 2, mt2: 2.25 };   // văn hoá 20/20, hai bài vẽ 8,5/20
   assert.ok(keHoach(h, { ...d, kv: "1" }, 25.92).du); const k3 = keHoach(h, { ...d, kv: "3" }, 25.92); assert.ok(k3.hutVe && !k3.du && k3.sanTong === 10); assert.deepEqual(k3.nang.map(x => x.k), ["mt1", "mt2"]); assert.ok(!keHoach(h, d, 25.92).hutVe);
   assert.equal(tomTatMucTieu({ cach: "HAU-V", nganh: "Quy hoạch, Cảnh quan, Thiết kế đô thị", toan: 8, m2: 7, mt1: 3, mt2: 3 }).nganh, "Quy hoạch vùng và đô thị");
+});
+
+test("trường THPT quanh Thạch Thất: mã không trùng, khu vực hợp lệ, Sơn Tây đổi KV từ 1/7/2025", () => {
+  const ds = TRUONG_THPT.flatMap(([, x]) => x); assert.equal(new Set(ds.map(x => x[0])).size, ds.length); assert.ok(ds.every(x => KHU_VUC[x[2]] && x[1]));
+  assert.equal(timTHPT("86")[2], "2"); assert.equal(timTHPT("2")[2], "1"); assert.equal(timTHPT("103")[2], "3"); assert.equal(timTHPT("158")[2], "2"); assert.equal(timTHPT("p238")[2], "1"); assert.equal(timTHPT("kv2"), null);
 });
