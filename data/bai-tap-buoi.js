@@ -59,7 +59,7 @@ export const PHAN_BUOI = [
       nha: ["Vẽ lại khối lục lăng như trên lớp, sửa những lỗi đã gặp ở lớp."],
       luuY: [["Hình", "phác nhẹ bằng nét sơ, đúng hình rồi mới lên bóng."], ["Sắc độ", "tách rõ sáng, vừa, tối. Đánh đều, không bết. Nhấn đậm chỗ tối nhất."], ["Nét", "kiểm soát lực tay, không đọng đầu nét, không gãy khi chuyển mềm."], ["Nền", "đánh chuyển mềm, không đánh bo quanh khối."], ["Lỗi hay gặp", "mặt nào cũng rộng bằng nhau."]] },
   ] },
-  { phan: "Khối cơ bản – Khối kép", ghiChu: "2 khối ghép vào nhau", tuChon: false, buoi: [
+  { phan: "Khối cơ bản – Khối kép", tuKhoa: "khối kép", ghiChu: "2 khối ghép vào nhau", tuChon: false, buoi: [
     { id: "khoi-chu-thap", ten: "Khối chữ thập",
       lop: "Vẽ khối chữ thập: 2 khối hộp dài xuyên qua nhau. Học cách dựng từng khối rồi tìm chỗ giao.",
       nha: ["Vẽ lại khối chữ thập như trên lớp, sửa những lỗi đã gặp ở lớp."],
@@ -69,7 +69,7 @@ export const PHAN_BUOI = [
       nha: ["Vẽ lại khối chóp xuyên hộp như trên lớp, sửa những lỗi đã gặp ở lớp."],
       luuY: [["Hình", "phác nhẹ bằng nét sơ, đúng hình rồi mới lên bóng."], ["Sắc độ", "tách rõ sáng, vừa, tối. Đánh đều, không bết. Nhấn đậm chỗ tối nhất."], ["Nét", "kiểm soát lực tay, không đọng đầu nét, không gãy khi chuyển mềm."], ["Nền", "đánh chuyển mềm, không đánh bo quanh khối."], ["Lỗi hay gặp", "hộp như dán lên mặt chóp, không xuyên qua."]] },
   ] },
-  { phan: "Khối cơ bản – Khối mở rộng", ghiChu: "tự chọn", tuChon: true, buoi: [
+  { phan: "Khối cơ bản – Khối mở rộng", tuKhoa: "khối mở rộng", ghiChu: "tự chọn", tuChon: true, buoi: [
     { id: "khoi-chop-tru", ten: "Khối chóp trụ",
       lop: "Vẽ khối chóp trụ: khối chóp có khối trụ xuyên ngang qua. Học cách vẽ đường giao cong.",
       nha: ["Vẽ lại khối chóp trụ như trên lớp, sửa những lỗi đã gặp ở lớp."],
@@ -107,7 +107,7 @@ export const PHAN_BUOI = [
       nha: ["Vẽ lại khối đã vẽ ở lớp, sửa những lỗi đã gặp ở lớp."],
       luuY: [["Hình", "phác nhẹ bằng nét sơ, đúng hình rồi mới lên bóng."], ["Sắc độ", "tách rõ sáng, vừa, tối. Đánh đều, không bết. Nhấn đậm chỗ tối nhất."], ["Nét", "kiểm soát lực tay, không đọng đầu nét, không gãy khi chuyển mềm."], ["Nền", "đánh chuyển mềm, không đánh bo quanh khối."], ["Lỗi hay gặp", "vẽ chi tiết khi khối lớn chưa đúng."]] },
   ] },
-  { phan: "Tổ hợp 2 khối", goc: "Tổ hợp khối", ghiChu: "2 khối đặt cạnh nhau", tuChon: false, buoi: [
+  { phan: "Tổ hợp 2 khối", goc: "Tổ hợp khối", tuKhoa: "tổ hợp 2", ghiChu: "2 khối đặt cạnh nhau", tuChon: false, buoi: [
     { id: "lap-phuong-va-cau", ten: "Lập phương và cầu",
       lop: "Vẽ khối lập phương và khối cầu đặt cạnh nhau. Học cách so to nhỏ giữa 2 khối.",
       nha: ["Vẽ lại khối lập phương và khối cầu như trên lớp, sửa những lỗi đã gặp ở lớp."],
@@ -121,7 +121,7 @@ export const PHAN_BUOI = [
       nha: ["Vẽ lại khối cầu và khối chóp như trên lớp, sửa những lỗi đã gặp ở lớp."],
       luuY: [["Hình", "phác nhẹ bằng nét sơ, đúng hình rồi mới lên bóng."], ["Sắc độ", "tách rõ sáng, vừa, tối. Đánh đều, không bết. Nhấn đậm chỗ tối nhất."], ["Nét", "kiểm soát lực tay, không đọng đầu nét, không gãy khi chuyển mềm."], ["Nền", "đánh chuyển mềm, không đánh bo quanh khối."], ["Lỗi hay gặp", "cạnh chóp và viền cầu đậm như nhau nên không rõ khối nào ở trước."]] },
   ] },
-  { phan: "Tổ hợp 3 khối", goc: "Tổ hợp khối", ghiChu: "vẽ được khoảng 5 bài tổ hợp mới lên tĩnh vật", tuChon: false, buoi: [
+  { phan: "Tổ hợp 3 khối", goc: "Tổ hợp khối", tuKhoa: "tổ hợp 3", ghiChu: "vẽ được khoảng 5 bài tổ hợp mới lên tĩnh vật", tuChon: false, buoi: [
     { id: "3-khoi-dung-hinh", ten: "Tổ hợp 3 khối: bài 1",
       lop: "Vẽ 3 khối: lập phương, cầu và chóp đặt cạnh nhau, từ dựng hình đến lên bóng. Học cách vẽ hình bao chung của cả nhóm.",
       nha: ["Vẽ lại tổ hợp 3 khối: lập phương, cầu và chóp như trên lớp, sửa những lỗi đã gặp ở lớp."],
@@ -157,7 +157,7 @@ export const PHAN_BUOI = [
       nha: ["Vẽ lại quả xoài như trên lớp, sửa những lỗi đã gặp ở lớp."],
       luuY: [["Hình", "phác nhẹ bằng nét sơ, đúng hình rồi mới lên bóng."], ["Sắc độ", "tách rõ sáng, vừa, tối. Đánh đều, không bết. Nhấn đậm chỗ tối nhất."], ["Nét", "kiểm soát lực tay, không đọng đầu nét, không gãy khi chuyển mềm."], ["Nền", "đánh chuyển mềm, không đánh bo quanh vật."], ["Lỗi hay gặp", "vẽ thành hình trứng đều hai bên."]] },
   ] },
-  { phan: "Tĩnh vật: quả nâng cao", ghiChu: "tự chọn, xong 4 quả cơ bản thì học thêm", tuChon: true, buoi: [
+  { phan: "Tĩnh vật: quả nâng cao", tuKhoa: "quả nâng cao", ghiChu: "tự chọn, xong 4 quả cơ bản thì học thêm", tuChon: true, buoi: [
     { id: "qua-na", ten: "Quả na",
       lop: "Vẽ 1 quả na. Học cách giữ khối tròn lớn rồi mới chia mắt na.",
       nha: ["Vẽ lại quả na như trên lớp, sửa những lỗi đã gặp ở lớp."],
@@ -243,7 +243,7 @@ export const PHAN_BUOI = [
       nha: ["Vẽ lại bài tĩnh vật nhiều chất liệu bài 2 như trên lớp, sửa những lỗi đã gặp ở lớp."],
       luuY: [["Hình", "phác nhẹ bằng nét sơ, đúng hình rồi mới lên bóng."], ["Sắc độ", "tách rõ sáng, vừa, tối. Đánh đều, không bết. Nhấn đậm chỗ tối nhất."], ["Nét", "kiểm soát lực tay, không đọng đầu nét, không gãy khi chuyển mềm."], ["Nền", "đánh chuyển mềm, không đánh bo quanh vật."], ["Lỗi hay gặp", "vật nào cũng tả kỹ như nhau nên không rõ vật chính."]] },
   ] },
-  { phan: "Tĩnh vật: bài kết môn", goc: "Tĩnh vật", tuKhoa: "", ghiChu: "1 bài lớn làm trong 4 buổi", tuChon: false, buoi: [
+  { phan: "Tĩnh vật: bài kết môn", goc: "Tĩnh vật", tuKhoa: "kết môn", ghiChu: "1 bài lớn làm trong 4 buổi", tuChon: false, buoi: [
     { id: "ket-mon-tv-1", ten: "Kết môn 1: bố cục và dựng hình",
       lop: "Bài kết môn: 4–5 đồ vật có vải nền, làm trong 4 buổi. Buổi này phác bố cục nhỏ, chọn 1 phác tốt nhất rồi dựng hình cả bài.",
       nha: ["Đo lại và chỉnh hình cả bài, sửa những lỗi đã gặp ở lớp."],
@@ -261,7 +261,7 @@ export const PHAN_BUOI = [
       nha: ["Hoàn thiện nốt bài kết môn, sửa những lỗi đã gặp ở lớp."],
       luuY: [["Hình", "phác nhẹ bằng nét sơ, đúng hình rồi mới lên bóng."], ["Sắc độ", "tách rõ sáng, vừa, tối. Đánh đều, không bết. Nhấn đậm chỗ tối nhất."], ["Nét", "kiểm soát lực tay, không đọng đầu nét, không gãy khi chuyển mềm."], ["Nền", "đánh chuyển mềm, không đánh bo quanh vật."], ["Lỗi hay gặp", "chỉ sửa chi tiết, không nhìn lại cả bài."]] },
   ] },
-  { phan: "Tĩnh vật khổ lớn", ghiChu: "tự chọn, dành cho em làm tốt bài kết môn, mỗi bài khoảng nửa tháng", tuChon: true, buoi: [
+  { phan: "Tĩnh vật khổ lớn", tuKhoa: "khổ lớn", ghiChu: "tự chọn, dành cho em làm tốt bài kết môn, mỗi bài khoảng nửa tháng", tuChon: true, buoi: [
     { id: "tinh-vat-a2", ten: "Tĩnh vật khổ A2",
       lop: "Vẽ 1 bài tĩnh vật trên giấy A2. Học cách giữ bố cục và tỷ lệ khi phóng to bài.",
       nha: ["Vẽ tiếp và hoàn thiện bài A2, sửa những lỗi đã gặp ở lớp."],
@@ -305,7 +305,7 @@ export const PHAN_BUOI = [
       nha: ["Vẽ lại mặt nạ góc 1/2 và hoàn thiện như trên lớp, sửa những lỗi đã gặp ở lớp."],
       luuY: [["Hình", "phác nhẹ bằng nét sơ, đúng hình rồi mới lên bóng."], ["Sắc độ", "tách rõ sáng, vừa, tối. Đánh đều, không bết. Nhấn đậm chỗ tối nhất."], ["Nét", "kiểm soát lực tay, không đọng đầu nét, không gãy khi chuyển mềm."], ["Nền", "đánh chuyển mềm, không đánh bo quanh mặt nạ."], ["Lỗi hay gặp", "má và hàm phẳng, không có mặt bên."]] },
   ] },
-  { phan: "Mắt tượng", goc: "Mắt, mũi, tai, môi tượng", tuKhoa: "", ghiChu: "đủ 4 góc: lớp và nhà vẽ khác góc", tuChon: false, buoi: [
+  { phan: "Mắt tượng", goc: "Mắt, mũi, tai, môi tượng", tuKhoa: "mắt tượng", ghiChu: "đủ 4 góc: lớp và nhà vẽ khác góc", tuChon: false, buoi: [
     { id: "mat-tuong", ten: "Mắt tượng: chính diện và 2/3",
       lop: "Vẽ 1 mắt tượng thạch cao, loại vạt mảng. Học cách chia mặt phẳng cho mí và hốc mắt. Vẽ chính diện.",
       nha: ["Vẽ mắt tượng góc 2/3."],
@@ -315,7 +315,7 @@ export const PHAN_BUOI = [
       nha: ["Vẽ mắt tượng góc 1/2."],
       luuY: [["Hình", "phác nhẹ bằng nét sơ, đúng hình rồi mới lên bóng."], ["Sắc độ", "tách rõ sáng, vừa, tối. Đánh đều, không bết. Nhấn đậm chỗ tối nhất."], ["Nét", "kiểm soát lực tay, không đọng đầu nét, không gãy khi chuyển mềm."], ["Nền", "đánh chuyển mềm, không đánh bo quanh mẫu."], ["Lỗi hay gặp", "mí mắt là một nét, không có bề dày."]] },
   ] },
-  { phan: "Mũi tượng", goc: "Mắt, mũi, tai, môi tượng", tuKhoa: "", ghiChu: "đủ 4 góc: lớp và nhà vẽ khác góc", tuChon: false, buoi: [
+  { phan: "Mũi tượng", goc: "Mắt, mũi, tai, môi tượng", tuKhoa: "mũi tượng", ghiChu: "đủ 4 góc: lớp và nhà vẽ khác góc", tuChon: false, buoi: [
     { id: "mui-tuong", ten: "Mũi tượng: chính diện và 2/3",
       lop: "Vẽ 1 mũi tượng thạch cao, loại vạt mảng. Học mặt trước, mặt bên và mặt đáy. Vẽ chính diện.",
       nha: ["Vẽ mũi tượng góc 2/3."],
@@ -325,7 +325,7 @@ export const PHAN_BUOI = [
       nha: ["Vẽ mũi tượng góc 1/2."],
       luuY: [["Hình", "phác nhẹ bằng nét sơ, đúng hình rồi mới lên bóng."], ["Sắc độ", "tách rõ sáng, vừa, tối. Đánh đều, không bết. Nhấn đậm chỗ tối nhất."], ["Nét", "kiểm soát lực tay, không đọng đầu nét, không gãy khi chuyển mềm."], ["Nền", "đánh chuyển mềm, không đánh bo quanh mẫu."], ["Lỗi hay gặp", "cánh mũi dính liền vào má."]] },
   ] },
-  { phan: "Tai tượng", goc: "Mắt, mũi, tai, môi tượng", tuKhoa: "", ghiChu: "đủ 4 góc: lớp và nhà vẽ khác góc", tuChon: false, buoi: [
+  { phan: "Tai tượng", goc: "Mắt, mũi, tai, môi tượng", tuKhoa: "tai tượng", ghiChu: "đủ 4 góc: lớp và nhà vẽ khác góc", tuChon: false, buoi: [
     { id: "tai-tuong", ten: "Tai tượng: chính diện và 2/3",
       lop: "Vẽ 1 tai tượng thạch cao, loại vạt mảng. Học vành ngoài, vành trong và hõm tai. Vẽ chính diện.",
       nha: ["Vẽ tai tượng góc 2/3."],
@@ -335,7 +335,7 @@ export const PHAN_BUOI = [
       nha: ["Vẽ tai tượng góc 1/2."],
       luuY: [["Hình", "phác nhẹ bằng nét sơ, đúng hình rồi mới lên bóng."], ["Sắc độ", "tách rõ sáng, vừa, tối. Đánh đều, không bết. Nhấn đậm chỗ tối nhất."], ["Nét", "kiểm soát lực tay, không đọng đầu nét, không gãy khi chuyển mềm."], ["Nền", "đánh chuyển mềm, không đánh bo quanh mẫu."], ["Lỗi hay gặp", "vành tai chỗ nào cũng dày như nhau."]] },
   ] },
-  { phan: "Môi tượng", goc: "Mắt, mũi, tai, môi tượng", tuKhoa: "", ghiChu: "đủ 4 góc: lớp và nhà vẽ khác góc", tuChon: false, buoi: [
+  { phan: "Môi tượng", goc: "Mắt, mũi, tai, môi tượng", tuKhoa: "môi tượng", ghiChu: "đủ 4 góc: lớp và nhà vẽ khác góc", tuChon: false, buoi: [
     { id: "moi-tuong", ten: "Môi tượng: chính diện và 2/3",
       lop: "Vẽ 1 môi tượng thạch cao, loại vạt mảng. Học cách cho môi cong theo khối hàm. Vẽ chính diện.",
       nha: ["Vẽ môi tượng góc 2/3."],
@@ -345,7 +345,7 @@ export const PHAN_BUOI = [
       nha: ["Vẽ môi tượng góc 1/2."],
       luuY: [["Hình", "phác nhẹ bằng nét sơ, đúng hình rồi mới lên bóng."], ["Sắc độ", "tách rõ sáng, vừa, tối. Đánh đều, không bết. Nhấn đậm chỗ tối nhất."], ["Nét", "kiểm soát lực tay, không đọng đầu nét, không gãy khi chuyển mềm."], ["Nền", "đánh chuyển mềm, không đánh bo quanh mẫu."], ["Lỗi hay gặp", "môi trên và môi dưới sáng như nhau."]] },
   ] },
-  { phan: "Tượng vạt mảng", tuKhoa: "tượng", ghiChu: "8 bài, đủ các góc, rồi kiểm tra", tuChon: false, buoi: [
+  { phan: "Tượng vạt mảng", tuKhoa: "^(?!.*(mắt|mũi|tai|môi) tượng).*tượng", ghiChu: "8 bài, đủ các góc, rồi kiểm tra", tuChon: false, buoi: [
     { id: "tuong-chinh-dien-1", ten: "Tượng chính diện 1",
       lop: "Vẽ tượng vạt mảng nhìn thẳng, chỉ dựng đầu, cổ, vai.",
       nha: ["Dựng lại hình tượng chính diện như trên lớp, sửa những lỗi đã gặp ở lớp."],
@@ -383,7 +383,7 @@ export const PHAN_BUOI = [
       nha: ["Vẽ lại bài kiểm tra tượng góc 1/2, sửa những lỗi đã gặp ở lớp."],
       luuY: [["Hình", "phác nhẹ bằng nét sơ, đúng hình rồi mới lên bóng."], ["Sắc độ", "tách rõ sáng, vừa, tối. Đánh đều, không bết. Nhấn đậm chỗ tối nhất."], ["Nét", "kiểm soát lực tay, không đọng đầu nét, không gãy khi chuyển mềm."], ["Nền", "đánh chuyển mềm, không đánh bo quanh tượng."], ["Lỗi hay gặp", "tả từng lọn tóc quá sớm."]] },
   ] },
-  { phan: "Tượng vạt mảng nâng cao", goc: "Tượng vạt mảng", tuKhoa: "", ghiChu: "tự chọn, dành cho em muốn học thêm", tuChon: true, buoi: [
+  { phan: "Tượng vạt mảng nâng cao", goc: "Tượng vạt mảng", tuKhoa: "vạt mảng nâng cao", ghiChu: "tự chọn, dành cho em muốn học thêm", tuChon: true, buoi: [
     { id: "tuong-nang-cao-chinh-dien-1", ten: "Tượng nâng cao chính diện 1",
       lop: "Vẽ tượng nhiều diện nhìn thẳng, chỉ dựng hình.",
       nha: ["Dựng lại hình tượng nâng cao chính diện như trên lớp, sửa những lỗi đã gặp ở lớp."],

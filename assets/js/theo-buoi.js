@@ -1,7 +1,7 @@
 // Giáo trình (trang #giao-trinh): mỗi môn chia chuyên đề → buổi. Mỗi buổi có kiến thức, bài trên lớp, bài về nhà, sổ lỗi.
 // Nội dung ở data/buoi-mon.js. Tiến độ lưu trong tiendo/<gmail>:
 //   buoi = { id: thời điểm } (chung mọi môn), dangMon = { mã môn: id buổi đang học }, soLoi = { id buổi: { mã lỗi: true } }.
-import { MO_DAU, PHAN_BUOI } from "../../data/bai-tap-buoi.js?v=20261223d";
+import { MO_DAU, PHAN_BUOI } from "../../data/bai-tap-buoi.js?v=20261224a";
 import { BUOI_MON, LOI } from "../../data/buoi-mon.js?v=20261222khung";
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
