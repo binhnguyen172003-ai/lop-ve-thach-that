@@ -5103,6 +5103,7 @@ main:not(#v-home) section h2{background:none;-webkit-text-fill-color:currentColo
 .tinh-diem .khoi-note{display:block;max-width:none;margin:14px 0 0;padding:14px 20px;border:1px solid var(--rule);border-radius:var(--r);font-size:.9rem;line-height:1.6;color:var(--graphite)}
 .dt-nhom{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 12px;margin:0;padding-bottom:6px;border-bottom:1px solid var(--rule)}.dt-nhom:not(:first-child){margin-top:10px}.dt-nhom b{font-size:1rem}.dt-nhom span{font-size:.84rem;color:var(--graphite)}
 .dt-nhap label small[data-dt-phu]{font-size:.82rem;font-weight:500;color:var(--graphite)}.dt-nhap small[data-dt-phu]:empty{display:none}.dt-nhap small[data-dt-phu] .linkish{display:block;min-height:32px;font-size:.84rem}.dt-nhap .loi{font-style:normal;color:var(--warn)}.dt-o input[aria-invalid]{border-color:var(--warn)}
+.dt-nhap select{flex:none;width:124px;min-height:50px;padding:6px 10px;font:600 1rem/1.2 var(--f-body)}.dt-ng [data-dt-tb]{font-style:normal}
 .dt-luuy h4{margin:10px 0 4px;font-size:.92rem}
 .dt-bao{margin:12px 0 0!important;padding:10px 14px;border-radius:12px;background:var(--accent-soft);font-size:.94rem}h3+.dt-bao{margin:0 0 14px!important}
 .dt-viec{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin-top:6px!important}.dt-viec span{flex:none;padding:2px 8px;border-radius:99px;background:#f5c400;color:#0b0d14;font-size:.8rem;font-weight:700}

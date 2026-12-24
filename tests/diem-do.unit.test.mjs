@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CACH_XET, LOI_VE, MOC_VE, TRUONG_THI, cachXet, goiYCachXet, keHoach, loiKhuyen, tomTatMucTieu, truongKhac } from "../assets/js/diem-do.js";
+import { CACH_XET, LOI_VE, MOC_VE, TRUONG_THI, cachXet, goiYCachXet, keHoach, loiKhuyen, tomTatMucTieu, truongKhac, uuTien } from "../assets/js/diem-do.js";
 const tron = x => Math.round(x * 100) / 100;
 test("công thức từng trường cho điểm tối đa đúng thang; đủ khối, tổ hợp, lời khuyên và thông tin trường", () => {
   for (const c of CACH_XET) {
@@ -48,6 +48,21 @@ test("Kiến trúc Khối V chấm mỗi bài thang 5: 3,5/5 là 7/10; gõ quá 
 });
 test("điểm chuẩn 2026 khớp bảng các trường công bố; ngành đổi khối từ 2027 không gợi ý ở trường khác", () => {
   const ch = (id, n) => cachXet(id).nganh.find(x => x[0] === n)[1];
-  assert.deepEqual([ch("HAU-V", "Kiến trúc"), ch("HAU-H", "Thiết kế đồ hoạ"), ch("MTCN", "Thiết kế thời trang"), ch("HUCE-V", "Kiến trúc"), ch("HUCE-H", "Mỹ thuật đô thị"), ch("SIS-V", "Kiến trúc và cảnh quan"), ch("VNUFA", "Điêu khắc"), ch("NUAE", "Sư phạm Mỹ thuật")], [28.27, 23.47, 22.26, 21.87, 23.47, 20.01, 29.16, 23]);
+  assert.deepEqual([ch("HAU-V", "Kiến trúc"), ch("HAU-H", "Thiết kế đồ hoạ"), ch("MTCN", "Thiết kế thời trang"), ch("HAU-V", "Kiến trúc, chương trình tiên tiến"), ch("HAU-V", "Kiến trúc cảnh quan"), ch("HAU-V", "Quy hoạch vùng và đô thị"), ch("HAU-V", "Thiết kế đô thị"), ch("HUCE-V", "Kiến trúc"), ch("HUCE-H", "Mỹ thuật đô thị"), ch("SIS-V", "Kiến trúc và cảnh quan"), ch("VNUFA", "Điêu khắc"), ch("NUAE", "Sư phạm Mỹ thuật")], [29.1, 23.47, 22.26, 28.27, 26.31, 26.25, 25.92, 21.87, 23.47, 20.01, 29.16, 23]);
   assert.ok(!truongKhac(cachXet("MTCN"), { m1: 9, mt1: 9, mt2: 9 }).some(x => x.truong === "HAU" && x.ten === "Thiết kế nội thất"));
+});
+test("ưu tiên khu vực: cộng đủ khi dưới 22,5, giảm dần tới 0 ở 30, thang 40 quy đổi, tính cả khi chưa nhập đủ môn", () => {
+  const m = cachXet("MTCN"), h = cachXet("HAU-V");
+  assert.deepEqual([uuTien(m, 20, "1"), uuTien(m, 22.5, "1"), uuTien(m, 24, "2nt"), uuTien(m, 27, "1"), uuTien(m, 30, "1"), uuTien(m, 20, "3"), uuTien(m, 20, undefined)], [0.75, 0.75, 0.4, 0.3, 0, 0, 0]);
+  assert.deepEqual([uuTien(h, 28, "2"), uuTien(h, 28, "1"), uuTien(h, 34, "1"), uuTien(h, 40, "1")], [0.33, 1, 0.6, 0]);
+  const d = { m1: 8, mt1: 7, mt2: 7.5 }, k0 = keHoach(m, d, 22.84), k1 = keHoach(m, { ...d, kv: "2nt" }, 22.84); assert.equal(k0.con, 0.34); assert.ok(!k0.du && k1.du); assert.deepEqual([k1.hienTai, k1.uuTien, k1.duThem], [23, 0.5, 0.16]);
+  assert.ok(keHoach(m, { kv: "1" }, 22.84).tbCan < keHoach(m, {}, 22.84).tbCan); assert.equal(tron(keHoach(m, {}, 24.05).tbCan), 8.02);
+  for (const c of CACH_XET) for (const [, chuan] of c.nganh) for (const kv of ["1", "2nt", "2", "3"]) for (const v of [4, 5.5, 6.4, 7.2]) {   // làm theo lời khuyên thì luôn đủ điểm
+    const x = keHoach(c, { ...Object.fromEntries([...c.vh.map(([k], i) => [k, v + i]), ...c.ve.map(([k, , max], i) => [k, (v + i * .7) / 10 * max])]), kv }, chuan); if (!x.du) assert.ok(x.neuNang >= chuan - 0.005, `${c.id} ${chuan} ${kv} ${v}: ${x.neuNang}`); }
+});
+test("điểm vẽ tối thiểu: Mỹ thuật Công nghiệp từng bài từ 5, Kiến trúc theo khu vực; tên ngành cũ đã lưu vẫn mở đúng", () => {
+  const r = keHoach(cachXet("MTCN"), { m1: 10, mt1: 4.5, mt2: 9 }, 22.2); assert.ok(!r.du && r.con === 0); assert.equal(r.duoiSan[0].k, "mt1"); assert.equal(cachXet("MTCN").san, 5);
+  const h = cachXet("HAU-V"), d = { toan: 10, m2: 10, mt1: 2, mt2: 2.25 };   // văn hoá 20/20, hai bài vẽ 8,5/20
+  assert.ok(keHoach(h, { ...d, kv: "1" }, 25.92).du); const k3 = keHoach(h, { ...d, kv: "3" }, 25.92); assert.ok(k3.hutVe && !k3.du && k3.sanTong === 10); assert.deepEqual(k3.nang.map(x => x.k), ["mt1", "mt2"]); assert.ok(!keHoach(h, d, 25.92).hutVe);
+  assert.equal(tomTatMucTieu({ cach: "HAU-V", nganh: "Quy hoạch, Cảnh quan, Thiết kế đô thị", toan: 8, m2: 7, mt1: 3, mt2: 3 }).nganh, "Quy hoạch vùng và đô thị");
 });
