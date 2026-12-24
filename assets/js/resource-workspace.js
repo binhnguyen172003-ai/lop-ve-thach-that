@@ -67,7 +67,7 @@ export function viewerSearchText(value) {
   return String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase().trim().replace(/\s+/g, " ");
 }
 
-export function createResourceWorkspace(root, { phan, seeds = [], ebook = false, publicMode = false, save, mark, markdown, notify, markSeen, prepareImage, renameCategory, removeCategory, restoreCategory, requestUnlock, openConversation }) {
+export function createResourceWorkspace(root, { phan, seeds = [], ebook = false, publicMode = false, dau, save, mark, markdown, notify, markSeen, prepareImage, renameCategory, removeCategory, restoreCategory, requestUnlock, openConversation }) {
   let state = { rows: [], marks: {}, canManage: false }, category = "", opened = "", editing = null, addingCourse = false, accessEditing = false, editingCourse = false, courseDraft = null, coverBusy = false, coverTicket = 0, courseSaving = false;
   let lessonImage = "", lessonImageBusy = false, lessonImageTicket = 0;
   let accessDraft = null, viewerQuery = "", viewerScroll = 0, accessSaving = false, accessError = "";
@@ -111,7 +111,7 @@ export function createResourceWorkspace(root, { phan, seeds = [], ebook = false,
   };
   const unit = publicMode ? "nội dung" : ebook ? "chương / tài liệu" : "bài học";
   const activeRows = () => resourceRows(state.rows, seeds, phan);
-  const categories = rows => [...new Set(rows.filter(row => !row.an).map(row => row.khoa || (ebook ? "eBook" : "Khóa nâng cao")))];
+  const categories = rows => { const ds = [...new Set(rows.filter(row => !row.an).map(row => row.khoa || (ebook ? "eBook" : "Khóa nâng cao")))]; return dau ? [...ds.filter(t => dau.test(t)), ...ds.filter(t => !dau.test(t))] : ds; };
   const accessRow = (rows, name) => rows.find(row => row.loai === "khoa" && row.khoa === name);
   const canView = (rows, name) => {
     const meta = accessRow(rows, name);

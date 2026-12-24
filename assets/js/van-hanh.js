@@ -1,15 +1,15 @@
 // =====================================================================
-//  VẬN HÀNH LỚP — thi thử, ca dạy & bàn giao, báo sự cố, trực nhật, nhật ký sửa.
+//  VẬN HÀNH LỚP — ca dạy & bàn giao, báo sự cố, trực nhật, nhật ký sửa.
 //  app.js gọi batDau(ctx) sau khi đăng nhập, dung() khi đăng xuất.
 //  Dữ liệu nằm trên Firestore; quyền đọc/ghi kiểm tra ở máy chủ (firestore.rules).
 // =====================================================================
-import { CA_HOC, THOI_GIAN_BIEU, VIEC_CUOI_BUOI, TIEU_CHI_THI } from "../../data/noi-dung.js?v=20261010bh";
+import { CA_HOC, THOI_GIAN_BIEU, VIEC_CUOI_BUOI } from "../../data/noi-dung.js?v=20261010bh";
 import { taoBangCong, laCong } from "./bang-cong.js?v=20261224b";
 import { taoLichDay } from "./lich-day.js?v=20261224a";
 
 let thangCC = 0, gvCC = "", viewCC = "hom", tkbSeq = 0; // chấm công: tháng đang xem (0 = tháng này), giáo viên đang xem
-let C = null, huy = [], dongHo = 0, anhThi = [], tabVH = "", locSC = "mo", timBG = "", locNK = "";
-const D = { thi: [], bai: [], ca: [], doica: [], bg: [], suco: [], truc: {}, kt: [], nk: [], bl: [], dc: [], sua: [], bang: {}, loi: "" };
+let C = null, huy = [], tabVH = "", locSC = "mo", timBG = "", locNK = "";
+const D = { ca: [], doica: [], bg: [], suco: [], truc: {}, kt: [], nk: [], bl: [], dc: [], sua: [], bang: {}, loi: "" };
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -67,8 +67,6 @@ export function batDau(ctx) {
   // giáo viên chỉ tải từ đầu tháng trước, quản lý tải đủ để xem lại tháng cũ
   if (C.isTeacher) nghe(C.isAdmin ? query(collection(db, "caday"), orderBy("ngay")) : query(collection(db, "caday"), where("ngay", ">=", (d => { d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - 1); return d.toISOString().slice(0, 10); })(new Date(C.homNay()))), orderBy("ngay")), r => { D.ca = r; D.caReady = true; C.fastData?.write(C.mail, cacheRole, "shifts", { ca: r }); if (C.doiCa) C.doiCa(); });
   if (C.isTeacher) { const u = onSnapshot(C.fs.doc(db, "caday", "_bang"), d => { if (C !== ctx) return; D.bang = (d.data && d.data()) || {}; D.bangXong = true; ve(); }, () => {}); huy.push(u); C.themHuy(u); }   // ký hiệu giáo viên, link trang tính
-  nghe(query(collection(db, "thithu"), orderBy("tao", "desc")), r => D.thi = r);
-  nghe(C.isTeacher ? collection(db, "thithubai") : query(collection(db, "thithubai"), where("mail", "==", C.mail)), r => D.bai = r);
   nghe(collection(db, "trucnhat"), r => { D.truc = {}; r.forEach(x => D.truc[x.id] = x); });
   if (C.isTeacher) {
     nghe(C.isAdmin ? collection(db, "doica") : query(collection(db, "doica"), where("tu", "==", C.mail)), r => D.doica = r.sort((a, b) => b.luc - a.luc));
@@ -89,15 +87,15 @@ export function batDau(ctx) {
 }
 export function dung() {
   clearTimeout(cacheTimer); cancelAnimationFrame(veHen); D.caReady = false;
-  huy.forEach(u => { try { u(); } catch (e) {} }); huy = []; C = null; clearInterval(dongHo); anhThi = [];
-  Object.assign(D, { thi: [], bai: [], ca: [], doica: [], bg: [], suco: [], truc: {}, kt: [], nk: [], bl: [], dc: [], sua: [], bang: {}, bangXong: false, loi: "" });
-  ["#tt-body", "#vh-body"].forEach(s => { if ($(s)) $(s).innerHTML = ""; });
+  huy.forEach(u => { try { u(); } catch (e) {} }); huy = []; C = null;
+  Object.assign(D, { ca: [], doica: [], bg: [], suco: [], truc: {}, kt: [], nk: [], bl: [], dc: [], sua: [], bang: {}, bangXong: false, loi: "" });
+  if ($("#vh-body")) $("#vh-body").innerHTML = "";
 }
 let veHen = 0;
-function ve() { cancelAnimationFrame(veHen); veHen = requestAnimationFrame(() => { if (!an("thi-thu")) veThi(); if (!an("van-hanh")) veVH(); demViec(); BC.tuGhi(); }); }
+function ve() { cancelAnimationFrame(veHen); veHen = requestAnimationFrame(() => { if (!an("van-hanh")) veVH(); demViec(); BC.tuGhi(); }); }
 // Trang đang ẩn thì để lúc mở mới vẽ
 const an = t => document.getElementById("v-" + t)?.hidden;
-addEventListener("hashchange", () => { if (C && /^#(thi-thu|van-hanh)/.test(location.hash)) ve(); });
+addEventListener("hashchange", () => { if (C && /^#van-hanh/.test(location.hash)) ve(); });
 export const veLai = ve;
 // Hồ sơ nhân sự có thể về sau lịch ca
 export const capNhatGiaoVien = () => { if (C?.isAdmin) ve(); };
@@ -121,178 +119,6 @@ function demViec() {
   const el = $("#acc-vh-n"); if (!el || !C) return;
   const n = C.isAdmin ? D.suco.filter(s => s.trangThai === "moi").length + D.doica.filter(d => d.trangThai === "cho" && !laCong(d)).length + BC.choDuyet().length : 0;
   el.textContent = n; el.hidden = !n;
-}
-
-/* ================= 1. THI THỬ ================= */
-const baiCua = id => D.bai.find(b => b.thi === id && b.mail === C.mail);
-const conLai = (thi, bai) => bai.batDau + thi.phut * 60000 - Date.now();
-const dongHoChu = ms => { const s = Math.max(0, Math.round(Math.abs(ms) / 1000)); return `${Math.floor(s / 3600) ? Math.floor(s / 3600) + ":" : ""}${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`; };
-const tongDiem = tc => (tc || []).reduce((a, t) => a + (+t.toiDa || 0), 0);
-
-function veThi() {
-  const box = $("#tt-body"); if (!box) return;
-  clearInterval(dongHo);
-  if (!C) { box.innerHTML = ""; return; }
-  if (D.loi) { box.innerHTML = hopLoi(); return; }
-  // Học viên đang gõ ghi chú bài thi: giữ nguyên chữ và con trỏ khi dữ liệu cập nhật
-  const gc = $("#tt-gc"), dangGo = gc && document.activeElement === gc, chu = gc ? gc.value : null, vt = dangGo ? [gc.selectionStart, gc.selectionEnd] : null;
-  box.innerHTML = C.isTeacher ? thiGV() : thiHV();
-  const gc2 = $("#tt-gc"); if (gc2 && chu) { gc2.value = chu; if (dangGo) { gc2.focus(); try { gc2.setSelectionRange(vt[0], vt[1]); } catch (e) {} } }
-  box.querySelectorAll("[data-tt]").forEach(b => b.onclick = () => hanhDongThi(b.dataset.tt, b.dataset.id, b));
-  const dang = !C.isTeacher && D.bai.find(b => !b.nop && D.thi.some(t => t.id === b.thi));
-  if (dang) {
-    const thi = D.thi.find(t => t.id === dang.thi);
-    const chay = () => { const el = $("#tt-dh"); if (!el) return clearInterval(dongHo); const ms = conLai(thi, dang);
-      el.textContent = ms >= 0 ? dongHoChu(ms) : "Hết giờ · " + dongHoChu(ms); el.classList.toggle("het", ms < 0); el.classList.toggle("gap", ms >= 0 && ms < 5 * 60000); };
-    chay(); dongHo = setInterval(chay, 1000);
-    const f = $("#tt-anh"); if (f) f.onchange = async () => {
-      const ds = [...f.files].slice(0, 2 - anhThi.length); f.value = "";
-      for (const x of ds) { try { anhThi.push(await C.nenAnh(x, 1600, 380000)); } catch (e) { C.toast(e.message || "Ảnh lỗi", "err"); } }
-      veAnhThi();
-    };
-    veAnhThi();
-  }
-}
-function veAnhThi() {
-  const el = $("#tt-xem"); if (!el) return;
-  el.innerHTML = anhThi.map((a, i) => `<figure><img src="${esc(anh(a))}" alt="Ảnh bài ${i + 1}"><button type="button" class="btn small" data-xa="${i}">Bỏ ảnh</button></figure>`).join("");
-  el.querySelectorAll("[data-xa]").forEach(b => b.onclick = () => { anhThi.splice(+b.dataset.xa, 1); veAnhThi(); });
-  const n = $("#tt-nop"); if (n) n.disabled = !anhThi.length;
-  const g = $("#tt-anh-g"); if (g) g.hidden = anhThi.length >= 2;
-}
-function thiHV() {
-  const now = Date.now();
-  const dang = D.bai.find(b => !b.nop && D.thi.some(t => t.id === b.thi));
-  let h = "";
-  if (dang) {
-    const t = D.thi.find(x => x.id === dang.thi);
-    h += `<section class="card tt-dang"><p class="eyebrow">Đang làm bài · ${esc(t.mon)}</p><h2>${esc(t.tieuDe)}</h2>
-      <div class="tt-dh" id="tt-dh" aria-live="off"></div>
-      <p class="muted">Bắt đầu lúc ${luc(dang.batDau)} · thời gian ${t.phut} phút. Hết giờ vẫn nộp được nhưng bài ghi <b>nộp muộn</b>.</p>
-      ${anh(t.anhDe) ? `<img class="tt-de-anh" src="${esc(anh(t.anhDe))}" alt="Ảnh đề bài">` : ""}
-      <div class="tt-de">${esc(t.deBai).replace(/\n/g, "<br>")}</div>
-      <h3>Nộp bài</h3><p class="muted">Chụp thẳng, đủ sáng, thấy hết tờ giấy. Tối đa 2 ảnh.</p>
-      <label class="btn" id="tt-anh-g">📷 Chọn / chụp ảnh bài<input type="file" id="tt-anh" accept="image/*" multiple hidden></label>
-      <div class="tt-xem" id="tt-xem"></div>
-      <label>Ghi chú cho anh chị (không bắt buộc)<textarea id="tt-gc" maxlength="500"></textarea></label>
-      <button class="btn primary" type="button" id="tt-nop" data-tt="nop" data-id="${esc(dang.id)}" disabled>Nộp bài</button></section>`;
-  }
-  const mo = D.thi.filter(t => !baiCua(t.id) && t.moTu <= now && now < t.dongLuc);
-  const sap = D.thi.filter(t => t.moTu > now);
-  h += `<section><h2 class="vh-h2">Đề đang mở</h2>${mo.length ? mo.map(t => `<div class="card vh-the">
-      <div><b>${esc(t.tieuDe)}</b><p class="muted">${esc(t.mon)} · ${esc(t.khoi)} · ${t.phut} phút · đóng lúc ${luc(t.dongLuc)}</p></div>
-      ${dang ? '<span class="chip line">Nộp bài đang làm trước</span>' : `<button class="btn primary small" type="button" data-tt="batdau" data-id="${esc(t.id)}">Bắt đầu làm bài</button>`}</div>`).join("")
-    : `<p class="muted vh-trong">Chưa có đề nào đang mở. Đề mới sẽ hiện ở đây${sap.length ? "" : " khi anh chị giao"}.</p>`}
-    ${sap.length ? `<p class="muted">Sắp mở: ${sap.map(t => `<b>${esc(t.tieuDe)}</b> (${luc(t.moTu)})`).join(" · ")}</p>` : ""}</section>`;
-  const xong = D.bai.filter(b => b.nop).sort((a, b) => a.nop - b.nop);
-  const daCham = xong.filter(b => b.cham);
-  h += `<section><h2 class="vh-h2">Kết quả các lần thi</h2>`;
-  if (daCham.length > 1) h += `<div class="tt-tienbo" aria-label="Tiến bộ qua các lần thi">${daCham.map(b => { const p = b.cham.toiDa ? b.cham.tong / b.cham.toiDa : 0;
-    return `<div><span style="height:${Math.round(p * 100)}%"></span><b class="num">${b.cham.tong}</b><small>${new Date(b.nop).getDate()}/${new Date(b.nop).getMonth() + 1}</small></div>`; }).join("")}</div>`;
-  h += xong.length ? xong.slice().reverse().map(b => { const t = D.thi.find(x => x.id === b.thi) || { tieuDe: "(đề đã xoá)", phut: 0 };
-    const muon = t.phut && b.nop - b.batDau > t.phut * 60000 ? Math.round((b.nop - b.batDau) / 60000 - t.phut) : 0;
-    return `<div class="card vh-the cot"><div class="vh-dong"><b>${esc(t.tieuDe)}</b>${b.cham ? `<span class="chip ok">${b.cham.tong}/${b.cham.toiDa} điểm</span>` : '<span class="chip warn">Chờ chấm</span>'}</div>
-      <p class="muted">Nộp ${luc(b.nop)}${muon > 0 ? ` · <b>nộp muộn ${muon} phút</b>` : ""}</p>
-      ${b.cham ? `<ul class="tt-tc">${(b.cham.ds || []).map(x => `<li><span>${esc(x.ten)}</span><b class="num">${x.diem}/${x.toiDa}</b></li>`).join("")}</ul>
-      ${b.cham.nhanXet ? `<p class="tt-nx"><b>Nhận xét:</b> ${esc(b.cham.nhanXet)}</p>` : ""}` : ""}</div>`; }).join("")
-    : `<p class="muted vh-trong">Em chưa thi lần nào. Làm đề đầu tiên để có mốc so sánh tiến bộ.</p>`;
-  return h + "</section>";
-}
-function thiGV() {
-  const now = Date.now();
-  let h = `<div class="vh-dau"><button class="btn primary" type="button" data-tt="tao">+ Tạo đề thi thử</button></div>`;
-  if (!D.thi.length) return h + `<p class="muted vh-trong">Chưa có đề nào. Bấm “Tạo đề thi thử”: đặt thời lượng, giờ mở/đóng và phiếu chấm theo tiêu chí.</p>`;
-  return h + D.thi.map(t => { const bs = D.bai.filter(b => b.thi === t.id), nop = bs.filter(b => b.nop), cham = nop.filter(b => b.cham);
-    const tt = now < t.moTu ? '<span class="chip line">Chưa mở</span>' : now < t.dongLuc ? '<span class="chip ok">Đang mở</span>' : '<span class="chip">Đã đóng</span>';
-    return `<div class="card vh-the cot"><div class="vh-dong"><b>${esc(t.tieuDe)}</b>${tt}</div>
-      <p class="muted">${esc(t.mon)} · ${esc(t.khoi)} · ${t.phut} phút · mở ${luc(t.moTu)} → đóng ${luc(t.dongLuc)} · thang ${tongDiem(t.tieuChi)} điểm</p>
-      <p>Đang làm <b class="num">${bs.length - nop.length}</b> · Đã nộp <b class="num">${nop.length}</b> · Đã chấm <b class="num">${cham.length}</b>${nop.length - cham.length ? ` · <span class="chip warn">${nop.length - cham.length} bài chờ chấm</span>` : ""}</p>
-      <div class="vh-nut"><button class="btn small primary" type="button" data-tt="bai" data-id="${esc(t.id)}">Xem & chấm bài</button>
-      <button class="btn small" type="button" data-tt="sua" data-id="${esc(t.id)}">Sửa đề</button>
-      ${C.isAdmin || t.nguoi === C.mail ? `<button class="btn small" type="button" data-tt="xoa" data-id="${esc(t.id)}">Xoá đề</button>` : ""}</div></div>`; }).join("");
-}
-function hanhDongThi(loai, id, btn) {
-  const { db, fs: { doc, setDoc, deleteDoc, collection } } = C;
-  if (loai === "tao" || loai === "sua") return moFormThi(D.thi.find(t => t.id === id));
-  if (loai === "xoa") { if (btn.dataset.chac) return ghi(deleteDoc(doc(db, "thithu", id)), "Đã xoá đề."); btn.dataset.chac = 1; btn.textContent = "Bấm lần nữa để xoá"; setTimeout(() => { delete btn.dataset.chac; btn.textContent = "Xoá đề"; }, 4000); return; }
-  if (loai === "bai") return moBaiNop(id);
-  if (loai === "batdau") {
-    const t = D.thi.find(x => x.id === id);
-    const h = C.moHop(`<h3>Bắt đầu: ${esc(t.tieuDe)}</h3><p>Đồng hồ <b>${t.phut} phút</b> chạy ngay khi em bấm và không dừng lại kể cả khi tắt web. Chuẩn bị giấy, bút, chỗ ngồi xong rồi hãy bắt đầu.</p>
-      <div class="hop-nut"><button class="btn" type="button" data-dong>Để sau</button><button class="btn primary" type="button" id="tt-ok">Bắt đầu ngay</button></div>`, "Bắt đầu thi thử");
-    h.el.querySelector("#tt-ok").onclick = async e => { const ok = await guiNut(e.target, () => setDoc(doc(db, "thithubai", id + "__" + C.mail), { thi: id, mail: C.mail, ten: C.ten, batDau: Date.now() }), "Bắt đầu tính giờ. Chúc em làm tốt!"); if (ok) { anhThi = []; h.dong(); } };
-    return;
-  }
-  if (loai === "nop") {
-    if (!anhThi.length) return C.toast("Chọn ít nhất 1 ảnh bài trước khi nộp.", "err");
-    return guiNut(btn, () => setDoc(doc(db, "thithubai", id), { nop: Date.now(), anh: anhThi.slice(0, 2), ghiChu: val("tt-gc").slice(0, 500) }, { merge: true }), "Đã nộp bài ✓ Anh chị sẽ chấm và nhận xét.")
-      .then(ok => { if (ok) anhThi = []; });
-  }
-}
-function moFormThi(t) {
-  const { db, fs: { doc, setDoc, collection } } = C;
-  const dt = ms => { const d = new Date(ms); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
-  const mon = t?.mon || "Hình hoạ", tc = (t?.tieuChi || (TIEU_CHI_THI[mon] || []).map(([ten, toiDa]) => ({ ten, toiDa }))).map(x => `${x.ten}: ${x.toiDa}`).join("\n");
-  let anhDe = t?.anhDe || "";
-  const h = C.moHop(`<h3>${t ? "Sửa đề thi thử" : "Tạo đề thi thử"}</h3>
-    <label>Tên đề<input id="ft-ten" maxlength="120" value="${esc(t?.tieuDe || "")}" placeholder="VD: Thi thử Hình hoạ tượng · tuần 3"></label>
-    <div class="fgrid"><label>Môn${chon("ft-mon", Object.keys(TIEU_CHI_THI).map(m => [m, m]), mon)}</label>
-    <label>Khối${chon("ft-khoi", [["Tất cả", "Tất cả"], ["Khối H", "Khối H"], ["Khối V", "Khối V"], ["Cơ bản", "Cơ bản"]], t?.khoi || "Tất cả")}</label>
-    <label>Thời lượng (phút)<input id="ft-phut" type="number" min="5" max="600" value="${t?.phut || 180}"></label><span></span>
-    <label>Mở lúc<input id="ft-mo" type="datetime-local" value="${dt(t?.moTu || Date.now())}"></label>
-    <label>Đóng lúc<input id="ft-dong" type="datetime-local" value="${dt(t?.dongLuc || Date.now() + 7 * 864e5)}"></label></div>
-    <label>Đề bài<textarea id="ft-de" maxlength="4000" placeholder="Nội dung đề, yêu cầu, khổ giấy, chất liệu…">${esc(t?.deBai || "")}</textarea></label>
-    <label class="btn small">🖼️ Ảnh đề (mẫu tượng, ảnh tham khảo)<input type="file" id="ft-anh" accept="image/*" hidden></label><div class="tt-xem" id="ft-xem"></div>
-    <label>Phiếu chấm: mỗi dòng “Tiêu chí: điểm tối đa”<textarea id="ft-tc" rows="5">${esc(tc)}</textarea></label>
-    <p class="muted" id="ft-tong"></p>
-    <div class="hop-nut"><button class="btn" type="button" data-dong>Huỷ</button><button class="btn primary" type="button" id="ft-luu">${t ? "Lưu thay đổi" : "Tạo đề"}</button></div>`, "Đề thi thử");
-  const docTC = () => val("ft-tc").split("\n").map(l => l.split(":")).filter(p => p[0].trim() && +p[1] > 0).map(p => ({ ten: p[0].trim().slice(0, 60), toiDa: Math.round(+p[1] * 4) / 4 })).slice(0, 10);
-  const tong = () => { $("#ft-tong").textContent = `Tổng thang điểm: ${tongDiem(docTC())}`; };
-  const xem = () => { $("#ft-xem").innerHTML = anhDe ? `<figure><img src="${esc(anh(anhDe))}" alt="Ảnh đề"><button type="button" class="btn small" id="ft-boanh">Bỏ ảnh</button></figure>` : ""; if ($("#ft-boanh")) $("#ft-boanh").onclick = () => { anhDe = ""; xem(); }; };
-  h.el.querySelector("#ft-tc").oninput = tong; tong(); xem();
-  h.el.querySelector("#ft-mon").onchange = e => { if (!t) { $("#ft-tc").value = (TIEU_CHI_THI[e.target.value] || []).map(([a, b]) => `${a}: ${b}`).join("\n"); tong(); } };
-  h.el.querySelector("#ft-anh").onchange = async e => { try { anhDe = await C.nenAnh(e.target.files[0], 1600, 450000); xem(); } catch (er) { C.toast(er.message || "Ảnh lỗi", "err"); } };
-  h.el.querySelector("#ft-luu").onclick = async e => {
-    const tieuDe = val("ft-ten"), phut = Math.round(+val("ft-phut")), moTu = Date.parse(val("ft-mo")), dongLuc = Date.parse(val("ft-dong")), tieuChi = docTC();
-    if (!tieuDe) return C.toast("Đặt tên đề trước nhé.", "err");
-    if (!(phut >= 5 && phut <= 600)) return C.toast("Thời lượng từ 5 đến 600 phút.", "err");
-    if (!(moTu < dongLuc)) return C.toast("Giờ đóng phải sau giờ mở.", "err");
-    if (!tieuChi.length) return C.toast("Phiếu chấm cần ít nhất 1 tiêu chí, VD “Bố cục: 2”.", "err");
-    const data = { tieuDe, mon: val("ft-mon"), khoi: val("ft-khoi"), phut, moTu, dongLuc, deBai: val("ft-de"), anhDe, tieuChi, nguoi: t?.nguoi || C.mail, tao: t?.tao || Date.now() };
-    const ref = t ? doc(db, "thithu", t.id) : doc(collection(db, "thithu"));
-    if (await guiNut(e.target, () => setDoc(ref, data), t ? "Đã lưu đề ✓" : "Đã tạo đề ✓ Học viên thấy đề khi tới giờ mở.")) h.dong();
-  };
-}
-function moBaiNop(id) {
-  const t = D.thi.find(x => x.id === id); if (!t) return;
-  const ds = D.bai.filter(b => b.thi === id).sort((a, b) => (!!a.cham - !!b.cham) || (a.nop || 9e15) - (b.nop || 9e15));
-  const h = C.moHop(`<h3>Bài nộp · ${esc(t.tieuDe)}</h3>${ds.length ? `<ul class="vh-ds">${ds.map(b => {
-      const muon = b.nop && b.nop - b.batDau > t.phut * 60000 ? Math.round((b.nop - b.batDau) / 60000 - t.phut) : 0;
-      return `<li><div><b>${esc(b.ten || b.mail)}</b><small class="muted">${b.nop ? "Nộp " + luc(b.nop) + (muon > 0 ? ` · muộn ${muon} phút` : "") : "Đang làm · bắt đầu " + luc(b.batDau)}</small></div>
-      ${b.nop ? `<button class="btn small ${b.cham ? "" : "primary"}" type="button" data-cham="${esc(b.id)}">${b.cham ? `Đã chấm ${b.cham.tong}/${b.cham.toiDa} · sửa` : "Chấm bài"}</button>` : ""}</li>`; }).join("")}</ul>`
-    : '<p class="muted">Chưa có học viên nào bắt đầu làm đề này.</p>'}<div class="hop-nut"><button class="btn" type="button" data-dong>Đóng</button></div>`, "Bài nộp");
-  h.el.querySelectorAll("[data-cham]").forEach(b => b.onclick = () => { h.dong(); moCham(t, D.bai.find(x => x.id === b.dataset.cham)); });
-}
-function moCham(t, b) {
-  const { db, fs: { doc, setDoc } } = C;
-  const cu = {}; (b.cham?.ds || []).forEach(x => cu[x.ten] = x.diem);
-  const h = C.moHop(`<h3>Chấm bài · ${esc(b.ten || b.mail)}</h3><p class="muted">${esc(t.tieuDe)} · nộp ${luc(b.nop)}</p>
-    <div class="tt-xem lon">${(b.anh || []).map(anh).filter(Boolean).map((a, i) => `<button type="button" class="tt-anh-lon" data-lon="${i}" aria-label="Xem lớn ảnh ${i + 1}"><img src="${esc(a)}" alt="Bài làm ảnh ${i + 1}"></button>`).join("")}</div>
-    ${b.ghiChu ? `<p><b>Học viên ghi:</b> ${esc(b.ghiChu)}</p>` : ""}
-    <div class="tt-phieu">${t.tieuChi.map((x, i) => `<label><span>${esc(x.ten)} <small class="muted">/ ${x.toiDa}</small></span><input type="number" inputmode="decimal" step="0.25" min="0" max="${x.toiDa}" data-tc="${i}" value="${cu[x.ten] ?? ""}"></label>`).join("")}</div>
-    <p><b>Tổng: <span id="ch-tong" class="num">0</span>/${tongDiem(t.tieuChi)}</b></p>
-    <label>Nhận xét: bài tốt ở đâu, cần sửa gì<textarea id="ch-nx" maxlength="1500">${esc(b.cham?.nhanXet || "")}</textarea></label>
-    <div class="hop-nut"><button class="btn" type="button" data-dong>Huỷ</button><button class="btn primary" type="button" id="ch-luu">Lưu kết quả</button></div>`, "Phiếu chấm");
-  h.el.querySelectorAll("[data-lon]").forEach(x => x.onclick = () => x.classList.toggle("phong")); // bấm ảnh để phóng to / thu lại
-  const o = [...h.el.querySelectorAll("[data-tc]")];
-  const tinh = () => o.reduce((a, i) => a + (+i.value || 0), 0);
-  o.forEach(i => i.oninput = () => { $("#ch-tong").textContent = Math.round(tinh() * 100) / 100; }); $("#ch-tong").textContent = Math.round(tinh() * 100) / 100;
-  h.el.querySelector("#ch-luu").onclick = async e => {
-    const ds = t.tieuChi.map((x, i) => ({ ten: x.ten, toiDa: x.toiDa, diem: Math.min(x.toiDa, Math.max(0, +o[i].value || 0)) }));
-    if (o.some(i => i.value === "")) return C.toast("Còn tiêu chí chưa cho điểm.", "err");
-    const cham = { ds, tong: Math.round(ds.reduce((a, x) => a + x.diem, 0) * 100) / 100, toiDa: tongDiem(t.tieuChi), nhanXet: val("ch-nx"), ai: C.mail, tenGV: C.ten, luc: Date.now() };
-    if (await guiNut(e.target, () => setDoc(doc(db, "thithubai", b.id), { cham }, { merge: true }), "Đã lưu điểm ✓ Học viên thấy ngay.")) h.dong();
-  };
 }
 
 /* ================= 2–5. VẬN HÀNH ================= */

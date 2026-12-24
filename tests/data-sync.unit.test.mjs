@@ -80,7 +80,7 @@ test('ảnh trả về muộn vẫn khôi phục mục chưa đồng bộ, khôn
 });
 test('vận hành gộp lưu cache, bỏ lần vẽ chỉ đổi metadata và chặn callback phiên cũ', async () => {
   const operations = await readFile(new URL('../assets/js/van-hanh.js', import.meta.url), 'utf8');
-  const fragment = operations.slice(operations.indexOf('  const nghe ='), operations.indexOf('  nghe(query'));
+  const fragment = operations.slice(operations.indexOf('  const nghe ='), operations.indexOf('  // Lịch ca được đăng ký trước'));
   let callback, timer, writes = 0, redraws = 0, updates = 0;
   const ctx = { mail: 'boss', fastData: { write() { writes++; } }, themHuy() {} };
   const context = vm.createContext({ C: ctx, ctx, cacheRole: 'admin', D: {}, huy: [], cacheTimer: 0,

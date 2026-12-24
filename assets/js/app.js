@@ -119,7 +119,7 @@ const sauKhungDau = fn => requestAnimationFrame(() => requestAnimationFrame(() =
 }));
 const troLyPromise = new Promise(resolve => sauKhungDau(() => resolve(import("./tro-ly.js?v=20261223a"))))
   .catch(e => console.warn("Chưa tải được trợ lý", e));
-// Thi thử + vận hành lớp: chỉ tải khi đã đăng nhập vào học
+// Vận hành lớp: chỉ tải khi đã đăng nhập vào học
 let vanHanhP = null, vanHanhM = null;
 let tacVuP = null, tacVuM = null;
 const taiTacVu = () => tacVuP ||= import("./tac-vu.js?v=20261014audit1").then(m => tacVuM = m).catch(e => { tacVuP = null; console.warn("Chưa tải được phần tác vụ", e); });
@@ -342,7 +342,7 @@ function copyText(text, statusEl, okMsg, selectEl) {
 }
 
 /* ================= Điều hướng ================= */
-const PAGES = ["goc-nghe-thuat", "tong-quan", "khoa-hoc", "ebook", "giao-trinh", "bai-tap", "theo-buoi", "tai-khoan", "duyet", "diem-danh", "lam-viec", "thi-thu", "van-hanh"];
+const PAGES = ["goc-nghe-thuat", "tong-quan", "khoa-hoc", "ebook", "giao-trinh", "bai-tap", "theo-buoi", "tai-khoan", "duyet", "diem-danh", "lam-viec", "de-thi", "van-hanh"];
 // Nhớ vị trí cuộn theo từng bước lịch sử: mở mục mới → lên đầu; bấm quay lại / tiến tới → về đúng chỗ đang xem
 try { history.scrollRestoration = "manual"; } catch (e) {}
 const viTriCuon = {}; let khoaCuon = null;
@@ -438,6 +438,7 @@ function veNot(trang) { [...veSau].filter(([, t]) => t === trang).forEach(([fn])
 function route() {
   const kCu = khoaCuon, k = khoaLichSu(), yCu = kCu !== k ? viTriCuon[k] : undefined; khoaCuon = k;
   const h = location.hash.replace("#", "");
+  if (h === "thi-thu") { history.replaceState(history.state, "", "#de-thi"); return route(); }   // phần Thi thử đã bỏ
   // Bài theo buổi đã gộp vào Giáo trình: link cũ mở Giáo trình, phần Theo buổi
   if (h === "nop-bai") { window.__nopNhanh = true; history.replaceState(history.state, "", "#tong-quan"); return route(); }   // biểu tượng app "Nộp bài"
   // Đặt hoạ cụ: học viên mở hộp đặt ở Tổng quan, quản lý mở thẻ Hoạ cụ trong Vận hành (link trong thư nhắc)
@@ -656,12 +657,11 @@ const PINTEREST = (MXH.find(m => m.loai === "pinterest") || {}).link || "#bai-ve
     + o(ZALO_LINK, "Nhắn Zalo", LIEN_HE.zaloHienThi || LIEN_HE.zalo, "zalo")
     + LIEN_HE.coSo.map(c => o(mapCua(c), "Cơ sở " + c.ten.split("·").pop().trim(), "Chỉ đường", "map")).join("");
   const m = $("#nav-pin"); m.href = PINTEREST; }
-$("#lien-he").innerHTML =
-  `<div><dt>Gọi quản lý</dt><dd class="num"><a href="tel:${esc(String(LIEN_HE.sdt || "").replace(/\D/g, ""))}">${esc(LIEN_HE.sdt)}</a></dd></div>
-   <div><dt>Zalo tư vấn</dt><dd class="num"><a href="${esc(ZALO_LINK)}" target="_blank" rel="noopener">${esc(LIEN_HE.zaloHienThi || LIEN_HE.zalo)}</a></dd></div>
-   <div><dt>Email</dt><dd>${esc(LIEN_HE.email)}</dd></div>
-   ${LIEN_HE.coSo.map(c => `<div><dt>${esc(c.ten)}</dt><dd>${esc(c.diaChi)} <a class="map-link" href="${esc(mapCua(c))}" target="_blank" rel="noopener">📍 Chỉ đường</a></dd></div>`).join("")}
-   ${MXH.map(m => `<div><dt>${esc(m.ten)}</dt><dd><a href="${esc(m.link)}" target="_blank" rel="noopener">${esc(m.tk || m.ten)}</a></dd></div>`).join("")}`;
+$("#lien-he").innerHTML = `<h3>Cần hỏi nhanh?</h3>
+  <div class="lh-nut"><a class="btn primary" href="tel:${esc(String(LIEN_HE.sdt || "").replace(/\D/g, ""))}"><span>Gọi quản lý</span><b class="num">${esc(LIEN_HE.sdt)}</b></a>
+    <a class="btn" href="${esc(ZALO_LINK)}" target="_blank" rel="noopener"><span>Nhắn Zalo</span><b class="num">${esc(LIEN_HE.zaloHienThi || LIEN_HE.zalo)}</b></a></div>
+  <ul class="lh-cs">${LIEN_HE.coSo.map(c => `<li><div><b>${esc(c.ten)}</b><span class="muted">${esc(c.diaChi)}</span></div><a class="btn small" href="${esc(mapCua(c))}" target="_blank" rel="noopener" aria-label="Chỉ đường tới ${esc(c.ten)}">Chỉ đường</a></li>`).join("")}</ul>
+  <p class="lh-kenh">${MXH.map(m => `<a href="${esc(m.link)}" target="_blank" rel="noopener">${esc(m.ten)}</a>`).join("")}<a href="mailto:${esc(LIEN_HE.email)}">Email</a></p>`;
 
 /* ---------- Ghim mới nhất trên Pinterest: tự cập nhật, chỉ tải khi cuộn gần tới ---------- */
 function batPin() {
@@ -2210,7 +2210,7 @@ const artSeeds = ["Kiến thức mỹ thuật", "Tài liệu miễn phí", "Phim
   moTa: ["Kỹ thuật vẽ, màu sắc và bố cục.", "Sách, bài đọc và tài liệu tham khảo được chia sẻ miễn phí.", "Khám phá hình ảnh, màu sắc và góc quay qua phim, video.", "Quan sát nghệ thuật trong kiến trúc, thời trang và cuộc sống hằng ngày."][i]
 }));
 const artWorkspace = createResourceWorkspace($("#art-list"), {
-  phan: "goc-nghe-thuat", publicMode: true, seeds: artSeeds, markdown: mdHTML, notify: toast,
+  phan: "goc-nghe-thuat", publicMode: true, dau: /phim/i, seeds: artSeeds, markdown: mdHTML, notify: toast,
   prepareImage: file => nenAnh(file, 1100, 350000),
   save: async (id, data) => {
     if (!isAdmin || !db) throw new Error("Chỉ quản lý được sửa nội dung.");
@@ -2253,6 +2253,14 @@ function renderAccountIntro() {
   $("#tk-hoc-thu").hidden = !!user && (approved || isTeacher);
 }
 
+// Đề thi các năm: chỉ tải khi mở mục này
+let deThiM = null;
+function veDeThi() {
+  if ($("#dt-body").hidden || deSau("de-thi", veDeThi)) return;
+  if (deThiM) return deThiM.ve();
+  import("./de-thi-nam.js?v=20261224a").then(m => { deThiM = m.taoDeThi($("#dt-body"), { esc }); deThiM.ve(); }).catch(() => { $("#dt-body").innerHTML = `<p class="muted">Chưa tải được đề thi. Kiểm tra mạng rồi mở lại trang.</p>`; });
+}
+
 function renderLocks(state) {
   renderArt();
   const msg = {
@@ -2271,6 +2279,7 @@ function renderLocks(state) {
   $("#gt-body").hidden = state !== "ok";
   $("#khoa-body").hidden = state !== "ok";
   $("#ebook-body").hidden = state !== "ok";
+  $("#dt-body").hidden = state !== "ok"; veDeThi();
   if (state === "ok") renderResources();
   renderAccountIntro();
   $("#bt-body").hidden = state !== "ok";
@@ -2349,7 +2358,7 @@ function renderAccount(pending) {
   const quyen = ds => `<ul class="quyen">${ds.map(x => `<li>${x}</li>`).join("")}</ul>`;
   if (isAdmin) { $("#who-status").innerHTML = `<span class="chip">Quản lý</span>` + quyen(["Quản lý học viên: đi học, tiến độ, % đỗ", "Duyệt tài khoản, cộng XP, gộp đơn hoạ cụ", "Sửa giáo trình, đăng bài vẽ, bản tin"]); setStep(4); return; }
   if (isTeacher) { $("#who-status").innerHTML = `<span class="chip">${esc(myChucVu || "Giáo viên")}</span>` + quyen(["Điểm danh học viên", "Giao bài & chấm bài tập", "Đăng ảnh bài vẽ học viên", "Đăng bản tin nổi bật tuần"]) ; setStep(4); return; }
-  if (approved) { $("#who-status").innerHTML = `<span class="chip ok">Đã duyệt</span> Em đã vào học được rồi.`; setStep(4); return; }
+  if (approved) { $("#who-status").innerHTML = ""; setStep(4); return; }
   if (pendingReq && !editingReq) {
     $("#who-status").innerHTML = `<span class="chip line">Chờ duyệt</span>`;
     $("#wait-text").textContent = `Em đã gửi ngày ${fmtDate(pendingReq.guiLuc)}. Anh chị duyệt xong, trang này tự mở khoá, em không cần làm gì thêm.`;
@@ -3631,48 +3640,54 @@ function datBadgeThi(e, ten) {
 // Thẻ "Nhận lời nhắn của anh về điện thoại" trong trang tài khoản học viên
 function theDayTb() {
   const t = trangThaiDay();
-  if (t === "bat") return `<p class="hv-day muted">🔔 Đã bật thông báo trên máy này. Sáng và tối anh nhắn em ở đây.</p>`;
-  return `<div class="hv-day"><p><b>🔔 Nhận lời nhắn của anh về điện thoại</b><br><span class="muted">Sáng sớm và buổi tối: nhắc nộp bài, lịch học, còn bao nhiêu ngày thi.${t === "ios" ? " Trên iPhone: bấm Chia sẻ → Thêm vào Màn hình chính, mở web từ biểu tượng đó trước." : ""}</span></p>
-    <button class="btn primary" type="button" id="hv-day"${t === "khong" ? " disabled" : ""}>Bật thông báo</button> <span class="status" id="hv-day-st" role="status"></span></div>`;
+  return `<div class="tk-hang"><div><b>Thông báo về điện thoại</b><span class="muted" id="hv-day-st" role="status">${t === "bat" ? "Đã bật trên máy này. Sáng và tối anh nhắn em." : "Nhắc nộp bài, lịch học, số ngày còn lại đến kỳ thi." + (t === "ios" ? " Trên iPhone: bấm Chia sẻ → Thêm vào Màn hình chính, mở web từ biểu tượng đó trước." : "")}</span></div>
+    ${t === "bat" ? `<span class="chip ok">Đang bật</span>` : `<button class="btn small primary" type="button" id="hv-day"${t === "khong" ? " disabled" : ""}>Bật thông báo</button>`}</div>`;
 }
 function renderHvInfo() {
   capNhatBadgeThi();
   const box = $("#hv-info"); if (!box) return;
   if (!user || !approved || isAdmin || isTeacher || !myHv) { box.hidden = true; return; }
   if (db && doc && doiTenDaTai !== mail) { doiTenDaTai = mail; doiTenCuaToi = null; getDoc(doc(db, "doiten", mail)).then(s => { doiTenCuaToi = s.exists() ? s.data() : null; renderHvInfo(); }).catch(() => {}); }
-  const tt = myHv.truongThi || "", dang = doiTenCuaToi;
+  const tt = myHv.truongThi || "", dang = doiTenCuaToi, sang = document.documentElement.dataset.theme === "light";
+  const thieu = [[!myHv.ngaySinh, "ngày sinh"], [!myHv.sdt, "số điện thoại"], [!myHv.khoi, "khối học"], [!tt, "trường thi"]].filter(x => x[0]).map(x => x[1]);
+  const o = (ten, v, trong = "Chưa có") => `<div${v ? "" : ' class="thieu"'}><dt>${ten}</dt><dd>${esc(v || trong)}</dd></div>`;
+  const coMK = !(user.providerData || []).length || user.providerData.some(p => p.providerId === "password");
   box.hidden = false;
   box.innerHTML = `
-    <dl class="hv-dl">
-      <div><dt>Khối</dt><dd>${esc(khoiOf(myHv) || "Chưa xếp khối")}</dd></div>
-      <div><dt>Cơ sở</dt><dd>${esc(myHv.coso || "—")}</dd></div>
-      <div><dt>Lớp vẽ</dt><dd>${esc(myHv.chuongTrinh || myHv.lop || "—")}</dd></div>
-      <div><dt>Ngày sinh</dt><dd>${esc(myHv.ngaySinh ? hienNgaySinh(myHv.ngaySinh) : "Chưa bổ sung")}</dd></div>
-      <div><dt>Trường thi dự kiến</dt><dd>${esc(tt || "Chưa chọn")}</dd></div>
-    </dl>
-    ${theDayTb()}
-    <div class="ctas hv-edit-actions"><button class="btn primary" type="button" id="hv-edit-info" aria-expanded="false" aria-controls="f-hv-info">Sửa thông tin</button></div>
-    <form class="hv-form" id="f-hv-info" novalidate hidden>
-      <h3>Chỉnh sửa thông tin đã gửi</h3>
-      <label>Ngày sinh<input id="hv-ngaysinh" type="date" autocomplete="bday" max="${ngayVietNam()}" value="${esc(myHv.ngaySinh || "")}"><small class="muted">${myHv.ngaySinh ? "" : myHv.namSinh ? "Đã có năm sinh " + esc(myHv.namSinh) + ". Em bổ sung ngày và tháng để nhận lời chúc sinh nhật nhé." : "Em bổ sung ngày sinh để nhận lời chúc sinh nhật nhé."}</small></label>
-      <label>Số điện thoại của em<input id="hv-sdt" inputmode="tel" maxlength="15" autocomplete="tel" value="${esc(myHv.sdt || "")}" placeholder="VD: 0912345678"></label>
-      <label>Khối học<select id="hv-khoi"><option value="">Chưa chọn</option>${["Khối H", "Khối V", "Cả H và V", "Cơ bản"].map(k => `<option${k === (myHv.khoi || "") ? " selected" : ""}>${k}</option>`).join("")}</select></label>
-      <label>Trường thi dự kiến<select id="hv-truong-thi"><option value="">Chưa chọn</option>${TRUONG_THI.map(t => `<option${t === tt ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></label>
-      <div><button class="btn primary" type="submit">Lưu thay đổi</button> <button class="btn" type="button" id="hv-cancel-info">Hủy</button> <span class="status" id="hv-info-st" role="status"></span></div>
-    </form>
-    <div class="hv-doiten">${dang
-      ? `<p class="muted">Đã gửi yêu cầu đổi tên thành <b>${esc(dang.tenMoi)}</b>. Đang chờ anh chị duyệt.</p>`
-      : `<form id="f-doiten" novalidate><label>Đổi họ tên<input id="doiten-moi" maxlength="80" autocomplete="name" placeholder="Họ và tên mới" aria-describedby="doiten-hint"></label>
-         <p class="muted hv-name-hint" id="doiten-hint">Cần anh chị duyệt trước khi đổi.</p>
-         <div class="hv-name-actions"><button class="btn" type="submit" aria-label="Gửi yêu cầu đổi tên">Gửi yêu cầu</button> <span class="status" id="doiten-st" role="status"></span></div></form>`}
-    </div>`;
+    <section class="tk-khoi" aria-labelledby="tk-tt"><div class="tk-dau"><h3 id="tk-tt">Thông tin của em</h3><button class="btn small primary" type="button" id="hv-edit-info" aria-expanded="false" aria-controls="f-hv-info">Sửa thông tin</button></div>
+      ${thieu.length ? `<p class="tk-thieu">Còn thiếu: <b>${thieu.join(", ")}</b>. Em bổ sung để anh chị nhắc lịch thi và liên hệ cho đúng.</p>` : ""}
+      <dl class="hv-dl" id="hv-dl">${o("Họ tên", myHv.ten)}${o("Ngày sinh", myHv.ngaySinh ? hienNgaySinh(myHv.ngaySinh) : "")}${o("Số điện thoại", myHv.sdt)}${o("Khối học", myHv.khoi || khoiOf(myHv))}${o("Trường thi", tt)}</dl>
+      <form class="hv-form" id="f-hv-info" novalidate hidden>
+        <label>Ngày sinh<input id="hv-ngaysinh" type="date" autocomplete="bday" max="${ngayVietNam()}" value="${esc(myHv.ngaySinh || "")}">${myHv.ngaySinh ? "" : `<small class="muted">${myHv.namSinh ? "Đã có năm " + esc(myHv.namSinh) + ", em thêm ngày và tháng." : "Để lớp chúc mừng sinh nhật em."}</small>`}</label>
+        <label>Số điện thoại của em<input id="hv-sdt" inputmode="tel" maxlength="15" autocomplete="tel" value="${esc(myHv.sdt || "")}" placeholder="VD: 0912345678"></label>
+        <label>Khối học<select id="hv-khoi"><option value="">Chưa chọn</option>${["Khối H", "Khối V", "Cả H và V", "Cơ bản"].map(k => `<option${k === (myHv.khoi || "") ? " selected" : ""}>${k}</option>`).join("")}</select></label>
+        <label>Trường thi dự kiến<select id="hv-truong-thi"><option value="">Chưa chọn</option>${TRUONG_THI.map(t => `<option${t === tt ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></label>
+        <div><button class="btn primary" type="submit">Lưu thay đổi</button> <button class="btn" type="button" id="hv-cancel-info">Hủy</button> <span class="status" id="hv-info-st" role="status"></span></div>
+      </form>
+      ${dang ? `<p class="muted tk-nho">Đã gửi yêu cầu đổi tên thành <b>${esc(dang.tenMoi)}</b>. Đang chờ anh chị duyệt.</p>`
+        : `<details class="hv-doiten"><summary>Tên bị sai? Xin đổi họ tên</summary><form id="f-doiten" novalidate><label>Họ tên mới<input id="doiten-moi" maxlength="80" autocomplete="name" placeholder="Họ và tên đầy đủ" aria-describedby="doiten-hint"></label>
+          <p class="muted hv-name-hint" id="doiten-hint">Anh chị duyệt xong thì tên mới hiện trên web.</p>
+          <div class="hv-name-actions"><button class="btn" type="submit">Gửi yêu cầu đổi tên</button> <span class="status" id="doiten-st" role="status"></span></div></form></details>`}
+    </section>
+    <section class="tk-khoi" aria-labelledby="tk-lop"><div class="tk-dau"><h3 id="tk-lop">Lớp đang học</h3></div>
+      <dl class="hv-dl">${o("Cơ sở", myHv.coso, "Chưa xếp")}${o("Lớp vẽ", myHv.chuongTrinh || myHv.lop, "Chưa xếp")}</dl>
+      <p class="muted tk-nho">Phần này do anh chị xếp. Sai cơ sở hoặc lớp thì <a href="#lam-viec">nhắn anh chị</a> sửa.</p></section>
+    <section class="tk-khoi" aria-labelledby="tk-cd"><div class="tk-dau"><h3 id="tk-cd">Cài đặt</h3></div>
+      ${theDayTb()}
+      <div class="tk-hang"><div><b>Giao diện</b><span class="muted">Đổi nền sáng hoặc tối</span></div><div class="tk-chon" role="group" aria-label="Giao diện"><button type="button" data-tk-nen="light" aria-pressed="${sang}">Sáng</button><button type="button" data-tk-nen="dark" aria-pressed="${!sang}">Tối</button></div></div>
+      <div class="tk-hang"><div><b>Mật khẩu</b><span class="muted" id="tk-mk-st" role="status">${coMK ? "Web gửi thư đổi mật khẩu vào Gmail của em" : "Em vào bằng Google nên không cần mật khẩu riêng"}</span></div>${coMK ? `<button class="btn small" type="button" id="tk-mk">Đổi mật khẩu</button>` : ""}</div>
+    </section>`;
+  box.querySelectorAll("[data-tk-nen]").forEach(b => b.onclick = () => { document.querySelector(`[data-theme-choice="${b.dataset.tkNen}"]`)?.click(); box.querySelectorAll("[data-tk-nen]").forEach(x => x.setAttribute("aria-pressed", x === b)); });
+  if ($("#tk-mk")) $("#tk-mk").onclick = async e => { const b = e.currentTarget, st = $("#tk-mk-st"); b.disabled = true; st.textContent = "Đang gửi thư…";
+    try { await sendPasswordResetEmail(auth, mail); st.textContent = `Đã gửi thư vào ${mail}. Mở Gmail (xem cả Thư rác), bấm link để đặt mật khẩu mới.`; }
+    catch (er) { b.disabled = false; st.textContent = "Chưa gửi được thư. Kiểm tra mạng rồi bấm lại."; } };
   const nutDay = $("#hv-day"); if (nutDay) nutDay.onclick = async () => {
     const st = $("#hv-day-st"); nutDay.disabled = true; st.textContent = "Đang bật…";
     try { await batDay({ FB, app, luu: dayTb => setDoc(doc(db, "tiendo", mail), { dayTb, capNhat: Date.now() }, { merge: true }) }); toast("Đã bật thông báo. Sáng và tối anh sẽ nhắn em ở đây."); renderHvInfo(); capNhatNhac(); }
     catch (e) { nutDay.disabled = false; st.textContent = ({ chan: "Em đã chặn thông báo. Mở cài đặt trình duyệt cho phép thông báo của web này rồi bấm lại.", ios: "Trên iPhone: bấm nút Chia sẻ → Thêm vào Màn hình chính, mở web từ biểu tượng đó rồi bấm lại.", khong: "Trình duyệt này chưa nhận được thông báo. Em thử Chrome nhé." })[e.message] || "Chưa bật được, em thử lại sau."; }
   };
   $("#hv-edit-info").onclick = () => {
-    $("#f-hv-info").hidden = false;
+    $("#f-hv-info").hidden = false; $("#hv-dl").hidden = true; $("#hv-edit-info").hidden = true;
     $("#hv-edit-info").setAttribute("aria-expanded", "true");
     $("#hv-ngaysinh").focus({ preventScroll: true });
   };
@@ -4386,7 +4401,10 @@ function renderDash(show) {
       <div class="dash-nut"><button class="btn primary small" type="button" id="dash-giao">+ Giao bài</button>${isAdmin ? `<button class="btn small" type="button" id="dash-viec">+ Giao việc</button>` : ""}</div></div>
       <div class="dash-sos">${o("#bai-tap", "vang", canCham, "bài cần chấm")}${o("#bai-tap", "do", chuaNop.size, "bạn chưa nộp (hạn gần)")}${o("#lam-viec", "xanh", viec, isAdmin ? "việc chưa xong" : "việc được giao")}${isAdmin ? o("#duyet", "tim", reqCount, "người chờ duyệt") : ""}</div>
       ${theBaiHomNay(hv, today)}
-      ${(sl => `<div class="dash-bd">
+      ${(sl => !sl.nop.some(Boolean) && !sl.hoc.some(Boolean) ? `<div class="dash-bd dash-bd-rong">
+        <section class="dash-o"><h2>Hoạt động của lớp</h2><p class="muted">14 ngày qua chưa có bài nộp, 7 ngày qua chưa có điểm danh. Điểm danh và giao bài thì biểu đồ hiện ở đây.</p>
+          <div class="dash-nut"><a class="btn small primary" href="#diem-danh">Mở điểm danh</a><a class="btn small" href="#bai-tap">Xem bài tập</a></div></section>
+        <section class="dash-o dash-bd-lich">${lichThangDash(today, sl.coBuoi)}</section></div>` : `<div class="dash-bd">
         <section class="dash-o dash-bd-duong"><div class="dash-bd-dau"><h2>Bài nộp 14 ngày</h2><span class="muted num">Tổng ${sl.nop.reduce((a, b) => a + b, 0)} bài</span></div>${bieuDoDuong(sl.n14, sl.nop)}</section>
         <section class="dash-o dash-bd-cot"><div class="dash-bd-dau"><h2>Đi học 7 ngày</h2><span class="muted num">${sl.hoc.reduce((a, b) => a + b, 0)} lượt</span></div>${bieuDoCot(sl.n7, sl.hoc)}</section>
         <section class="dash-o dash-bd-lich">${lichThangDash(today, sl.coBuoi)}</section></div>`)(soLieuDash(today))}`;
@@ -4437,7 +4455,7 @@ function renderDash(show) {
             <a class="dash-them" href="#bai-tap" data-dcham>Xem bài đã chữa →</a>` : `<p class="muted">Chưa có nhận xét. Nộp bài để anh chị chữa cho em nhé.</p>`}</section>
         ${mon.length ? `<section class="dash-o dash-lt"><h2>Lộ trình của em</h2><div class="dash-mons">${mon.map(m => `<button type="button" class="dash-monb${m === dang ? " on" : ""}" data-dmon="${esc(m.ten)}"><b>${esc(m.ten)}</b><small class="num">${m.xong}/${m.tong}${m.dv || " bài"}</small></button>`).join("")}</div></section>` : ""}
       </div>
-      <div class="dash-nhanh" role="navigation" aria-label="Truy cập nhanh">${[["#bai-tap", "📝", "Bài tập"], ["#giao-trinh", "📚", "Giáo trình"], [PINTEREST, "📌", "Bài mẫu Pinterest"], ["#thi-thu", "⏱️", "Thi thử"], ["#noi-bat", "🖼️", "Bài vẽ"], ["#xep-hang", "🏆", "Xếp hạng"]].map(([h, i, t]) => `<a href="${esc(h)}"${h.startsWith("#") ? "" : ` target="_blank" rel="noopener"`}><i aria-hidden="true">${i}</i>${t}</a>`).join("")}</div>`;
+      <div class="dash-nhanh" role="navigation" aria-label="Truy cập nhanh">${[["#bai-tap", "📝", "Bài tập"], ["#giao-trinh", "📚", "Giáo trình"], [PINTEREST, "📌", "Bài mẫu Pinterest"], ["#de-thi", "🗂️", "Đề thi"], ["#noi-bat", "🖼️", "Bài vẽ"], ["#xep-hang", "🏆", "Xếp hạng"]].map(([h, i, t]) => `<a href="${esc(h)}"${h.startsWith("#") ? "" : ` target="_blank" rel="noopener"`}><i aria-hidden="true">${i}</i>${t}</a>`).join("")}</div>`;
     ganHomNay(box); taiHoaCu();
     if (hcHv) { hcHv.gan(box); if (window.__moHoaCu && hcXong && hcCua === mail) { window.__moHoaCu = false; if (!$(".hop-ov")) setTimeout(() => hcHv.mo(), 0); } }
     $$("#dash [data-dtiep]").forEach(x => x.onclick = () => { const l = lessons.find(y => y.id === x.dataset.dtiep); if (!l) return; khoaMuon = goc(l.khoa); lessonId = null; location.hash = "#giao-trinh"; requestAnimationFrame(() => { renderLessons(); moBai(l.id); }); });
@@ -4473,8 +4491,8 @@ function renderDash(show) {
 }
 // Giáo trình, Khoá học, eBook nằm trong mục Bài tập: không có nút riêng thì sáng nút Bài tập
 function danhDauTab(page) {
-  const ds = $$("#tab-duoi a"), co = p => ds.some(x => x.getAttribute("href") === "#" + p), p = co(page) ? page : ["giao-trinh", "khoa-hoc", "ebook"].includes(page) ? "bai-tap" : page;
-  // Trang nằm sau nút Thêm (Quản lý, Thi thử, Tài khoản…): sáng nút Thêm và ghi tên trang đang mở
+  const ds = $$("#tab-duoi a"), co = p => ds.some(x => x.getAttribute("href") === "#" + p), p = co(page) ? page : ["giao-trinh", "de-thi", "khoa-hoc", "ebook"].includes(page) ? "bai-tap" : page;
+  // Trang nằm sau nút Thêm (Quản lý, Tài khoản…): sáng nút Thêm và ghi tên trang đang mở
   const goc = p !== "home" && !co(p) && document.querySelector(`#acc-nav [data-acc="${CSS.escape(p)}"]`), nutThem = ds.find(x => x.getAttribute("href") === "#them");
   if (nutThem) nutThem.querySelector("span").textContent = goc ? [...goc.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join("").trim() : "Thêm";
   ds.forEach(x => { if (x.getAttribute("href") === "#" + p || (goc && x === nutThem)) x.setAttribute("aria-current", "page"); else x.removeAttribute("aria-current"); });
@@ -4518,20 +4536,25 @@ function renderTiles() {
   const tin = lvUnreadMsgs(), tb = lvUnreadTB(), viec = lvMyOpenTasks();
   const tdE = tienDoGT(khoaDuocCap(), myProgress);
   const moBai = homework.filter(h => !h.han || h.han >= today).length;
-  const tiles = [
-    { href: "#lam-viec", t: "Trao đổi", n: tin + tb + viec, d: tin + tb + viec ? [tin && `${tin} tin nhắn mới`, tb && `${tb} thông báo mới`, viec && `${viec} việc chưa xong`].filter(Boolean).join(" · ") : (isTeacher ? "Nhắn tin, thông báo, giao việc" : "Nhắn anh chị, xem thông báo của lớp") },
-    isAdmin && { href: "#duyet", t: "Quản lý học viên", n: reqCount, d: `${roster.length} học viên · % đỗ` + (reqCount ? ` · ${reqCount} chờ duyệt` : "") },
-    isTeacher && { href: "#diem-danh", t: "Điểm danh", d: "Điểm danh buổi hôm nay" },
-    { href: "#bai-tap", t: isTeacher ? "Giao & chấm bài tập" : "Bài tập", d: moBai ? `${moBai} bài đang mở` : "Chưa có bài đang mở" },
-    { href: "#tai-khoan", t: "Tài khoản", d: "Thông tin cá nhân, ảnh đại diện và đăng xuất" },
-    matchMedia("(max-width:820px)").matches && !matchMedia("(display-mode: standalone)").matches && store.get("lvkv-app-installed", 0) !== 1 && { href: "#tai-khoan", t: "Cài lên điện thoại", d: "Mở lớp từ màn hình chính như một ứng dụng" },
-    { href: "#khoa-hoc", t: "Khóa học, eBook", d: "Video tham khảo, sách và tài liệu" },
-    coArt() && { href: "#goc-nghe-thuat", t: "Góc nghệ thuật", d: "Kiến thức, phim ảnh và tài liệu miễn phí" },
-    { href: "#giao-trinh", t: isTeacher ? "Xem giáo trình" : "Giáo trình", d: tdE ? `${tdE.mon.length} môn · ${tdE.tong} buổi` : "Kiến thức và bài tập theo buổi" },
-    isTeacher && { href: "#noi-bat", t: "Đăng bài vẽ học viên", d: "Chụp bài, chọn loại bài, đăng lên web" },
-    isTeacher && { href: "#ban-tin", t: "Đăng bản tin", d: "Tin nổi bật tuần, hoạ cụ, lý thuyết" },
-  ].filter(x => x && (isTeacher || !["#bai-tap", "#giao-trinh"].includes(x.href)));   // học viên đã có 2 mục này ở lối đi nhanh phía trên
-  box.innerHTML = (!isTeacher ? theRank(tinhRank(myDiemdanh, myProgress, myFeedback, (myHv && myHv.ten) || (user && user.displayName))) + theThanhTuu(tinhThanhTuu(myDiemdanh, myProgress, myFeedback, (myHv && myHv.ten) || (user && user.displayName), homework)) : "") + tiles.map(x => `<a class="acc-tile" href="${x.href}"><b>${x.t}${x.n ? ` <span class="nbadge num">${x.n}</span>` : ""}</b><span class="muted">${esc(x.d)}</span><i aria-hidden="true">→</i></a>`).join("");
+  const the = {
+    td: { href: "#lam-viec", t: "Trao đổi", n: tin + tb + viec, d: tin + tb + viec ? [tin && `${tin} tin nhắn mới`, tb && `${tb} thông báo mới`, viec && `${viec} việc chưa xong`].filter(Boolean).join(" · ") : (isTeacher ? "Nhắn tin, thông báo, giao việc" : "Nhắn anh chị, xem thông báo của lớp") },
+    ql: isAdmin && { href: "#duyet", t: "Quản lý học viên", n: reqCount, d: `${roster.length} học viên` + (reqCount ? ` · ${reqCount} chờ duyệt` : " · % đỗ, duyệt tài khoản") },
+    dd: { href: "#diem-danh", t: "Điểm danh", d: "Điểm danh buổi hôm nay" },
+    bt: { href: "#bai-tap", t: "Giao và chấm bài", d: moBai ? `${moBai} bài đang mở` : "Chưa có bài đang mở" },
+    vh: { href: "#van-hanh", t: "Vận hành", d: isAdmin ? "Chấm công, ca dạy, hoạ cụ" : "Chấm công, ca dạy, bàn giao" },
+    gt: { href: "#giao-trinh", t: "Giáo trình", d: tdE ? `${tdE.mon.length} môn · ${tdE.tong} buổi` : "Kiến thức và bài tập theo buổi" },
+    de: { href: "#de-thi", t: "Đề thi các năm", d: "Đề của từng trường, từng năm" },
+    kh: { href: "#khoa-hoc", t: "Khóa học, eBook", d: "Video tham khảo, sách và tài liệu" },
+    nt: coArt() && { href: "#goc-nghe-thuat", t: "Góc nghệ thuật", d: "Phim ảnh, kiến thức, tài liệu miễn phí" },
+    bv: { href: "#noi-bat", t: "Đăng bài vẽ", d: "Chụp bài học viên, đăng lên web" },
+    tn: { href: "#ban-tin", t: "Đăng bản tin", d: "Tin nổi bật tuần, hoạ cụ, lý thuyết" },
+    tk: { href: "#tai-khoan", t: "Tài khoản", d: isTeacher ? "Ảnh đại diện, đăng xuất" : "Sửa thông tin, đổi ảnh, cài đặt" },
+    app: matchMedia("(max-width:820px)").matches && !matchMedia("(display-mode: standalone)").matches && store.get("lvkv-app-installed", 0) !== 1 && { href: "#tai-khoan", t: "Cài lên điện thoại", d: "Mở lớp từ màn hình chính như một ứng dụng" }
+  };
+  const nhom = isTeacher ? [["Làm hằng ngày", ["td", "ql", "dd", "bt"]], ["Nội dung lớp và tiện ích", ["vh", "gt", "de", "kh", "nt", "bv", "tn", "tk", "app"]]] : [["", ["td", "tk", "kh", "nt", "app"]]];   // học viên đã có Bài tập, Giáo trình, Đề thi ở lối đi nhanh phía trên
+  const o = x => `<a class="acc-tile" href="${x.href}"><b><span class="at-ten">${x.t}</span>${x.n ? `<i class="nbadge num" aria-label="${x.n} mục mới">${x.n > 99 ? "99+" : x.n}</i>` : ""}</b><span class="muted">${esc(x.d)}</span></a>`;
+  box.innerHTML = (!isTeacher ? theRank(tinhRank(myDiemdanh, myProgress, myFeedback, (myHv && myHv.ten) || (user && user.displayName))) + theThanhTuu(tinhThanhTuu(myDiemdanh, myProgress, myFeedback, (myHv && myHv.ten) || (user && user.displayName), homework)) : "")
+    + nhom.map(([ten, ds]) => (ten ? `<h2 class="acc-nhom">${ten}</h2>` : "") + ds.map(k => the[k]).filter(Boolean).map(o).join("")).join("");
 }
 
 /* ================= Đổi ảnh đại diện (tự cắt vuông, thu nhỏ còn ~20 KB) ================= */
@@ -5016,23 +5039,21 @@ function renderChatList() {
   const vtLoc = isAdmin ? chatFilter : "hocvien";
   let ks = lvKenh.filter(k => k.id !== mail && (k.vaiTro || "hocvien") === vtLoc).sort((a, b) => (b.capNhat || 0) - (a.capNhat || 0));
   if (!isAdmin) ks = [{ id: mail, ten: "Quản lý lớp", vaiTro: "giaovien", ...(lvMine || {}), _mine: true }].concat(ks);
-  ul.innerHTML = ks.length ? ks.map(k => {
-    const unread = k._mine ? kenhChuaDocChu(lvMine) : kenhChuaDocLop(k);
-    return `<li><button type="button" class="thread${k.id === lvOpen ? " on" : ""}${unread ? " moi" : ""}" data-k="${esc(k.id)}">
-      <span class="t-ava">${esc(initials(k._mine ? "Quản lý" : tenKenh(k.id)))}</span>
-      <span class="t-txt"><b>${esc(k._mine ? "Quản lý lớp" : tenKenh(k.id))}</b><span class="muted">${esc(k.cuoi || (k._mine ? "Nhắn riêng cho quản lý" : ""))}</span></span>
-      ${k.capNhat ? `<span class="t-time num">${esc(gioNgan(k.capNhat))}</span>` : ""}</button></li>`;
-  }).join("") : `<li class="muted t-empty">Chưa có cuộc trò chuyện nào. Chọn học viên ở ô phía trên để nhắn.</li>`;
-  $$("#chat-threads [data-k]").forEach(b => b.onclick = () => moKenh(b.dataset.k, true));
-  // Ô "Nhắn tin mới cho…": những người chưa có cuộc trò chuyện
+  // Tin chưa đọc lên đầu; dưới cùng là những người chưa nhắn, gõ tên là lọc cả hai
+  const q = timTen($("#chat-tim").value).split(" ").filter(Boolean), khop = t => { const x = timTen(t); return q.every(w => x.includes(w)); };
+  const chuaDoc = k => k._mine ? kenhChuaDocChu(lvMine) : kenhChuaDocLop(k), tenK = k => k._mine ? "Quản lý lớp" : tenKenh(k.id);
+  ks = ks.filter(k => khop(tenK(k))).sort((a, b) => Number(!!chuaDoc(b)) - Number(!!chuaDoc(a)));
   const co = new Set(lvKenh.map(k => k.id));
-  const nguoi = (vtLoc === "giaovien" ? teachers : roster.filter(x => !teachers.some(t => t.id === x.id))).filter(x => !co.has(x.id) && x.id !== mail); // học viên kiêm giáo viên nhắn ở mục Giáo viên
-  const sel = $("#chat-pick"), cur = sel.value;
-  sel.innerHTML = `<option value="">+ Nhắn tin mới cho ${vtLoc === "giaovien" ? "giáo viên" : "học viên"}…</option>` + nguoi.map(x => `<option value="${esc(x.id)}">${esc(x.ten || x.id)}</option>`).join("");
-  sel.value = nguoi.some(x => x.id === cur) ? cur : "";
+  const nguoi = (vtLoc === "giaovien" ? teachers : roster.filter(x => !teachers.some(t => t.id === x.id))).filter(x => !co.has(x.id) && x.id !== mail && khop(x.ten || x.id)); // học viên kiêm giáo viên nhắn ở mục Giáo viên
+  const hang = (id, ten, dong, them = "", cls = "") => `<li><button type="button" class="thread${id === lvOpen ? " on" : ""}${cls}" data-k="${esc(id)}"><span class="t-ava">${esc(initials(ten))}</span>
+      <span class="t-txt"><b>${esc(ten)}</b><span class="muted">${esc(dong)}</span></span>${them}</button></li>`;
+  ul.innerHTML = ks.map(k => hang(k.id, tenK(k), k.cuoi || (k._mine ? "Nhắn riêng cho quản lý" : ""), k.capNhat ? `<span class="t-time num">${esc(gioNgan(k.capNhat))}</span>` : "", chuaDoc(k) ? " moi" : "")).join("")
+    + (nguoi.length ? `<li class="t-nhom">Chưa nhắn lần nào · ${nguoi.length}</li>` + nguoi.map(x => hang(x.id, x.ten || x.id, [x.chuongTrinh || x.chucVu, x.coso].filter(Boolean).join(" · ") || "Bấm để nhắn")).join("") : "")
+    || `<li class="muted t-empty">${q.length ? "Không có ai khớp tên này." : "Chưa có ai trong danh sách."}</li>`;
+  $$("#chat-threads [data-k]").forEach(b => b.onclick = () => moKenh(b.dataset.k, true));
   list.classList.toggle("an", !!lvOpen);
 }
-$("#chat-pick").onchange = e => { const k = e.target.value; if (k) { e.target.value = ""; moKenh(k, true); } };
+$("#chat-tim").oninput = () => renderChatList();
 $("#chat-back").onclick = () => { lvOpen = ""; if (lvMsgUnsub) { lvMsgUnsub(); lvMsgUnsub = null; } lvMsgs = []; renderLV(); };
 function gioNgan(t) {
   const d = new Date(t), now = new Date();
@@ -5074,7 +5095,7 @@ function renderChat() {
   const k = lvOpen;
   $("#chat-ten").textContent = tenKenh(k);
   $("#chat-sub").textContent = !isTeacher ? "Tin nhắn riêng, chỉ anh chị của lớp đọc được."
-    : k === mail ? "Chỉ quản lý đọc được." : vaiTroKenh(k) === "giaovien" ? " · Giáo viên" : " · Học viên — giáo viên và quản lý cùng xem";
+    : k === mail ? "Chỉ quản lý đọc được." : vaiTroKenh(k) === "giaovien" ? "Giáo viên" : "Học viên, giáo viên và quản lý cùng xem";
   $("#chat-back").hidden = !isTeacher;
   const all = lvMsgs.concat(lvPending);
   const box = $("#chat-msgs"), atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
@@ -6476,7 +6497,7 @@ function renderQL() {
       <td data-l="Chuyên cần" class="num"><div>${t.att === null ? "–" : Math.round(t.att * 100) + "%"}</div></td>
       <td data-l="Tiến độ"><div><div class="ql-bar"><i style="width:${gt && gt.tong ? Math.round(gt.xong / gt.tong * 100) : 0}%"></i></div><span class="muted num">${gt ? `${gt.xong}/${gt.tong} buổi` : "…"} · giờ ${t.gio}/${t.gioCan}</span></div></td>
       <td data-l="Bài tập" class="num"><div>${giao ? `${nop}/${giao} bài giao` : "Chưa giao bài"}${nopBuoi ? `<br>${nopBuoi} bài theo buổi` : ""}<span class="muted">${t.avg === null ? "chưa có điểm" : "TB " + nf1(t.avg)}</span></div></td>
-      <td data-l="Dự báo đỗ"><div><span class="pill ${t.pass === null ? "" : t.muc}">${t.pass === null ? "Chưa đủ dữ liệu" : t.pass + "%"}</span></div></td>
+      <td data-l="Dự báo đỗ"><div><span class="pill ${t.pass === null ? "" : t.muc}">${t.pass === null ? "Chưa đủ" : t.pass + "%"}</span></div></td>
       <td><button type="button" class="btn small" data-qlmsg="${esc(r.id)}">Tin PH</button> ${nutNghi(r)}</td></tr>`).join("")
     : `<tr><td colspan="7" class="muted" role="status">${roster.length ? "Không có học viên phù hợp bộ lọc." : qlRosterError || (window.__rosterReady ? "Chưa có học viên nào được duyệt." : "Đang tải danh sách học viên…")}</td></tr>`;
   box.innerHTML = `<h2 class="ql-h2" id="ql-tong-h">Học viên đi học · tiến độ · % đỗ</h2>

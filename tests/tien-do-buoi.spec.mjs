@@ -10,6 +10,6 @@ test("nộp xong buổi thì Tổng quan và Quản lý cùng tăng; 4 tuần kh
   await page.goto("/#tong-quan"); await page.waitForFunction(() => window.dat); await page.evaluate(() => dat(false));
   const td = page.locator("#dash .dash-td"); await expect(td).toContainText("2/194 buổi"); await expect(td).toContainText("Buổi 3: Khối cầu"); await expect(page.locator("#dash .dash-monb").first()).toContainText("2/62 buổi");
   await page.goto("/#duyet"); await page.evaluate(() => dat(true));
-  const h = page.locator("#ql-tong .ql-bang tbody tr"); await expect(h).toContainText("2/194 buổi"); await expect(h).toContainText("Chưa giao bài"); await expect(h).toContainText("2 bài theo buổi"); await expect(h).toContainText("Chưa đủ dữ liệu");
+  const h = page.locator("#ql-tong .ql-bang tbody tr"); await expect(h).toContainText("2/194 buổi"); await expect(h).toContainText("Chưa giao bài"); await expect(h).toContainText("2 bài theo buổi"); await expect(h).toContainText("Chưa đủ");
   await expect(page.locator(".ql-thieu")).toContainText("1/1 em"); expect(loi).toEqual([]);
 });

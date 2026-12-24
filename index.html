@@ -42,7 +42,7 @@
 <meta name="apple-mobile-web-app-title" content="Vẽ Không Vui">
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <!-- Học viên đã đăng nhập / đang mở trang học: tải sẵn thư viện ngay. Khách xem giới thiệu thì để sau. -->
-<script>try{var h=location.hash.slice(1),c=JSON.parse(localStorage.getItem("lvkv-phien")||"null");if(!h&&c&&c.mail&&(matchMedia("(display-mode: standalone)").matches||navigator.standalone)){h=c.approved||c.isTeacher?"tong-quan":"tai-khoan";history.replaceState(null,"","#"+h)}if(/^(tong-quan|khoa-hoc|ebook|giao-trinh|bai-tap|theo-buoi|tai-khoan|duyet|diem-danh|lam-viec|thi-thu|van-hanh)$/.test(h)||(c&&c.mail)){if(h==="van-hanh"){var v=document.createElement("link");v.rel="modulepreload";v.href="assets/js/van-hanh.js?v=20261014audit1";document.head.appendChild(v)}["app","auth","firestore"].forEach(function(n){var l=document.createElement("link");l.rel="modulepreload";l.href="https://www.gstatic.com/firebasejs/10.12.2/firebase-"+n+".js";document.head.appendChild(l)})}}catch(e){}</script>
+<script>try{var h=location.hash.slice(1),c=JSON.parse(localStorage.getItem("lvkv-phien")||"null");if(!h&&c&&c.mail&&(matchMedia("(display-mode: standalone)").matches||navigator.standalone)){h=c.approved||c.isTeacher?"tong-quan":"tai-khoan";history.replaceState(null,"","#"+h)}if(/^(tong-quan|khoa-hoc|ebook|giao-trinh|bai-tap|theo-buoi|tai-khoan|duyet|diem-danh|lam-viec|de-thi|van-hanh)$/.test(h)||(c&&c.mail)){if(h==="van-hanh"){var v=document.createElement("link");v.rel="modulepreload";v.href="assets/js/van-hanh.js?v=20261014audit1";document.head.appendChild(v)}["app","auth","firestore"].forEach(function(n){var l=document.createElement("link");l.rel="modulepreload";l.href="https://www.gstatic.com/firebasejs/10.12.2/firebase-"+n+".js";document.head.appendChild(l)})}}catch(e){}</script>
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -165,10 +165,9 @@
     <a href="#lam-viec" data-acc="lam-viec" data-can="learn"><i aria-hidden="true">💬</i>Trao đổi <span class="nbadge num" id="acc-lv-n" hidden></span></a>
     <a href="#tong-quan" data-acc="tong-quan" data-can="learn"><i aria-hidden="true">🏠</i>Tổng quan</a>
     <a href="#tai-khoan" data-acc="tai-khoan"><i aria-hidden="true">👤</i>Tài khoản</a>
-    <a href="#bai-tap" data-acc="bai-tap" data-gom="giao-trinh theo-buoi khoa-hoc ebook" data-can="learn"><i aria-hidden="true">📝</i>Bài tập, giáo trình</a>
+    <a href="#bai-tap" data-acc="bai-tap" data-gom="giao-trinh theo-buoi de-thi khoa-hoc ebook" data-can="learn"><i aria-hidden="true">📝</i>Bài tập, giáo trình</a>
     <a href="#khoa-hoc" data-acc="khoa-hoc" data-gom="ebook" data-can="khach"><i aria-hidden="true">🎨</i>Khóa học, eBook</a>
     <a href="#goc-nghe-thuat" data-acc="goc-nghe-thuat"><i aria-hidden="true">🖼️</i>Góc nghệ thuật</a>
-    <a href="#thi-thu" data-acc="thi-thu" data-can="learn"><i aria-hidden="true">⏱️</i>Thi thử</a>
     <a href="#van-hanh" data-acc="van-hanh" data-can="learn"><i aria-hidden="true">🛠️</i>Vận hành</a>
     <a href="#diem-danh" data-acc="diem-danh" data-can="teacher"><i aria-hidden="true">✅</i>Điểm danh</a>
     <a href="#duyet" data-acc="duyet" data-can="admin"><i aria-hidden="true">⚙️</i>Quản lý <span class="nbadge num" id="acc-duyet-n" hidden></span></a>
@@ -537,7 +536,7 @@
   <section id="dang-ky" aria-labelledby="h-dk">
     <div class="sec-head">
       <div><p class="eyebrow">Tuyển sinh</p><h2 id="h-dk">Đăng ký học thử &amp; tư vấn</h2></div>
-      <p class="muted keep">Điền 2 ô có dấu * rồi bấm gửi. Thông tin đến thẳng anh chị, anh chị gọi lại cho bố mẹ để tư vấn và xếp lớp. <b>Học thử 1 tuần, không học tiếp thì không mất phí.</b> Nếu học tiếp, học phí tính từ ngày đầu học thử.</p>
+      <p class="muted keep"><b>Học thử 1 tuần, không học tiếp thì không mất phí.</b> Nếu học tiếp, học phí tính từ ngày đầu học thử. Điền 2 ô có dấu * rồi gửi, anh chị sẽ gọi lại cho bố mẹ.</p>
     </div>
     <div class="signup">
       <div class="card">
@@ -559,17 +558,6 @@
           <div class="copyline"><button class="btn primary big" type="submit" id="dk-btn">Gửi đăng ký cho anh chị</button><span class="status" id="dk-send" role="status" aria-live="polite"></span></div>
           <p class="muted dk-rieng">Thông tin chỉ dùng để lớp gọi lại tư vấn và xếp lịch học thử, không chia sẻ cho ai khác.</p>
         </form>
-        <div class="dk-cd" id="dk-cd">
-          <p class="dk-cd-t"><span class="dk-cd-live" aria-hidden="true"></span><span id="dk-cd-t">Kỳ thi năng khiếu gần nhất</span></p>
-          <p class="dk-cd-lead">Thời gian còn lại để luyện</p>
-          <div class="dk-cd-n" role="timer" aria-live="off">
-            <div><b class="num" id="cd-d">–</b><span>ngày</span></div>
-            <div><b class="num" id="cd-h">–</b><span>giờ</span></div>
-            <div><b class="num" id="cd-m">–</b><span>phút</span></div>
-            <div><b class="num" id="cd-s">–</b><span>giây</span></div>
-          </div>
-          <p class="dk-cd-f" id="dk-cd-f"></p>
-        </div>
         <div id="dk-out" hidden>
           <p class="dk-ok" id="dk-ok"></p>
           <div class="ctas" style="margin-top:10px">
@@ -582,16 +570,27 @@
           <div class="out" id="dk-text"></div>
         </div>
       </div>
-      <div class="contact">
-        <dl id="lien-he"></dl>
+      <div class="contact card">
+        <div id="lien-he"></div>
       </div>
+        <div class="dk-cd" id="dk-cd">
+          <p class="dk-cd-t"><span class="dk-cd-live" aria-hidden="true"></span><span id="dk-cd-t">Kỳ thi năng khiếu gần nhất</span></p>
+          <p class="dk-cd-lead">Thời gian còn lại để luyện</p>
+          <div class="dk-cd-n" role="timer" aria-live="off">
+            <div><b class="num" id="cd-d">–</b><span>ngày</span></div>
+            <div><b class="num" id="cd-h">–</b><span>giờ</span></div>
+            <div><b class="num" id="cd-m">–</b><span>phút</span></div>
+            <div><b class="num" id="cd-s">–</b><span>giây</span></div>
+          </div>
+          <p class="dk-cd-f" id="dk-cd-f"></p>
+        </div>
     </div>
   </section>
 </main>
 
 <!-- ============ GIÁO TRÌNH ============ -->
 <main class="wrap" id="v-giao-trinh" hidden>
-  <div class="tabs gom" role="navigation" aria-label="Chuyển phần"><a class="tab" href="#bai-tap" data-hoc>Bài tập</a><a class="tab" href="#giao-trinh" aria-current="page" data-hoc>Giáo trình</a><a class="tab" href="#khoa-hoc">Khoá học</a><a class="tab" href="#ebook">eBook</a></div>
+  <div class="tabs gom" role="navigation" aria-label="Chuyển phần"><a class="tab" href="#bai-tap" data-hoc>Bài tập</a><a class="tab" href="#giao-trinh" aria-current="page" data-hoc>Giáo trình</a><a class="tab" href="#de-thi" data-hoc>Đề thi các năm</a><a class="tab" href="#khoa-hoc">Khoá học</a><a class="tab" href="#ebook">eBook</a></div>
   <div class="page-head">
     <p class="eyebrow">Dành cho học viên đã được duyệt</p>
     <h1>Giáo trình</h1>
@@ -640,7 +639,7 @@
 
 <!-- ============ KHÓA HỌC ============ -->
 <main class="wrap" id="v-khoa-hoc" hidden>
-  <div class="tabs gom" role="navigation" aria-label="Chuyển phần"><a class="tab" href="#bai-tap" data-hoc>Bài tập</a><a class="tab" href="#giao-trinh" data-hoc>Giáo trình</a><a class="tab" href="#khoa-hoc" aria-current="page">Khoá học</a><a class="tab" href="#ebook">eBook</a></div>
+  <div class="tabs gom" role="navigation" aria-label="Chuyển phần"><a class="tab" href="#bai-tap" data-hoc>Bài tập</a><a class="tab" href="#giao-trinh" data-hoc>Giáo trình</a><a class="tab" href="#de-thi" data-hoc>Đề thi các năm</a><a class="tab" href="#khoa-hoc" aria-current="page">Khoá học</a><a class="tab" href="#ebook">eBook</a></div>
   <div class="page-head"><p class="eyebrow">Không gian học tập / Khóa học</p><h1>Khóa nâng cao</h1><p class="muted">Chọn khóa để xem từng bài, kiến thức và tài liệu tham khảo.</p></div>
   <div class="lock" data-lock></div>
   <div id="khoa-body" hidden>
@@ -660,7 +659,7 @@
 
 <!-- ============ EBOOK ============ -->
 <main class="wrap" id="v-ebook" hidden>
-  <div class="tabs gom" role="navigation" aria-label="Chuyển phần"><a class="tab" href="#bai-tap" data-hoc>Bài tập</a><a class="tab" href="#giao-trinh" data-hoc>Giáo trình</a><a class="tab" href="#khoa-hoc">Khoá học</a><a class="tab" href="#ebook" aria-current="page">eBook</a></div>
+  <div class="tabs gom" role="navigation" aria-label="Chuyển phần"><a class="tab" href="#bai-tap" data-hoc>Bài tập</a><a class="tab" href="#giao-trinh" data-hoc>Giáo trình</a><a class="tab" href="#de-thi" data-hoc>Đề thi các năm</a><a class="tab" href="#khoa-hoc">Khoá học</a><a class="tab" href="#ebook" aria-current="page">eBook</a></div>
   <div class="page-head"><p class="eyebrow">Không gian học tập / eBook</p><h1>eBook</h1><p class="muted">Chọn sách hoặc tài liệu để đọc theo từng chương và lưu tiến độ.</p></div>
   <div class="lock" data-lock></div>
   <div id="ebook-body" hidden><div id="ebook-list" class="resource-workspace"></div></div>
@@ -668,14 +667,14 @@
 
 <!-- ============ BÀI TẬP THEO BUỔI ============ -->
 <main class="wrap" id="v-theo-buoi" hidden>
-  <div class="tabs gom" role="navigation" aria-label="Chuyển phần"><a class="tab" href="#bai-tap" data-hoc>Bài tập</a><a class="tab" href="#giao-trinh" data-hoc>Giáo trình</a><a class="tab" href="#khoa-hoc">Khoá học</a><a class="tab" href="#ebook">eBook</a></div>
+  <div class="tabs gom" role="navigation" aria-label="Chuyển phần"><a class="tab" href="#bai-tap" data-hoc>Bài tập</a><a class="tab" href="#giao-trinh" data-hoc>Giáo trình</a><a class="tab" href="#de-thi" data-hoc>Đề thi các năm</a><a class="tab" href="#khoa-hoc">Khoá học</a><a class="tab" href="#ebook">eBook</a></div>
   <div class="page-head"><p class="eyebrow">Không gian học tập / Bài theo buổi</p><h1>Bài tập theo buổi</h1><p class="muted">Mỗi buổi có bài trên lớp và bài về nhà. Đánh dấu để lần sau mở lại đúng chỗ đang học.</p></div>
   <p class="muted">Bài theo buổi đã gộp vào <a href="#giao-trinh">Giáo trình</a>.</p>
 </main>
 
 <!-- ============ BÀI TẬP ============ -->
 <main class="wrap" id="v-bai-tap" hidden>
-  <div class="tabs gom" role="navigation" aria-label="Chuyển phần"><a class="tab" href="#bai-tap" aria-current="page" data-hoc>Bài tập</a><a class="tab" href="#giao-trinh" data-hoc>Giáo trình</a><a class="tab" href="#khoa-hoc">Khoá học</a><a class="tab" href="#ebook">eBook</a></div>
+  <div class="tabs gom" role="navigation" aria-label="Chuyển phần"><a class="tab" href="#bai-tap" aria-current="page" data-hoc>Bài tập</a><a class="tab" href="#giao-trinh" data-hoc>Giáo trình</a><a class="tab" href="#de-thi" data-hoc>Đề thi các năm</a><a class="tab" href="#khoa-hoc">Khoá học</a><a class="tab" href="#ebook">eBook</a></div>
   <div class="page-head workspace-head">
     <div><p class="eyebrow">Không gian học tập / Bài tập</p><h1>Mỗi bài vẽ,<br><span class="heading-soft">một bước tiến.</span></h1>
     <p class="muted" id="hw-intro">Đọc đề, tải tài liệu và theo dõi hạn nộp tại đây. Bài vẽ nộp trên lớp hoặc qua nhóm lớp.</p></div>
@@ -784,16 +783,6 @@
     <p class="muted">Làm 3 bước dưới đây. Anh chị duyệt xong là em vào học được.</p>
   </div>
 
-  <section class="card step-card" id="pwa-card" hidden aria-label="Cài web lớp">
-    <div class="pwa-copy">
-      <h3>Mở lớp từ màn hình chính</h3>
-      <p class="muted">Thêm biểu tượng Vẽ Không Vui để vào lớp nhanh hơn.</p>
-    </div>
-    <button class="btn" id="pwa-install" type="button" aria-controls="pwa-help" aria-expanded="false">Tạo lối tắt / Hướng dẫn</button>
-    <p class="muted" id="pwa-help" hidden></p>
-    <p class="status" id="pwa-status" role="status"></p>
-  </section>
-
   <ol class="stepper" id="stepper">
     <li data-step="1"><b>1</b><span>Tạo tài khoản / Đăng nhập</span></li>
     <li data-step="2"><b>2</b><span>Gửi thông tin cho anh chị</span></li>
@@ -866,6 +855,16 @@
       </form>
     </div>
   </div>
+
+  <section class="card step-card" id="pwa-card" hidden aria-label="Cài web lớp">
+    <div class="pwa-copy">
+      <h3>Mở lớp từ màn hình chính</h3>
+      <p class="muted">Thêm biểu tượng Vẽ Không Vui để vào lớp nhanh hơn.</p>
+    </div>
+    <button class="btn" id="pwa-install" type="button" aria-controls="pwa-help" aria-expanded="false">Tạo lối tắt / Hướng dẫn</button>
+    <p class="muted" id="pwa-help" hidden></p>
+    <p class="status" id="pwa-status" role="status"></p>
+  </section>
 
   <!-- Đăng ký bằng mật khẩu: xác nhận Gmail là của em -->
   <div class="card step-card" id="card-verify" hidden>
@@ -953,7 +952,7 @@
       <div class="chat">
         <aside class="chat-list" id="chat-list">
           <div class="chat-new" data-teacher hidden>
-            <select id="chat-pick" aria-label="Nhắn tin mới cho"><option value="">+ Nhắn tin mới cho…</option></select>
+            <input id="chat-tim" type="search" autocomplete="off" aria-label="Tìm người để nhắn tin" placeholder="Tìm tên để nhắn tin">
           </div>
           <div class="tabs chat-filter" id="chat-filter" data-admin hidden>
             <button class="tab" type="button" data-cf="hocvien" aria-selected="true">Học viên</button>
@@ -974,8 +973,8 @@
 
     <!-- Thông báo -->
     <section class="lv-pane" id="lv-tb" hidden aria-label="Thông báo">
-      <form class="card lv-form" id="f-tb" data-teacher hidden>
-        <h3>Viết thông báo cho học viên</h3>
+      <details class="lv-gap card" data-teacher hidden><summary>+ Viết thông báo</summary>
+      <form class="lv-form" id="f-tb">
         <p class="muted">Chọn một mẫu có sẵn rồi sửa phần trong ngoặc [ ]. Lưu ý: bài vẽ và bản tin do quản lý đăng sẽ tự động có thông báo, không cần viết tay.</p>
         <label for="tb-mau">Mẫu có sẵn<select id="tb-mau"><option value="">— Viết tự do —</option><option value="top">Top bài vẽ tuần</option><option value="xuatsac">Bài tập được chấm Xuất sắc</option><option value="tintuc">Tin nổi bật mới</option><option value="lichhoc">Thay đổi lịch học</option><option value="baitap">Bài tập mới và hạn nộp</option><option value="online">Mở đăng ký lớp online</option></select></label>
         <label for="tb-tieude">Tiêu đề<input id="tb-tieude" maxlength="120" placeholder="VD: Nghỉ học tối thứ 6"></label>
@@ -984,9 +983,9 @@
           <label for="tb-gui">Gửi tới<select id="tb-gui"><option value="tatca">Tất cả học viên và giáo viên</option><option value="giaovien">Chỉ giáo viên</option></select></label>
         </div>
         <div><button class="btn primary" type="submit">Đăng thông báo</button> <span class="status" id="tb-status"></span></div>
-      </form>
-      <form class="card lv-form" id="f-lich" data-admin hidden>
-        <h3>Nhắc học viên theo khung giờ cố định</h3>
+      </form></details>
+      <details class="lv-gap card" data-admin hidden><summary>⏰ Nhắc học viên theo giờ cố định</summary>
+      <form class="lv-form" id="f-lich">
         <p class="muted">Ví dụ: ăn sáng, ăn trưa, ăn tối, nhắc nộp bài. Đến giờ đã đặt, học viên thấy nhắc trong khung Nhắc việc trên web, và nhắc đó giữ đến hết ngày. Các ngày không tick sẽ không nhắc.</p>
         <label for="lich-mau">Mẫu nhanh<select id="lich-mau"><option value="">— Tự đặt —</option><option value="sang">Ăn sáng · 06:30</option><option value="trua">Ăn trưa · 11:30</option><option value="toi">Ăn tối và làm bài · 18:00</option><option value="nop">Nhắc nộp bài · 21:00</option></select></label>
         <div class="fgrid">
@@ -999,7 +998,7 @@
         </fieldset>
         <div><button class="btn primary" type="submit">Thêm khung giờ</button> <span class="status" id="lich-st"></span></div>
         <div id="lich-ds"></div>
-      </form>
+      </form></details>
       <div class="tb-list" id="tb-list"></div>
     </section>
 
@@ -1011,14 +1010,15 @@
 </main>
 
 <!-- ============ ĐIỂM DANH (giáo viên + quản lý) ============ -->
-<main class="wrap" id="v-thi-thu" hidden>
+<main class="wrap" id="v-de-thi" hidden>
+  <div class="tabs gom" role="navigation" aria-label="Chuyển phần"><a class="tab" href="#bai-tap" data-hoc>Bài tập</a><a class="tab" href="#giao-trinh" data-hoc>Giáo trình</a><a class="tab" href="#de-thi" aria-current="page" data-hoc>Đề thi các năm</a><a class="tab" href="#khoa-hoc">Khoá học</a><a class="tab" href="#ebook">eBook</a></div>
   <div class="page-head">
-    <p class="eyebrow">Luyện đề</p>
-    <h1>Thi thử</h1>
-    <p class="muted">Làm đề như thi thật: có giờ đếm ngược, nộp ảnh bài, anh chị chấm theo phiếu tiêu chí. Mỗi lần thi được lưu lại để thấy tiến bộ.</p>
+    <p class="eyebrow">Không gian học tập / Đề thi</p>
+    <h1>Đề thi các năm</h1>
+    <p class="muted">Chọn trường, chọn đề của từng năm để xem yêu cầu và tự luyện.</p>
   </div>
   <div class="lock" data-lock></div>
-  <div id="tt-body"></div>
+  <div id="dt-body" hidden></div>
 </main>
 
 <main class="wrap" id="v-van-hanh" hidden>
@@ -1068,7 +1068,7 @@
     <p class="eyebrow">Dành cho quản lý</p>
     <h1>Quản lý lớp</h1>
     <p class="muted">Học viên đi học, tiến độ, % đỗ dự báo và duyệt tài khoản — tất cả ở một trang.</p>
-    <div class="ql-nhay" role="navigation" aria-label="Đi nhanh"><a href="#ql-tong">Học viên &amp; % đỗ</a><a href="#ql-top5">Top 5 tuần</a><a href="#ql-duyet-h">Duyệt tài khoản</a><a href="#ql-gv-h">Quyền giáo viên</a></div>
+    <div class="ql-nhay" role="navigation" aria-label="Đi nhanh"><a href="#ql-tong">Học viên &amp; % đỗ</a><a href="#ql-duyet-h">Duyệt tài khoản</a><a href="#ql-gv-h">Quyền giáo viên</a></div>
   </div>
   <div class="lock" id="duyet-lock"><h3>Trang dành cho quản lý</h3><p class="muted">Chỉ Gmail quản lý lớp mới mở được trang này.</p><div class="ctas"><a class="btn primary" href="#tai-khoan">Đăng nhập</a></div></div>
   <div class="teacher" data-admin hidden id="duyet-body">
