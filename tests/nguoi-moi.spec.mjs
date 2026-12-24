@@ -13,5 +13,11 @@ test("em mới thấy 3 bước, làm xong tự tích; nút Thêm mở được 
     await page.locator('#tab-duoi [href="#them"]').click(); await page.locator('.them-luoi [href="#xep-hang"]').click(); await expect(page.locator("#xep-hang")).toBeVisible();
     await page.locator('#tab-duoi [href="#them"]').click(); await page.locator('.them-luoi [data-tl="chat"]').click(); await expect(page.locator("#tl-chat")).toBeVisible();
   }
-  await page.evaluate(() => hv(true)); await expect(b).toHaveCount(0); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true); expect(loi).toEqual([]);
+  await page.evaluate(() => hv(true)); await expect(b).toHaveCount(0); await expect(page.locator(".dash-truoc")).toContainText("Học tiếp"); await expect(page.locator(".dash-truoc .btn")).toHaveCount(1); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true); expect(loi).toEqual([]);
+});
+test("học viên đã vào lớp mở web là vào thẳng Tổng quan; khách và anh chị vẫn thấy trang chủ, bấm tên lớp vẫn về trang chủ", async ({ page }) => {
+  await page.route("https://**/*", r => r.abort()); const mo = async p => { await page.goto("/offline.html"); await page.evaluate(p => p ? localStorage.setItem("lvkv-phien", JSON.stringify(p)) : localStorage.removeItem("lvkv-phien"), p); await page.goto("/"); };
+  await mo(null); await expect(page.locator("#v-home")).toBeVisible();
+  await mo({ mail: "a@x", ten: "A", approved: true, isTeacher: true }); await expect(page).not.toHaveURL(/tong-quan/);
+  await mo({ mail: "a@x", ten: "A", approved: true, hv: { ten: "A" } }); await expect(page).toHaveURL(/#tong-quan$/); await page.locator("nav .brand").first().click(); await expect(page.locator("#v-home")).toBeVisible();
 });

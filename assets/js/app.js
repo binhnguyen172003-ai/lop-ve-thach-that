@@ -4348,6 +4348,17 @@ function batDau(bai, dang) {
     [false, "Vẽ xong thì chụp và nộp", "Anh chị chữa rồi trả nhận xét ngay trên web.", bai ? `<button type="button" class="btn small" data-nop-nhanh="${esc(bai.id)}">Nộp</button>` : ""]], toi = buoc.findIndex(x => !x[0]);
   return `<section class="dash-o dash-moi"><h2>Bắt đầu với 3 bước</h2><ol>${buoc.map(([xong, ten, nd, nut], i) => `<li class="${xong ? "xong" : i === toi ? "toi" : ""}"><i aria-hidden="true">${xong ? "✓" : i + 1}</i><span><b>${ten}</b><small>${esc(nd)}</small></span>${xong ? "" : nut.replace("btn small", i === toi ? "btn small primary" : "btn small")}</li>`).join("")}</ol></section>`;
 }
+// Em đang học: chỉ ra đúng một việc nên làm trước. Thứ tự: bài bị trả → bài sắp hết hạn (2 ngày) → bài đang học dở → bài còn lại
+function lamTruoc(can, dang, b) {
+  if (dangNghi(myHv, todayVN())) return "";
+  const lai = can.find(h => canLamLai(myFeedback[h.id], myProgress.baitap[h.id])), con = h => h.han ? ngayConLai(h.han) : 99, gap = can.find(h => con(h) <= 2);
+  const nop = (h, chu) => `<button type="button" class="btn primary" data-nop-nhanh="${esc(h.id)}">${chu}</button>`, hoc = dang && dang.tiep;
+  const [ten, nd, nut] = lai ? [`Vẽ lại: ${lai.ten}`, "Anh chị đã chữa. Em xem nhận xét, sửa đúng chỗ rồi nộp lại.", `<a class="btn primary" href="#bai-tap">Xem nhận xét</a>${nop(lai, "Nộp lại").replace("btn primary", "btn")}`]
+    : gap ? [`Nộp bài: ${gap.ten}`, con(gap) === 0 ? "Hôm nay là hạn cuối." : `Còn ${con(gap)} ngày là hết hạn.`, nop(gap, "Nộp bài")]
+    : hoc ? [`Học tiếp: ${hoc.ten}`, dang.ten, hoc.buoi ? `<button type="button" class="btn primary" data-dmon="${esc(dang.ten)}">Mở bài</button>` : `<button type="button" class="btn primary" data-dtiep="${esc(hoc.id)}">Mở bài</button>`]
+    : can[0] ? [`Nộp bài: ${can[0].ten}`, "Vẽ xong thì chụp rồi nộp.", nop(can[0], "Nộp bài")] : ["Em đã làm hết việc", b ? "Chuẩn bị đồ cho buổi học tiếp theo ở ngay dưới." : "Vẽ thêm một bài em thích để giữ tay.", ""];
+  return `<section class="dash-o dash-truoc"><h2>Làm việc này trước</h2><p><b>${esc(ten)}</b><span class="muted">${esc(nd)}</span></p>${nut ? `<div class="dash-truoc-nut">${nut}</div>` : ""}</section>`;
+}
 function theHomNay() {
   const o = homNayCuaEm(), tuan = bayNgay(o.hom, o.daVe), chon = o.buoi.filter(b => o.lichEm.includes(maBuoi(b)));
   const hoc = o.homNay.map(b => { const da = b.dd ? { co: "Đã điểm danh", muon: "Đã điểm danh", bu: "Đã điểm danh", vang: "Vắng", phep: "Nghỉ có phép" }[b.dd] || "" : b.tra === "co" ? "Em đã báo đến lớp" : b.tra === "nghi" ? "Em đã báo nghỉ" : "";
@@ -4544,7 +4555,7 @@ function renderDash(show) {
     const oGo = document.activeElement, dangGo = oGo && oGo.matches("[data-dn]") ? [oGo, oGo.selectionStart] : null;   // đang gõ điểm mà thẻ vẽ lại thì trả con trỏ về chỗ cũ
     box.innerHTML = `<div class="dash-dau"><div><p class="eyebrow">${daNopBai() ? "Chào mừng trở lại" : "Chào mừng em vào lớp"}</p><h1>${esc(ten ? ten.split(/\s+/).slice(-2).join(" ") : "em")}!</h1></div>${homework.length ? `<div class="dash-nop"><button type="button" class="btn primary big" data-nop-nhanh="${esc(can[0]?.id || "")}">📷 Nộp bài</button><button type="button" class="btn${daNopBai() ? "" : " an-dt"}" data-album>Album tiến bộ</button></div>` : ""}</div>
       <div class="dash-luoi">
-        ${batDau(can[0], dang)}
+        ${batDau(can[0], dang) || lamTruoc(can, dang, b)}
         <section class="dash-o dash-buoi"><h2>Buổi học tiếp theo</h2>
           ${b ? `<p class="dash-mon"><span class="slot ${SLOT[b.mon] || "mt2"}">${esc(b.mon)}</span></p>
             <ul class="dash-tt"><li>📅 ${b.n === 0 ? "Hôm nay" : b.n === 1 ? "Ngày mai" : esc(TEN_NGAY[b.d])}</li><li>📍 ${esc(b.cs)}</li><li class="num">🕒 ${esc(b.ca.gio)}</li></ul>

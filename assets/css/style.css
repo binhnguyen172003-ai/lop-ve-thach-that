@@ -5385,3 +5385,6 @@ main:not(#v-home) .dtn-to h2{margin:26px 0 2px;text-align:center;text-transform:
   /* trong lớp không lặp lại địa chỉ, số điện thoại ở cuối mỗi màn */
   body.co-tab:has(#v-home[hidden]) footer :is(.chan-lop,.chan-link){display:none}
 }
+/* Một việc nên làm trước */
+.dash-truoc{border-color:var(--accent)}.dash-truoc p{display:grid;gap:4px;margin:0}.dash-truoc p b{font-size:1.2rem;line-height:1.35}.dash-truoc-nut{display:flex;flex-wrap:wrap;gap:10px}.dash-truoc-nut .btn{flex:1 1 130px;text-align:center;justify-content:center}
+@media(min-width:760px){.dash-truoc{grid-column:1/-1}.dash-truoc-nut .btn{flex:none;min-width:160px}}
