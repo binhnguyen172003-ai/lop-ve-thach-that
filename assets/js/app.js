@@ -65,7 +65,9 @@ async function nkTruoc(ref) {
   try { const d = await getDocFromCache(ref); if (!d.metadata?.hasPendingWrites) return d.exists() ? d.data() : null; } catch {}
   try { const d = await nkGoc.getDoc(ref); return d.exists() ? d.data() : null; } catch { return undefined; }
 }
+let gtVuaGhi = null;   // sửa một bài giáo trình thì mở nghe trực tiếp để gói lại cho học viên
 function nkGhi(ref, loai, truoc, sau, gop) {
+  if (ref.parent.id === "giaotrinh") gtVuaGhi?.();
   if (truoc === undefined) return; // không đọc được bản trước (thiếu quyền/mạng) thì bỏ qua, không chặn thao tác chính
   nkGoc.addDoc(nkGoc.collection(db, "nhatky"), { col: ref.parent.id, ma: ref.id, loai, gop: !!gop, truoc: truoc ? nkJson(truoc) : "", sau: sau ? nkJson(sau) : "",
     ai: mail, ten: (user && user.displayName) || "", luc: Date.now() }).catch(() => {});
@@ -5444,17 +5446,17 @@ function listen(q, fn, onError) {
     e => { if (generation !== listenerGeneration || user !== session) return; mark("✗ LỖI tải " + name + ": " + (e && e.code), t); serverIssue(e); onError?.(e); }));
 }
 
-// Open this collection only when its page is visible; dispose the listener when leaving.
+// Mở trang mới bắt đầu tải; đã tải thì giữ luôn, vì đóng rồi mở lại là máy chủ tính lượt đọc cả bảng lần nữa.
 function listenOnPage(page, q, fn) {
   const session = user, generation = listenerGeneration;
-  let stop = null;
+  let stop = null, last = null;
   const sync = () => {
     if (generation !== listenerGeneration || user !== session) return;
     const visible = !$("#v-" + page)?.hidden;
+    if (visible && stop && last) { const s = last; last = null; fn(s); }   // có dữ liệu mới trong lúc xem trang khác
     if (visible && !stop) stop = onSnapshot(q, snap => {
-      if (generation === listenerGeneration && user === session && !$("#v-" + page)?.hidden) fn(snap);
+      if (generation === listenerGeneration && user === session) { if ($("#v-" + page)?.hidden) last = snap; else fn(snap); }
     }, e => { if (generation === listenerGeneration && user === session) serverIssue(e); });
-    else if (!visible && stop) { stop(); stop = null; }
   };
   addEventListener("hashchange", sync); sync();
   unsubs.push(() => { removeEventListener("hashchange", sync); stop?.(); stop = null; });
@@ -5718,25 +5720,37 @@ async function onUser(u) {
     catch (e) { await setDoc(doc(db, "giaotrinh", "_meta"), { luc, goi: 0 }, { merge: true }); } };   // gói lỗi thì học viên đọc từng bài như cũ
   const gtDocGoi = async ({ luc, goi } = {}) => { if (!goi) return null;
     try { const ds = await Promise.all(Array.from({ length: goi }, (_, i) => getDoc(doc(db, "giaotrinh", "_goi" + i)))); return ds.every(x => x.data()?.luc === luc) ? { docs: ds.flatMap(x => JSON.parse(x.data().json)).map(x => ({ id: x.id, data: () => x })) } : null; } catch (e) { return null; } };
-  const gtNghe = isAdmin ? listen : (q, fn) => listen(doc(db, "giaotrinh", "_meta"), async d => {
+  // Quản lý cũng đọc gói đó. Chỉ khi mở trang giáo trình, khoá học, ebook hoặc vừa sửa bài mới nghe trực tiếp cả bộ (hơn 200 lượt đọc).
+  let gtSong = false;
+  const gtNghe = (q, fn) => listen(doc(db, "giaotrinh", "_meta"), async d => {
+    if (gtSong) return;
     const dau = JSON.stringify(d.exists() ? d.data() : {}), lan = ++gtLan;
     if (lessons.length && store.get(gtKhoa, "") === dau && await resourceCache.read(mail)) return;
     if (user !== u || lan !== gtLan) return;
-    try { const snap = await gtDocGoi(d.data()) || await getDocsFromServer(q); if (user !== u || lan !== gtLan) return; fn(snap); store.set(gtKhoa, dau); } catch (e) { if (user === u) serverIssue(e); }
+    try { const snap = await gtDocGoi(d.data()) || await getDocsFromServer(q); if (user !== u || lan !== gtLan || gtSong) return; fn(snap); store.set(gtKhoa, dau); } catch (e) { if (user === u) serverIssue(e); }
   });
-  let gtDaTai = false, gtHen = 0;
-  gtNghe(query(collection(db, "giaotrinh"), orderBy("thutu")), snap => {
+  let gtDaTai = false, gtHen = 0, gtCu = "";
+  const gtBang = query(collection(db, "giaotrinh"), orderBy("thutu")), gtNhan = (snap, song) => {
     if (user !== u) return;
     const all = snap.docs.filter(d => !d.id.startsWith("_")).map(d => ({ id: d.id, ...d.data() }));
-    if (isAdmin && gtDaTai) { clearTimeout(gtHen); gtHen = setTimeout(() => { if (user === u && isAdmin) gtDongGoi(all).catch(() => {}); }, 1500); }
-    gtDaTai = true;
+    const chu = isAdmin ? JSON.stringify(all) : "";
+    if (song === true && (gtCu ? gtCu !== chu : gtDaTai)) {   // chỉ gói khi nội dung bài đổi thật: ghi gói cũng làm bảng này báo đổi, gói vô điều kiện thì lặp mãi
+      clearTimeout(gtHen); gtHen = setTimeout(() => { if (user === u && isAdmin) gtDongGoi(all).catch(() => {}); }, 1500); }
+    if (song === true) gtDaTai = true; gtCu = chu;
     lessons = all.filter(row => !["nang-cao", "ebook", "kho"].includes(row.phan));
     khoMau = all.filter(row => row.phan === "kho"); store.set("lvkv-kho-" + mail, khoMau); veKhoMau();
     resourceCacheRevision++;
     resourceDocs = all.filter(row => ["nang-cao", "ebook"].includes(row.phan));
     resourceCache.write(mail, resourceDocs);
     renderLessons(); renderResources(); if (isAdmin) { renderRoster(); } saveData(); renderTiles();
-  });
+  };
+  gtNghe(gtBang, gtNhan);
+  if (isAdmin) {
+    const nghe = vuaGhi => { if (vuaGhi) gtDaTai = true; if (gtSong || user !== u) return; gtSong = true; listen(gtBang, snap => gtNhan(snap, true)); };
+    const xem = () => { if (/^#(giao-trinh|theo-buoi|khoa-hoc|ebook|nang-cao)/.test(location.hash)) nghe(false); };
+    gtVuaGhi = () => nghe(true); addEventListener("hashchange", xem); xem();
+    unsubs.push(() => { removeEventListener("hashchange", xem); gtVuaGhi = null; });
+  }
   listen(query(collection(db, "baitap"), orderBy("han")), snap => {
     troLyDaTai.bai = true; homework = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(h => isTeacher || giaoCho(h, { ...(myHv || {}), id: mail })); renderHomework(); saveData(); renderTiles(); if (isAdmin) renderQL();
   });

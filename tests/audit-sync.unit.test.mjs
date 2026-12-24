@@ -22,13 +22,13 @@ test('giữ lần xác nhận máy chủ, bỏ metadata lặp và callback cũ c
   s.callbacks[0](snap(true)); assert.equal(renders,3);
   s.stopListeners(); s.callbacks[0](snap(true)); assert.equal(renders,3);
 });
-test('ảnh bài nộp chỉ đăng ký khi mở bài tập, dừng khi rời và khi hết phiên', () => {
+test('ảnh bài nộp chỉ đăng ký khi mở bài tập, giữ một lần nghe khi rời (đỡ đọc lại), dừng khi hết phiên', () => {
   const s=setup(); let renders=0;
   s.listenOnPage('bai-tap',{},()=>renders++);
   assert.equal(s.callbacks.length,0);
   s.ctx.hidden=false; s.events.get('hashchange')();
   assert.equal(s.callbacks.length,1);s.callbacks[0]({});assert.equal(renders,1);
-  s.ctx.hidden=true;s.events.get('hashchange')();s.callbacks[0]({});assert.equal(renders,1);assert.equal(s.stopped(),1);
-  s.ctx.hidden=false;s.events.get('hashchange')();assert.equal(s.callbacks.length,2);
-  s.stopListeners();s.callbacks[1]({});assert.equal(renders,1);assert.equal(s.events.size,0);
+  s.ctx.hidden=true;s.events.get('hashchange')();s.callbacks[0]({});assert.equal(renders,1);assert.equal(s.stopped(),0);
+  s.ctx.hidden=false;s.events.get('hashchange')();assert.equal(s.callbacks.length,1);assert.equal(renders,2);   // dữ liệu mới về lúc xem trang khác thì vẽ khi quay lại
+  s.stopListeners();assert.equal(s.stopped(),1);s.callbacks[0]({});assert.equal(renders,2);assert.equal(s.events.size,0);
 });

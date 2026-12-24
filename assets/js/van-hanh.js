@@ -39,6 +39,10 @@ export const theChamCong = ca => C && C.isTeacher && D.caReady && !D.loi ? VR.th
 export const lamChamCong = (loai, id, btn) => (/^bc-/.test(loai) ? BC : VR).lam(loai, id, btn);
 
 /* ================= Khởi động ================= */
+// Đỡ lượt đọc: nhật ký, bàn giao và ca dạy các tháng cũ chỉ tải khi mở tới
+let luoi = {}, dangTai = new Set(), caMoi = [], caCu = {}, taiThang = null;
+const gopCa = () => { D.ca = [...new Map([...Object.values(caCu).flat(), ...caMoi].map(c => [c.id, c])).values()].sort((a, b) => String(a.ngay).localeCompare(String(b.ngay))); };
+const canDuLieu = () => { if (!C) return; const f = luoi[tabVH]; if (f) { delete luoi[tabVH]; dangTai.add(tabVH); f(); } if (["cc", "kpi"].includes(tabVH)) taiThang?.(thangDangXem()); };
 let ganMoTab = false, cacheTimer = 0;
 const dauThangTruoc = () => { const d = new Date(C.homNay()); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - 1); return d.toISOString().slice(0, 10); };
 // Trang khác hẹn sẵn thẻ cần mở (Chấm công, Hoạ cụ…)
@@ -68,17 +72,19 @@ export function batDau(ctx) {
     huy.push(u); C.themHuy(u);
   };
   // Lịch ca được đăng ký trước các dữ liệu vận hành khác.
-  // giáo viên chỉ tải từ đầu tháng trước, quản lý tải đủ để xem lại tháng cũ
-  if (C.isTeacher) nghe(C.isAdmin ? query(collection(db, "caday"), orderBy("ngay")) : query(collection(db, "caday"), where("ngay", ">=", dauThangTruoc()), orderBy("ngay")), r => { D.ca = r; D.caReady = true; C.fastData?.write(C.mail, cacheRole, "shifts", { ca: r }); if (C.doiCa) C.doiCa(); });
+  // chỉ tải từ đầu tháng trước; quản lý lùi về tháng cũ hơn thì tải riêng tháng đó
+  if (C.isTeacher) nghe(query(collection(db, "caday"), where("ngay", ">=", dauThangTruoc()), orderBy("ngay")), r => { caMoi = r; gopCa(); D.caReady = true; C.fastData?.write(C.mail, cacheRole, "shifts", { ca: r }); if (C.doiCa) C.doiCa(); });
   if (C.isTeacher) { const u = onSnapshot(C.fs.doc(db, "caday", "_bang"), d => { if (C !== ctx) return; D.bang = (d.data && d.data()) || {}; D.bangXong = true; ve(); }, () => {}); huy.push(u); C.themHuy(u); }   // ký hiệu giáo viên, lịch dạy, link trang tính
   if (C.isAdmin) { const u = onSnapshot(C.fs.doc(db, "bangluong", "_ht"), d => { if (C !== ctx) return; D.ht = (d.data && d.data()) || {}; ve(); }, () => {}); huy.push(u); C.themHuy(u); }   // link file hạch toán, chỉ quản lý đọc được
   nghe(collection(db, "trucnhat"), r => { D.truc = {}; r.forEach(x => D.truc[x.id] = x); });
   if (C.isTeacher) {
     nghe(C.isAdmin ? collection(db, "doica") : query(collection(db, "doica"), where("tu", "==", C.mail)), r => D.doica = r.sort((a, b) => b.luc - a.luc));
-    nghe(query(collection(db, "bangiao"), orderBy("luc", "desc"), limit(80)), r => D.bg = r);
+    luoi.bg = () => nghe(query(collection(db, "bangiao"), orderBy("luc", "desc"), limit(80)), r => { dangTai.delete("bg"); D.bg = r; });
     nghe(collection(db, "suco"), r => D.suco = r.sort((a, b) => b.luc - a.luc));
     nghe(query(collection(db, "kiemtra"), where("ngay", ">=", dauThangTruoc()), orderBy("ngay")), r => { D.vr = r.filter(x => x.loai === "ca"); D.kt = r.filter(x => x.loai !== "ca").sort((a, b) => b.luc - a.luc); if (C.doiCa) C.doiCa(); });
-    if (C.isAdmin) nghe(query(collection(db, "nhatky"), orderBy("luc", "desc"), limit(200)), r => D.nk = r);
+    if (C.isAdmin) luoi.nk = () => nghe(query(collection(db, "nhatky"), orderBy("luc", "desc"), limit(200)), r => { dangTai.delete("nk"); D.nk = r; });
+    if (C.isAdmin) taiThang = t => { if (t + "-01" >= dauThangTruoc() || caCu[t]) return; caCu[t] = []; dangTai.add(t);
+      nghe(query(collection(db, "caday"), where("ngay", ">=", t + "-01"), where("ngay", "<=", t + "-31"), orderBy("ngay")), r => { dangTai.delete(t); caCu[t] = r; gopCa(); }); };
     // lương: giáo viên chỉ đọc được phần của mình (luật máy chủ chặn phần người khác)
     nghe(C.isAdmin ? collection(db, "luongdc") : query(collection(db, "luongdc"), where("gv", "==", C.mail)), r => D.dc = r);
     nghe(C.isAdmin ? collection(db, "bangluong") : query(collection(db, "bangluong"), where("gv", "==", C.mail)), r => D.bl = r);
@@ -91,7 +97,7 @@ export function batDau(ctx) {
   ve();
 }
 export function dung() {
-  clearTimeout(cacheTimer); cancelAnimationFrame(veHen); D.caReady = false;
+  clearTimeout(cacheTimer); cancelAnimationFrame(veHen); D.caReady = false; luoi = {}; dangTai.clear(); caMoi = []; caCu = {}; taiThang = null;
   huy.forEach(u => { try { u(); } catch (e) {} }); huy = []; C = null;
   Object.assign(D, { ca: [], doica: [], bg: [], suco: [], truc: {}, kt: [], vr: [], nk: [], bl: [], dc: [], sua: [], bang: {}, ht: {}, bangXong: false, loi: "" });
   if ($("#vh-body")) $("#vh-body").innerHTML = "";
@@ -132,7 +138,7 @@ function veVH() {
   if (!C) { box.innerHTML = ""; return; }
   if (D.loi) { box.innerHTML = hopLoi(); C.moHoaCu?.(false); return; }
   const tabs = C.isTeacher ? [["cc", "🗓 Chấm công"], ["ca", "📅 Lịch dạy"], ...(C.isAdmin ? [["bc", "📈 Báo cáo"], ["kpi", "📊 KPI"], ["bg", "🔁 Bàn giao"]] : [["bg", "🔁 Bàn giao"], ["kpi", "📊 KPI"]]), ["sc", "🧰 Sự cố"], ["tn", "🧹 Trực nhật"], ...(C.isAdmin ? [["hc", "🛒 Hoạ cụ"], ["nk", "🕘 Nhật ký sửa"]] : [])] : [["tn", "🧹 Trực nhật"], ["sc", "🧰 Báo thiếu đồ, sự cố"]];
-  if (!tabs.some(t => t[0] === tabVH)) tabVH = C.isTeacher ? "cc" : tabs[0][0];
+  if (!tabs.some(t => t[0] === tabVH)) tabVH = C.isTeacher ? "cc" : tabs[0][0]; canDuLieu();
   const scMoi = C.isAdmin ? D.suco.filter(s => s.trangThai === "moi").length : 0, dcCho = C.isAdmin ? D.doica.filter(d => d.trangThai === "cho" && laXinNghi(d)).length : 0, ccCho = C.isAdmin ? BC.choDuyet().length : 0, kpiCho = VR.choXem();
   const dem = k => k === "sc" ? scMoi : k === "ca" ? dcCho : k === "cc" ? ccCho : k === "kpi" ? kpiCho : 0, huyHieu = n => n ? ` <span class="nbadge num">${n}</span>` : "";
   // Điện thoại: ba mục dùng hằng ngày nằm trên một hàng, các mục còn lại gập trong nút Khác. Máy tính vẫn hiện đủ
@@ -302,7 +308,7 @@ function dsCC() {
 }
 function thangNav() {
   const [y, m] = thangDangXem().split("-").map(Number);
-  return `<div class="lpc-tuan"><button type="button" class="btn small" data-x="cc-thang" data-id="-1" aria-label="Tháng trước">‹</button><b class="cc-thang">Tháng ${m}, ${y}</b><button type="button" class="btn small" data-x="cc-thang" data-id="1" aria-label="Tháng sau">›</button>${thangCC ? `<button type="button" class="linkish" data-x="cc-thang" data-id="0">Tháng này</button>` : ""}</div>`;
+  return (dangTai.has(thangDangXem()) ? '<p class="muted" role="status">Đang tải tháng này…</p>' : "") + `<div class="lpc-tuan"><button type="button" class="btn small" data-x="cc-thang" data-id="-1" aria-label="Tháng trước">‹</button><b class="cc-thang">Tháng ${m}, ${y}</b><button type="button" class="btn small" data-x="cc-thang" data-id="1" aria-label="Tháng sau">›</button>${thangCC ? `<button type="button" class="linkish" data-x="cc-thang" data-id="0">Tháng này</button>` : ""}</div>`;
 }
 /* ---------- Hôm nay ---------- */
 function viewHom() {
@@ -555,6 +561,7 @@ async function thuongChuyenCan(gv, btn) {
   await guiNut(btn, () => setDoc(doc(db, "luongdc", `cc__${thang}__${gv}`), { gv, gvTen: L.ten, thang, loai: "thuong", muc: "Chuyên cần", tien: THUONG_CC, lyDo: `Đủ KPI tháng: ${soN(L.cong)} công, không vắng, không thiếu chấm công`, boi: C.mail, luc: Date.now() }), "Đã duyệt thưởng chuyên cần ✓");
 }
 async function chotLuong(btn, moLai) {
+  if (dangTai.has(thangDangXem())) return C.toast("Tháng này đang tải, đợi một chút rồi chốt.", "err");
   const thang = thangDangXem(), { db, fs: { doc, writeBatch } } = C, b = writeBatch(db);
   if (moLai) D.bl.filter(x => x.thang === thang).forEach(x => b.delete(doc(db, "bangluong", x.id)));
   else bangThang(thang).filter(L => !L.daChot).forEach(L => { const { daChot, ...ban } = L; b.set(doc(db, "bangluong", `${thang}__${L.gv}`), { ...ban, chotLuc: Date.now(), chotBoi: C.mail }); });
@@ -633,6 +640,7 @@ function ganBG() {
 }
 function dsBG() { return `<div class="vh-tim"><input type="search" id="bg-tim" placeholder="Tìm theo tên học viên (gõ không dấu cũng được)" value="${esc(timBG)}" aria-label="Tìm bàn giao theo tên học viên"></div><div id="bg-kq">${dsBGKetQua()}</div>`; }
 function dsBGKetQua() {
+  if (dangTai.has("bg") && !D.bg.length) return '<p class="muted vh-trong" role="status">Đang tải bàn giao…</p>';
   const q = bo(timBG);
   const ds = D.bg.filter(b => !q || (b.hv || []).some(h => bo(h.ten).includes(q)));
   if (!ds.length) return `<p class="muted vh-trong">${q ? "Không có bàn giao nào nhắc tới học viên này." : "Chưa có bàn giao nào. Cuối ca, ghi lại học viên đang làm gì để ca sau dạy tiếp đúng chỗ."}</p>`;
@@ -717,6 +725,7 @@ const LOAI_NK = { tao: ["thêm", "ok"], sua: ["sửa", "warn"], xoa: ["xoá", "b
 function paneNK() { return `<p class="muted">Mọi lần giáo viên, quản lý thêm, sửa, xoá dữ liệu quan trọng đều được ghi lại kèm giá trị trước và sau. Xoá hoặc sửa nhầm thì bấm <b>Khôi phục bản trước</b>.</p>`; }
 const ngan = v => { if (v === undefined) return "—"; const s = typeof v === "string" ? v : JSON.stringify(v); if (/^data:image\//.test(s)) return "(ảnh)"; return s.length > 140 ? s.slice(0, 140) + "…" : s; };
 function dsNK() {
+  if (dangTai.has("nk") && !D.nk.length) return '<p class="muted vh-trong" role="status">Đang tải nhật ký…</p>';
   const bangs = [...new Set(D.nk.map(n => n.col))];
   const ds = D.nk.filter(n => !locNK || n.col === locNK);
   return `<label class="vh-inline">Lọc theo dữ liệu<select id="nk-loc"><option value="">Tất cả</option>${bangs.map(b => `<option value="${esc(b)}"${b === locNK ? " selected" : ""}>${esc(TEN_BANG[b] || b)}</option>`).join("")}</select></label>`
