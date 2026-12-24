@@ -5196,5 +5196,6 @@ main:not(#v-home) section h2{background:none;-webkit-text-fill-color:currentColo
 .bc-ds{list-style:none;margin:0;padding:0}.bc-ds li{padding:10px 0;border-top:1px solid var(--rule);line-height:1.5}.bc-ds small{display:block;color:var(--graphite)}.bc-ds li:first-child{border-top:0}
 .bc-kh{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px 16px;margin:12px 0}.bc-kh label{display:grid;grid-template-columns:minmax(0,1fr) 84px;align-items:center;gap:10px}.bc-kh input{min-height:44px;font-size:16px;text-transform:uppercase;text-align:center}
 #dd-phan .bc-bao{flex-basis:100%;margin:0 0 12px}
+.vh-ds-ngoai>.card+.card{margin-top:14px}.vh-ds-ngoai .cc-hv-luoi{margin-top:12px}
 @media(min-width:720px){.bo-ds li:has(select){grid-template-columns:minmax(0,1fr) 240px;align-items:center}}
 @media(max-width:560px){.bc-bao .cc-hom-ca{display:grid;gap:10px}.bc-bao .cc-hom-nut{justify-content:stretch}.bc-bao .cc-hom-nut .btn{flex:1 1 auto;min-width:0;padding-inline:14px;white-space:nowrap}}
