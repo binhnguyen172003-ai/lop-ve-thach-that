@@ -44,6 +44,45 @@ export function loiNhacHoaCu(dot, ds, coCK) {
       + (dung.length ? `\nMón hay dùng (giá tham khảo):\n${dung.map(m => `- ${m.ten}: ${tien(m.gia)}`).join("\n")}\n` : "") + "\nXem đủ danh sách và đặt tại: " };
 }
 
+/* ---------- Tin nhắn tổng và mã QR chuyển khoản ---------- */
+// Mã BIN theo danh mục của Ngân hàng Nhà nước / Napas, dùng cho VietQR. Sai mã là tiền sang ngân hàng khác, sửa phải đối chiếu danh mục
+export const NGAN_HANG = [["970436", "Vietcombank"], ["970422", "MB Bank"], ["970407", "Techcombank"], ["970418", "BIDV"], ["970415", "VietinBank"], ["970405", "Agribank"], ["970432", "VPBank"], ["970423", "TPBank"], ["970416", "ACB"], ["970403", "Sacombank"], ["970441", "VIB"], ["970443", "SHB"], ["970437", "HDBank"], ["970448", "OCB"], ["970426", "MSB"], ["970440", "SeABank"], ["970449", "LPBank"], ["970431", "Eximbank"], ["970428", "Nam A Bank"], ["970412", "PVcomBank"], ["970425", "ABBank"], ["970409", "Bac A Bank"], ["970419", "NCB"], ["970427", "VietABank"], ["970452", "KienlongBank"], ["970429", "SCB"], ["546034", "CAKE"], ["963388", "Timo"]];
+const tenNH = bin => (NGAN_HANG.find(x => x[0] === bin) || [])[1] || "";
+export const tkDung = tk => !!tk && !!tenNH(tk.bin) && /^[0-9A-Z]{4,19}$/.test(tk.so || "") && /^[A-Z ]{3,50}$/.test(tk.ten || "");
+export const chuTK = tk => `${tenNH(tk.bin)} ${tk.so}, ${tk.ten}`;
+export const khongDau = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toUpperCase().replace(/[^A-Z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+// Nội dung chuyển khoản: HC + tên em + ngày mua, để đối chiếu với sao kê. Ví dụ HC LE AN 2612
+export const ndCK = (ten, dot) => `HC ${khongDau(ten).split(" ").slice(-3).join(" ").slice(0, 16).trim()} ${dot.slice(8)}${dot.slice(5, 7)}`;
+// Chuỗi VietQR (EMVCo) chuyển tới số tài khoản; tien = 0 thì để người quét tự nhập
+export function chuoiVietQR(tk, tien, nd) {
+  const o = (ma, v) => ma + String(v.length).padStart(2, "0") + v;
+  const s = o("00", "01") + o("01", tien ? "12" : "11") + o("38", o("00", "A000000727") + o("01", o("00", tk.bin) + o("01", tk.so)) + o("02", "QRIBFTTA")) + o("53", "704") + (tien ? o("54", String(Math.round(tien))) : "") + o("58", "VN") + (nd ? o("62", o("08", nd)) : "") + "6304";
+  let c = 0xFFFF; for (const ch of s) { c ^= ch.charCodeAt(0) << 8; for (let i = 0; i < 8; i++) c = c & 0x8000 ? (c << 1 ^ 0x1021) & 0xFFFF : c << 1 & 0xFFFF; }
+  return s + c.toString(16).toUpperCase().padStart(4, "0");
+}
+// Đọc ngân hàng và số tài khoản từ chuỗi trong ảnh VietQR
+export function docVietQR(s) {
+  const tach = t => { const m = {}; for (let i = 0; i + 4 <= t.length;) { const n = +t.slice(i + 2, i + 4); if (!Number.isInteger(n)) break; m[t.slice(i, i + 2)] = t.slice(i + 4, i + 4 + n); i += 4 + n; } return m; };
+  const a = tach(String(s || ""))["38"], b = a && tach(a), c = b && b["00"] === "A000000727" && b["01"] && tach(b["01"]);
+  return c && tenNH(c["00"]) && c["01"] ? { bin: c["00"], so: c["01"] } : null;
+}
+// Tin nhắn tổng gửi anh chị (tối đa 1000 ký tự)
+export function tinDon(ten, dot, don, sua, nd) {
+  const dau = `🛒 ${sua ? "Sửa đơn" : "Đặt"} hoạ cụ, lớp mua ${tenNgay(dot)}\nHọc viên: ${ten}\n`, cuoi = `\nTổng: ${demMon(don.mon)} món, ${tien(tongDon(don.mon))} (giá tham khảo)${don.ghi ? `\nGhi chú: ${don.ghi}` : ""}${nd ? `\nNội dung chuyển khoản: ${nd}` : ""}`;
+  let giua = ""; for (const [i, m] of don.mon.entries()) { const d = `${i + 1}. ${m.ten} × ${m.sl}: ${tien(m.sl * m.gia)}\n`; if (dau.length + giua.length + d.length + cuoi.length > 950) { giua += `… và ${don.mon.length - i} món nữa, xem đủ trong mục Hoạ cụ\n`; break; } giua += d; }
+  return dau + giua.trimEnd() + cuoi;
+}
+// Messenger nhận tin: dán link hoặc tên đều được, ví dụ facebook.com/ten, m.me/ten
+export const tenMess = s => { const t = String(s || "").trim(), id = /profile\.php\?(?:.*&)?id=(\d+)/.exec(t); if (id) return id[1]; const m = /^(?:https?:\/\/)?(?:(?:www\.|m\.|web\.)?(?:facebook|fb)\.com\/|m\.me\/|(?:www\.)?messenger\.com\/t\/|@)?([A-Za-z0-9.]{3,60})\/?(?:[?#].*)?$/.exec(t); return m && !/^(groups|pages|share|profile\.php|facebook\.com|fb\.com|m\.me|messenger\.com)$/i.test(m[1]) ? m[1] : ""; };
+export const tinCKMess = (ten, dot, don) => `Em ${ten} đã chuyển khoản tiền hoạ cụ ${tien(tongDon(don.mon))}.\nNội dung: ${ndCK(ten, dot)}\n${don.mon.map(m => `- ${m.ten} × ${m.sl}: ${tien(m.sl * m.gia)}`).join("\n").slice(0, 600)}\nLớp mua ${tenNgay(dot)}.`;
+let qrTai = null;
+async function veQR(canvas, chuoi, chu = []) {   // tự vẽ trên máy, không gửi số tài khoản qua web nào khác
+  const { default: qrcode } = await (qrTai ||= import("./qr-code.js?v=20261224a").catch(e => { qrTai = null; throw e; })); const q = qrcode(0, "M"); q.addData(chuoi); q.make();
+  const n = q.getModuleCount(), o = Math.floor(600 / (n + 8)), w = o * (n + 8), g = canvas.getContext("2d"); canvas.width = w; canvas.height = w + chu.length * 44 + (chu.length ? 24 : 0);
+  g.fillStyle = "#fff"; g.fillRect(0, 0, canvas.width, canvas.height); g.fillStyle = "#000"; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) g.fillRect((x + 4) * o, (y + 4) * o, o, o);
+  g.textAlign = "center"; chu.forEach((c, i) => { g.font = `${i ? 500 : 700} ${i ? 28 : 34}px "Be Vietnam Pro",system-ui,sans-serif`; g.fillText(c, w / 2, w + 26 + i * 44, w - 40); });
+}
+
 /* ---------- Hộp chọn món: dùng cho học viên và cho quản lý đặt hộ ---------- */
 // o: { ds, khoi, don, tieuDe, moTa, nut, gui(mon, ghi) → Promise, moHop, dau: html thêm phía trên }
 export function moChonMon(o) {
@@ -70,23 +109,54 @@ export function moChonMon(o) {
 export function taoDatHoaCu(o) {
   const dotToi = () => cacDot(o.hom(), o.phut(), o.ngayMua(), o.nghi?.())[0];
   // Đơn chưa tới tay: đợt còn nhận hoặc đang chờ lớp mua
+  const nd = dot => ndCK(o.ten(), dot);
+  // Đơn đã gửi: từng món, tổng tiền, mã QR đúng số tiền và nội dung
+  function xem(dot, vuaGui) {
+    const x = (o.don() || {})[dot]; if (!coDon(x)) return; const tk = o.tk?.(), co = tkDung(tk), tong = tongDon(x.mon);
+    const h = o.moHop(`<h3>${vuaGui ? "Đã gửi đơn cho anh ✓" : "Đơn hoạ cụ của em"}</h3><p class="muted hc-mota">Lớp mua <b>${esc(tenNgay(dot))}</b>.${vuaGui ? " Anh nhận được tin nhắn tổng trong mục Trao đổi." : ""}</p>
+      <ul class="hc-ke">${x.mon.map(m => `<li><span>${esc(m.ten)} <small>× ${m.sl}</small></span><b class="num">${tien(m.sl * m.gia)}</b></li>`).join("")}<li class="tong"><span>Tổng ${demMon(x.mon)} món</span><b class="num">${tien(tong)}</b></li></ul>${x.ghi ? `<p class="muted">Ghi chú: ${esc(x.ghi)}</p>` : ""}
+      ${x.ck ? `<p><span class="chip ok">Đã báo chuyển khoản</span></p>` : co ? `<div class="hc-qr"><canvas role="img" aria-label="Mã QR chuyển ${tien(tong)} tới ${esc(chuTK(tk))}"></canvas><p><b>${esc(tk.ten)}</b><span>${esc(tenNH(tk.bin))} · <b class="num">${esc(tk.so)}</b></span><span>Nội dung: <b>${esc(nd(dot))}</b></span></p></div>
+        <p class="muted hc-cach">Đang dùng điện thoại này thì bấm Lưu ảnh QR, mở app ngân hàng, chọn quét từ ảnh. Kiểm tra đúng tên người nhận rồi mới chuyển.</p>
+        <p class="hc-nut"><button type="button" class="btn" data-qr-luu>Lưu ảnh QR</button><button type="button" class="btn" data-qr-so>Chép số tài khoản</button></p>`
+        : o.tinCK?.() ? `<p>Chuyển khoản: <b>${esc(o.tinCK())}</b><br>Nội dung: <b>${esc(nd(dot))}</b></p>` : `<p class="muted">Anh sẽ báo cách trả tiền cho em.</p>`}
+      ${!x.ck && (co || o.tinCK?.()) ? `<button type="button" class="btn primary hc-xong" data-hc-ck="${dot}">Em đã chuyển khoản</button>` : ""}<p class="muted hc-cach">Giá tham khảo. Giá mua thật chênh thì anh báo lại để bù hoặc trả.</p>`, "Đơn hoạ cụ");
+    const q = s => h.el.querySelector(s), cv = q("canvas");
+    if (cv) veQR(cv, chuoiVietQR(tk, tong, nd(dot)), [tien(tong), tk.ten, `${tenNH(tk.bin)} ${tk.so}`, nd(dot)]).catch(() => { cv.replaceWith(Object.assign(document.createElement("p"), { className: "muted", textContent: "Chưa tạo được mã QR. Em chuyển theo số tài khoản bên dưới." })); q("[data-qr-luu]")?.remove(); });
+    if (q("[data-qr-luu]")) q("[data-qr-luu]").onclick = () => cv.toBlob(async b => { const f = new File([b], "qr-hoa-cu.png", { type: "image/png" });
+      if (/iPhone|iPad|iPod/.test(navigator.userAgent) && navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f] }); } catch (e) {} return; }
+      const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); o.toast("Đã lưu ảnh QR ✓"); });
+    if (q("[data-qr-so]")) q("[data-qr-so]").onclick = async () => { try { await navigator.clipboard.writeText(tk.so); o.toast("Đã chép số tài khoản ✓"); } catch (e) { o.toast("Máy không cho chép. Em nhấn giữ số để chép.", "warn"); } };
+    if (q("[data-hc-ck]")) q("[data-hc-ck]").onclick = e => daCK(e.currentTarget, dot).then(ok => ok && h.dong(false, true));
+  }
+  async function daCK(b, dot) { b.disabled = true; const x = (o.don() || {})[dot];
+    try { await o.luu(dot, { ...x, ck: Date.now() }); } catch (e) { b.disabled = false; o.toast("Chưa lưu được. Kiểm tra mạng rồi bấm lại.", "err"); return false; }
+    o.toast("Đã báo. Anh kiểm tra rồi mua cho em."); o.nhan?.(`💳 ${o.ten()} báo đã chuyển khoản hoạ cụ ${tien(tongDon(x.mon))}\nNội dung: ${nd(dot)}`)?.catch(() => {}); o.veLai(); setTimeout(() => moMess(dot), 80); return true; }
+  // Web không tự gửi vào Messenger được: chép sẵn tin, mở đúng khung chat, em dán rồi gửi
+  function moMess(dot) { const x = (o.don() || {})[dot], ai = o.mess?.(); if (!coDon(x) || !ai) return; const tin = tinCKMess(o.ten(), dot, x);
+    const h = o.moHop(`<h3>Nhắn anh trên Messenger</h3><p class="muted hc-mota">Bấm nút dưới: tin được chép sẵn và Messenger mở ra. Em <b>dán, gửi kèm ảnh chuyển khoản</b>.</p><p class="hc-tin">${esc(tin)}</p>
+      <a class="btn primary hc-xong" data-mess target="_blank" rel="noopener" href="https://m.me/${encodeURIComponent(ai)}?text=${encodeURIComponent(tin)}">Chép tin và mở Messenger</a>`, "Nhắn Messenger");
+    h.el.querySelector("[data-mess]").addEventListener("click", () => { navigator.clipboard?.writeText(tin).then(() => o.toast("Đã chép tin ✓ Dán vào Messenger rồi gửi."), () => o.toast("Máy không cho chép. Em nhấn giữ đoạn tin để chép.", "warn")); }); }
   const cho = () => Object.entries(o.don() || {}).filter(([dot, d]) => coDon(d) && dot >= o.hom()).sort((a, b) => a[0].localeCompare(b[0]));
   function mo(dot = dotToi()) {
     if (!dot) return; const cu = (o.don() || {})[dot], don = coDon(cu) ? cu : null;
     moChonMon({ ds: o.ds(), khoi: o.khoi(), don, moHop: o.moHop, tieuDe: "Đặt hoạ cụ", nut: don ? "Lưu thay đổi" : "Gửi cho anh",
       moTa: `Lớp mua <b>${esc(tenNgay(dot))}</b>. Đặt trước <b>${esc(tenHan(dot))}</b>.`,
       gui: async (mon, ghi) => { if (!conNhan(dot, o.hom(), o.phut())) { o.toast("Đã hết hạn đặt đợt này. Em mở lại để đặt đợt sau.", "err"); return; }
-        await o.luu(dot, { mon, ghi, luc: Date.now(), ck: don && tongDon(don.mon) === tongDon(mon) ? don.ck || 0 : 0, khong: 0 }); o.toast("Đã gửi đơn hoạ cụ ✓" + (o.tinCK?.() ? " Em chuyển khoản rồi bấm “Em đã chuyển khoản”." : "")); o.veLai(); } });
+        await o.luu(dot, { mon, ghi, luc: Date.now(), ck: don && tongDon(don.mon) === tongDon(mon) ? don.ck || 0 : 0, khong: 0 }); o.veLai();
+        const tin = o.nhan ? await o.nhan(tinDon(o.ten(), dot, { mon, ghi }, !!don, o.tinCK?.() ? nd(dot) : "")).then(() => true, () => false) : true;
+        if (!tin) o.toast("Đơn đã lưu, nhưng tin nhắn tổng chưa gửi được. Anh vẫn thấy đơn trong danh sách.", "warn"); setTimeout(() => xem(dot, tin), 80); } });
   }
   const the = () => { const dot = dotToi(), ds = cho();
     return `<section class="dash-o dash-hc"><h2>Hoạ cụ</h2>${ds.map(([d, x]) => { const nhan = conNhan(d, o.hom(), o.phut());
       return `<div class="hc-don"><p><b>${esc(hoa(tenNgay(d)))}</b> · ${demMon(x.mon)} món · <b class="num">${tien(tongDon(x.mon))}</b></p><p class="muted">${esc(x.mon.map(m => m.ten + (m.sl > 1 ? " ×" + m.sl : "")).join(", "))}</p>${!x.ck && o.tinCK?.() ? `<p>Chuyển khoản: <b>${esc(o.tinCK())}</b></p>` : ""}
-        <p class="hc-nut">${x.ck ? `<span class="chip ok">Đã báo chuyển khoản</span>` : o.tinCK?.() ? `<button type="button" class="btn small primary" data-hc-ck="${d}">Em đã chuyển khoản</button>` : `<span class="chip ok">Đã gửi cho anh</span>`}${nhan ? `<button type="button" class="btn small" data-hc-mo="${d}">Sửa đơn</button><button type="button" class="linkish" data-hc-huy="${d}">Huỷ</button>` : ""}</p></div>`; }).join("")}
+        <p class="hc-nut">${x.ck ? `<span class="chip ok">Đã báo chuyển khoản</span>${o.mess?.() ? `<button type="button" class="btn small" data-hc-mess="${d}">Nhắn Messenger</button>` : ""}` : o.tinCK?.() ? `<button type="button" class="btn small primary" data-hc-xem="${d}">${tkDung(o.tk?.()) ? "Mã QR, trả tiền" : "Xem đơn, trả tiền"}</button><button type="button" class="btn small" data-hc-ck="${d}">Em đã chuyển khoản</button>` : `<span class="chip ok">Đã gửi cho anh</span>`}${nhan ? `<button type="button" class="btn small" data-hc-mo="${d}">Sửa đơn</button><button type="button" class="linkish" data-hc-huy="${d}">Huỷ</button>` : ""}</p></div>`; }).join("")}
       ${dot && !ds.some(([d]) => d === dot) ? `<p>Lớp mua <b>${esc(tenNgay(dot))}</b>. Cần gì đặt trước ${esc(tenHan(dot))}.</p><button type="button" class="btn small${ds.length ? "" : " primary"}" data-hc-mo="${dot}">Xem danh sách, đặt</button>${!ds.length && nhac() ? ` <button type="button" class="linkish" data-hc-khong="${dot}">Đợt này em không cần</button>` : ""}` : ""}</section>`; };
   function gan(box) {
     box.querySelectorAll("[data-hc-mo]").forEach(b => b.onclick = () => mo(b.dataset.hcMo));
-    const doi = async (b, them, bao) => { const dot = b.dataset.hcCk || b.dataset.hcHuy || b.dataset.hcKhong; b.disabled = true; try { await o.luu(dot, { ...(o.don() || {})[dot], ...them }); o.toast(bao); o.veLai(); } catch (e) { b.disabled = false; o.toast("Chưa lưu được. Kiểm tra mạng rồi bấm lại.", "err"); } };
-    box.querySelectorAll("[data-hc-ck]").forEach(b => b.onclick = () => doi(b, { ck: Date.now() }, "Đã báo. Anh kiểm tra rồi mua cho em."));
+    const doi = async (b, them, bao) => { const dot = b.dataset.hcHuy || b.dataset.hcKhong; b.disabled = true; try { await o.luu(dot, { ...(o.don() || {})[dot], ...them }); o.toast(bao); o.veLai(); } catch (e) { b.disabled = false; o.toast("Chưa lưu được. Kiểm tra mạng rồi bấm lại.", "err"); } };
+    box.querySelectorAll("[data-hc-ck]").forEach(b => b.onclick = () => daCK(b, b.dataset.hcCk));
+    box.querySelectorAll("[data-hc-mess]").forEach(b => b.onclick = () => moMess(b.dataset.hcMess));
+    box.querySelectorAll("[data-hc-xem]").forEach(b => b.onclick = () => xem(b.dataset.hcXem));
     box.querySelectorAll("[data-hc-huy]").forEach(b => b.onclick = () => { if (!b.dataset.chac) { b.dataset.chac = 1; b.textContent = "Bấm lần nữa để huỷ"; return; } doi(b, { mon: [], ck: 0, khong: Date.now() }, "Đã huỷ đơn hoạ cụ."); });
     box.querySelectorAll("[data-hc-khong]").forEach(b => b.onclick = () => doi(b, { mon: [], ck: 0, khong: Date.now() }, "Đã ghi. Đợt này lớp không nhắc em nữa."));
   }
@@ -126,10 +196,15 @@ export function veHoaCu(box, o) {
     <details class="hc-o" data-hc-k="nhac"${moKhoi.nhac ? " open" : ""}><summary><h3>Ngày mua và lời nhắc</h3></summary>
       <div class="hc-ngay" role="group" aria-label="Ngày lớp mua hoạ cụ">${[[6, "Thứ Bảy"], [1, "Sáng thứ Hai"]].map(([n, t]) => `<label class="cc-tick"><input type="checkbox" data-hc-ngay="${n}"${c.ngayMua.includes(n) ? " checked" : ""}> ${t}</label>`).join("")}</div>
       <p class="muted">Web nhắc học viên từ ${NHAC_WEB} ngày trước ngày mua, nhận đặt tới ${GIO_HAN}h hôm trước. Trúng ngày lớp nghỉ thì tự bỏ qua. Tối trước ngày mua, danh sách cần mua nằm trong thư báo cáo 22h.</p>
-      <label class="hc-ghi">Thông tin chuyển khoản, học viên thấy khi đã đặt<input id="hc-tinck" maxlength="160" autocomplete="off" value="${esc(c.tinCK)}" placeholder="Ngân hàng, số tài khoản, tên, nội dung"></label>
       <label class="cc-tick"><input type="checkbox" id="hc-mail"${c.nhac ? " checked" : ""}> <b>Nhắc thêm qua Gmail</b></label>
       <p class="muted">Mỗi tuần một thư, gửi khoảng 6h sáng, ${NHAC_THU} ngày trước ngày mua (mua thứ Bảy thì gửi sáng thứ Tư). Em đã đặt, đã báo không cần hoặc đang tạm nghỉ thì không nhận. Nội dung:</p>
       <div class="hc-thu"><b>${esc(thu.tieuDe)}</b><p>${esc(thu.noiDung + o.web + "#hoa-cu").replace(/\n/g, "<br>")}</p></div></details>
+    <details class="hc-o" data-hc-k="tk"${moKhoi.tk || !c.tk ? " open" : ""}><summary><h3>Tài khoản nhận tiền</h3> <span class="muted">${c.tk ? esc(`${tenNH(c.tk.bin)} · ${c.tk.ten}`) : "Chưa có, học viên chưa thấy mã QR"}</span></summary>
+      ${!c.tk && c.tinCK ? `<p class="muted">Đang hiện cho học viên: ${esc(c.tinCK)}</p>` : ""}<div class="hc-tk"><label>Ngân hàng<select id="tk-bin"><option value="">Chọn ngân hàng</option>${NGAN_HANG.map(([b, t]) => `<option value="${b}"${c.tk?.bin === b ? " selected" : ""}>${t}</option>`).join("")}</select></label>
+      <label>Số tài khoản<input id="tk-so" maxlength="24" autocomplete="off" autocapitalize="characters" value="${esc(c.tk?.so || "")}"></label><label>Tên chủ tài khoản, đúng như trên app ngân hàng<input id="tk-ten" maxlength="50" autocomplete="off" value="${esc(c.tk?.ten || "")}"></label></div>
+      <p class="hc-nut">${"BarcodeDetector" in globalThis ? `<label class="btn small">Đọc từ ảnh QR<input type="file" id="tk-anh" accept="image/*" hidden></label>` : ""}<button type="button" class="btn small" id="tk-thu">Tạo mã quét thử</button></p><div id="tk-xem" hidden><div class="hc-qr"><canvas role="img" aria-label="Mã QR quét thử"></canvas></div>
+      <p>Mở app ngân hàng quét mã này. Hiện <b>đúng tên người nhận</b> thì tích ô dưới rồi lưu, không cần chuyển tiền thử.</p><label class="cc-tick"><input type="checkbox" id="tk-dung"> Tôi đã quét và thấy đúng tên người nhận</label><p class="hc-nut"><button type="button" class="btn small primary" id="tk-luu" disabled>Lưu tài khoản</button></p></div>
+      <div class="hc-tk"><label>Messenger nhận tin “đã chuyển khoản”<input id="tk-mess" maxlength="160" autocomplete="off" inputmode="url" value="${esc(c.mess ? "m.me/" + c.mess : "")}" placeholder="Dán link Facebook của người nhận"></label></div></details>
     <details class="hc-o" data-hc-k="gia"${moKhoi.gia ? " open" : ""}><summary><h3>Danh sách và giá tham khảo</h3> <span class="muted num">${c.ds.length} món</span></summary><div id="hc-gia"></div></details>`;
   const q = s => box.querySelector(s), qa = s => [...box.querySelectorAll(s)], ve = () => veHoaCu(box, o);
   const lam = async (viec, bao) => { try { await viec(); if (bao) o.toast(bao); } catch (e) { o.toast("Chưa lưu được. Kiểm tra mạng rồi bấm lại.", "err"); } ve(); };
@@ -144,7 +219,17 @@ export function veHoaCu(box, o) {
     gui: async (mon, ghi, h) => { const ten = h.el.querySelector("#hc-ai").value.trim(); if (!ten) { o.toast("Chọn học viên trước.", "err"); h.el.querySelector("#hc-ai").focus(); return false; }
       const e = em.find(x => x.ten === ten); await o.luuDat({ tay: { [chonDot]: { ["t" + Date.now().toString(36)]: { ten, coso: e?.coso || "", mon, ghi, luc: Date.now() } } } }); o.toast(`Đã thêm đơn của ${ten} ✓`); ve(); } });
   qa("[data-hc-ngay]").forEach(i => i.onchange = () => { const n = qa("[data-hc-ngay]").filter(x => x.checked).map(x => +x.dataset.hcNgay); if (!n.length) { i.checked = true; return o.toast("Chọn ít nhất một ngày mua.", "err"); } lam(() => o.luuCauHinh({ ngayMua: n }), "Đã lưu ngày mua ✓"); });
-  q("#hc-tinck").onchange = e => lam(() => o.luuCauHinh({ tinCK: e.target.value.trim() }), "Đã lưu thông tin chuyển khoản ✓");
+  // Tài khoản nhận tiền: phải tạo mã, quét thử thấy đúng tên rồi mới lưu được; sửa ô nào là phải quét lại
+  const tkMoi = () => ({ bin: q("#tk-bin").value, so: q("#tk-so").value.replace(/[\s.-]/g, "").toUpperCase(), ten: khongDau(q("#tk-ten").value).replace(/\d/g, "").trim() });
+  const anThu = () => { q("#tk-xem").hidden = true; q("#tk-dung").checked = false; q("#tk-luu").disabled = true; };
+  ["#tk-bin", "#tk-so", "#tk-ten"].forEach(s => q(s).addEventListener("input", anThu));
+  q("#tk-thu").onclick = async () => { anThu(); const tk = tkMoi(); if (!tkDung(tk)) return o.toast("Điền đủ ngân hàng, số tài khoản và tên chủ tài khoản.", "err");
+    try { await veQR(q("#tk-xem canvas"), chuoiVietQR(tk, 0, ""), [tk.ten, `${tenNH(tk.bin)} ${tk.so}`]); q("#tk-xem").hidden = false; q("#tk-xem").scrollIntoView({ block: "nearest" }); } catch (e) { o.toast("Chưa tạo được mã. Kiểm tra mạng rồi bấm lại.", "err"); } };
+  q("#tk-dung").onchange = e => { q("#tk-luu").disabled = !e.target.checked; };
+  q("#tk-luu").onclick = () => { const tk = tkMoi(); if (!tkDung(tk) || !q("#tk-dung").checked) return; lam(() => o.luuCauHinh({ tk, tinCK: chuTK(tk) }), "Đã lưu tài khoản ✓ Học viên đặt hoạ cụ sẽ thấy mã QR."); };
+  q("#tk-mess").onchange = e => { const m = tenMess(e.target.value); if (!m) return o.toast("Link Facebook chưa đúng. Ví dụ: facebook.com/ten-cua-anh", "err"); lam(() => o.luuCauHinh({ mess: m }), "Đã lưu Messenger nhận tin ✓"); };
+  if (q("#tk-anh")) q("#tk-anh").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; let r = null; try { const kq = await new BarcodeDetector({ formats: ["qr_code"] }).detect(await createImageBitmap(f)); r = kq.map(k => docVietQR(k.rawValue)).find(Boolean); } catch (er) {}
+    if (!r) return o.toast("Không đọc được ảnh này. Nhập tay giúp.", "err"); anThu(); q("#tk-bin").value = r.bin; q("#tk-so").value = r.so; q("#tk-ten").value = ""; q("#tk-ten").focus(); o.toast("Đã đọc số tài khoản. Gõ tên chủ tài khoản rồi tạo mã quét thử."); };
   q("#hc-mail").onchange = e => lam(() => o.luuCauHinh({ nhac: e.target.checked }), e.target.checked ? "Đã bật nhắc qua Gmail ✓" : "Đã tắt nhắc qua Gmail.");
   qa("[data-hc-k]").forEach(d => d.addEventListener("toggle", () => { moKhoi[d.dataset.hcK] = d.open; if (d.open && d.dataset.hcK === "gia") veGia(); }));
   function veGia() {

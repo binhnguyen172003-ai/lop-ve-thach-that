@@ -4447,7 +4447,7 @@ function moMucThem() {
   // Trên điện thoại: chuông và Bé Chì nằm trong bảng này, không nổi trên màn hình nữa
   if (window.__troLy?.mo) muc.push(`<button type="button" data-tl="nhac"><i aria-hidden="true">🔔</i>Nhắc việc${window.__troLy.soNhac() ? ` <span class="nbadge num">${window.__troLy.soNhac()}</span>` : ""}</button>`, '<button type="button" data-tl="chat"><i aria-hidden="true">✏️</i>Hỏi Bé Chì</button>');
   if (!isTeacher) muc.unshift('<button type="button" data-tinh-diem><i aria-hidden="true">🎯</i>Tính điểm</button>');
-  if (!isTeacher) muc.push(...[["#lich-hoc", "📅", "Lịch học"], ["#xep-hang", "🏆", "Hạng của em"], ["#noi-bat", "🖼️", "Bài vẽ của lớp"], [PINTEREST, "📌", "Bài mẫu"], ["#khoa-hoc", "🎬", "Khoá học"], ["#ebook", "📖", "eBook"]].map(([h, i, t]) => `<a href="${esc(h)}"${h.startsWith("#") ? "" : ' target="_blank" rel="noopener"'}><i aria-hidden="true">${i}</i>${t}</a>`));
+  if (!isTeacher) muc.push(...[["#lich-hoc", "📅", "Lịch học"], ["#hoa-cu", "🛒", "Đặt hoạ cụ"], ["#xep-hang", "🏆", "Hạng của em"], ["#noi-bat", "🖼️", "Bài vẽ của lớp"], [PINTEREST, "📌", "Bài mẫu"], ["#khoa-hoc", "🎬", "Khoá học"], ["#ebook", "📖", "eBook"]].map(([h, i, t]) => `<a href="${esc(h)}"${h.startsWith("#") ? "" : ' target="_blank" rel="noopener"'}><i aria-hidden="true">${i}</i>${t}</a>`));
   const { el, dong } = moHop(`<h3>Các mục khác</h3><div class="them-luoi">${muc.join("")}</div>`, "Các mục khác");
   el.querySelector("[data-tinh-diem]")?.addEventListener("click", () => { dong(); setTimeout(moTinhDiem, 60); });
   el.querySelectorAll("[data-tl]").forEach(b => b.onclick = () => { dong(); setTimeout(() => window.__troLy.mo(b.dataset.tl), 60); });
@@ -4916,11 +4916,11 @@ function veDSXH() {
 /* ================= ĐẶT HOẠ CỤ: học viên đặt trước, quản lý gộp đơn đi mua (hoa-cu.js) ================= */
 let hcCauHinh = {}, hcCua = "", hcDat = {}, hcM = null, hcTai = null, hcHv = null, hcXong = false;
 const gocHC = () => HOA_CU.map(({ ma, ten, loai, gia, can }) => ({ ma, ten, loai, gia, can }));
-const cauHinhHC = () => ({ ds: hcM ? hcM.gopDS(hcCauHinh, gocHC()) : gocHC(), ngayMua: Array.isArray(hcCauHinh.ngayMua) && hcCauHinh.ngayMua.length ? hcCauHinh.ngayMua : [6, 1], nhac: !!hcCauHinh.nhac, tinCK: String(hcCauHinh.tinCK || "") });
+const cauHinhHC = () => ({ ds: hcM ? hcM.gopDS(hcCauHinh, gocHC()) : gocHC(), ngayMua: Array.isArray(hcCauHinh.ngayMua) && hcCauHinh.ngayMua.length ? hcCauHinh.ngayMua : [6, 1], nhac: !!hcCauHinh.nhac, tinCK: String(hcCauHinh.tinCK || ""), tk: hcCauHinh.tk && hcCauHinh.tk.so ? hcCauHinh.tk : null, mess: String(hcCauHinh.mess || (LIEN_HE.fanpage || "").split("/").filter(Boolean).pop() || "") });
 const phutVN = () => { const d = new Date(Date.now() + 7 * 36e5); return d.getUTCHours() * 60 + d.getUTCMinutes(); };
 function taiHoaCu() {
-  if (!hcM && !hcTai) hcTai = import("./hoa-cu.js?v=20261223a").then(m => { hcM = m;
-    hcHv = m.taoDatHoaCu({ ds: () => cauHinhHC().ds, ngayMua: () => cauHinhHC().ngayMua, nghi: () => ngayNghi, tinCK: () => cauHinhHC().tinCK, hom: todayVN, phut: phutVN, khoi: () => khoiOf(myHv).replace("Cơ bản", ""), don: () => myProgress.hoaCu, moHop, toast, veLai: () => { renderTiles(); capNhatNhac(); }, luu: luuDonHC });
+  if (!hcM && !hcTai) hcTai = import("./hoa-cu.js?v=20261224q").then(m => { hcM = m;
+    hcHv = m.taoDatHoaCu({ ds: () => cauHinhHC().ds, ngayMua: () => cauHinhHC().ngayMua, nghi: () => ngayNghi, tinCK: () => cauHinhHC().tinCK, tk: () => cauHinhHC().tk, mess: () => cauHinhHC().mess, ten: () => (myHv && myHv.ten) || tenToi(), nhan: guiTinLop, hom: todayVN, phut: phutVN, khoi: () => khoiOf(myHv).replace("Cơ bản", ""), don: () => myProgress.hoaCu, moHop, toast, veLai: () => { renderTiles(); capNhatNhac(); }, luu: luuDonHC });
     renderTiles(); capNhatNhac(); veHoaCuQL(); }).catch(() => { hcTai = null; });
   if (db && mail && (approved || isTeacher) && hcCua !== mail) { hcCua = mail; hcXong = false; taiCauHinhHC(mail); }
 }
@@ -4928,6 +4928,15 @@ async function taiCauHinhHC(chu) {
   try { const d = (await getDoc(doc(db, "giaotrinh", "_hoacu"))).data(); if (mail === chu) hcCauHinh = d || {}; } catch (e) {}   // chưa đọc được thì dùng danh sách gốc
   if (mail === chu) { hcXong = true; renderTiles(); veHoaCuQL(); }
 }
+// Học viên gửi một tin vào mục Trao đổi của mình, anh chị nhận được như tin nhắn thường
+async function guiTinLop(nd) {
+  if (!db || !mail || isTeacher || !approved) throw new Error("Chưa gửi được tin");
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7), luc = Date.now(), b = writeBatch(db);
+  b.set(doc(db, "traodoi", mail), { vaiTro: "hocvien", ten: tenToi(), cuoi: nd.slice(0, 80), cuoiTu: mail, capNhat: luc, xemHV: luc }, { merge: true });
+  b.set(doc(db, `traodoi/${mail}/tin`, id), { tu: mail, ten: tenToi(), vt: "hv", nd: nd.slice(0, 1000), luc });
+  await timed("Gửi tin", b.commit());
+}
+window.__guiTinThay = guiTinLop;   // nút xin mở khoá học, eBook cũng gửi qua đây
 // Đơn của em nằm trong tiến độ của em, mỗi ngày mua một đơn; đơn cũ quá 45 ngày thì dọn luôn
 async function luuDonHC(dot, don) {
   const cu = Object.keys(myProgress.hoaCu || {}).filter(d => d < congNgay(todayVN(), -45));
@@ -4941,7 +4950,8 @@ function veHoaCuQL() {
   sec.hidden = !(user && isAdmin && hcMo); if (sec.hidden || deSau("van-hanh", veHoaCuQL)) return;
   const box = $("#hoa-cu-body"), a = document.activeElement;
   if (!hcM) { box.innerHTML = `<p class="muted">Đang tải…</p>`; return taiHoaCu(); }
-  if (box.contains(a) && a.closest(".hc-sua, #hc-tinck")) return;   // đang gõ dở thì không vẽ lại
+  if (box.contains(a) && a.closest(".hc-sua, .hc-tk, #tk-xem")) return;
+  if (box.querySelector("#tk-xem:not([hidden])")) return;   // đang quét thử mã QR   // đang gõ dở thì không vẽ lại
   const gop = (cu, them) => { const o = { ...cu }; Object.entries(them).forEach(([k, v]) => { o[k] = v && typeof v === "object" && !Array.isArray(v) ? gop(o[k] || {}, v) : v; }); return o; };
   hcM.veHoaCu(box, { em: () => roster.filter(r => r.vaiTro !== "giaovien").map(r => ({ id: r.id, ten: r.ten || r.id, coso: r.coso || "", hoaCu: progressAll[r.id]?.hoaCu })), dat: () => hcDat, cauHinh: cauHinhHC, nghi: () => ngayNghi, hom: todayVN, phut: phutVN, moHop, toast, web: location.origin + location.pathname,
     luuDat: async p => { await timed("Lưu đơn hoạ cụ", setDoc(doc(db, "kho", "_dat"), p, { merge: true })); hcDat = gop(hcDat, p); },

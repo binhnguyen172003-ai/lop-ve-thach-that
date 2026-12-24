@@ -50,3 +50,11 @@ test("danh sách hoạ cụ: chưa sửa trên web thì theo bản gốc; sửa 
   dung = nen; giong(c.dsHoaCu({ ds: goc }), G); dung = nen + "\n/*\n" + nd.slice(nd.indexOf("export const HOA_CU")) + "\n*/"; giong(c.dsHoaCu({ ds: goc }), G);   // bản web đã nén, có kèm bản gốc trong chú thích
   loi = true; giong(c.dsHoaCu({ ds: goc }), goc);
 });
+
+test("VietQR: đúng chuẩn, có mã kiểm tra, đọc lại ra đúng tài khoản; nội dung chuyển khoản không dấu", async () => {
+  const { tenMess, chuoiVietQR, docVietQR, tkDung, ndCK, tinDon, NGAN_HANG } = await import("../assets/js/hoa-cu.js"), tk = { bin: "970407", so: "0000000000", ten: "NGUYEN VAN THU" };
+  const s = chuoiVietQR(tk, 31000, "HC LE AN 2612"); assert.match(s, /^000201010212/); assert.match(s, /5303704540531000/); assert.match(s, /62170813HC LE AN 26126304[0-9A-F]{4}$/); assert.deepEqual(docVietQR(s), { bin: "970407", so: "0000000000" });
+  assert.equal(docVietQR("https://example.com"), null); assert.equal(tkDung(tk), true); assert.equal(tkDung({ ...tk, bin: "1" }), false); assert.equal(tkDung({ ...tk, so: "" }), false); assert.equal(new Set(NGAN_HANG.map(x => x[0])).size, NGAN_HANG.length);
+  for (const [a, b] of [["https://www.facebook.com/dreamersthachthat", "dreamersthachthat"], ["m.me/a.b.1", "a.b.1"], ["https://www.facebook.com/profile.php?id=1000123", "1000123"], ["https://www.facebook.com/groups/123", ""], ["https://xau.com/abc", ""], ["", ""]]) assert.equal(tenMess(a), b, a);
+  assert.equal(ndCK("Đỗ Thị Quỳnh Hương", "2027-01-02"), "HC THI QUYNH HUONG 0201"); assert.ok(tinDon("Lê An", "2026-12-26", { mon: Array.from({ length: 60 }, (_, i) => ({ ten: "Món dài " + i, gia: 9000, sl: 2 })), ghi: "x".repeat(200) }, false, "HC LE AN 2612").length <= 1000);
+});
