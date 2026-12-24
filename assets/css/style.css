@@ -3040,7 +3040,14 @@ button.cc-chip{cursor:pointer;min-height:24px}
   .ql-bang-w,.dw-wrap{max-height:70vh;overflow-y:auto;border:1px solid var(--rule);border-radius:14px;padding:6px}
 }
 .cc-hom-nut{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
-.cc-hom h3 small{font-weight:500;font-size:.8rem;margin-left:6px}.cc-do{color:#e2565e}
+.cc-hom h3 small{font-weight:500;font-size:.8rem;margin-left:6px}
+/* Đầu thẻ Ai dạy hôm nay: chữ bên trái, hai nút ngày bên phải, cách đường kẻ của ca đầu tiên */
+.cc-hom>.cc-dau{flex-wrap:nowrap;align-items:flex-start;margin-bottom:14px}.cc-hom>.cc-dau h3{min-width:0;margin:0;line-height:1.4}.cc-hom>.cc-dau h3 small{display:block;margin:4px 0 0;line-height:1.4}.cc-hom>.cc-dau .lpc-tuan{flex:none}
+/* Vận hành: hai khối đứng cạnh nhau luôn có khoảng cách (hàng nút tháng, bảng, nút tải, dòng ghi chú) */
+#vh-body .card:not(.cc)>.cc-dau+*,#vh-body :is(.roster-wrap,.cc-phieu)+.vh-nut{margin-top:14px}
+#vh-body .vh-nut+p,#vh-body .card>p+.btn,#vh-body p+.vh-inline,#vh-body .card>h3+.vh-check{margin-top:12px}
+#vh-body .bc-chan:has(+.card){margin-bottom:14px}
+.cc-do{color:#e2565e}
 /* Điện thoại: mỗi học viên là một thẻ gọn (~3 dòng) trong khung cuộn dọc, thay vì thẻ dài 7 dòng */
 @media (max-width:760px){
   .ql-bang tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.9fr);grid-template-areas:"ten ten do" "di bt cc" "td td nut";gap:6px 10px;padding:10px 12px;margin-bottom:8px}

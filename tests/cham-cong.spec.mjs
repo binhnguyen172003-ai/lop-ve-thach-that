@@ -67,3 +67,11 @@ test("giáo viên: thấy ca của mình theo lịch, xin nghỉ một buổi; �
   await b.getByRole("tab", { name: /Lịch dạy/ }).click(); await expect(b.locator('[aria-label="Ca dạy của tôi"]')).toContainText("Thứ 3, Thứ 5"); await expect(b.locator('[data-x="ld-o"], [data-x="ld-them"], [data-x="ld-bot"]')).toHaveCount(0); await page.screenshot({ path: info.outputPath("gv.png"), fullPage: true });
   await b.locator('[data-x="ld-xin"]').click(); const h = page.locator(".hop"); await h.locator("#lx-b").selectOption({ index: 1 }); await h.locator("#lx-gui").click(); await expect(h).toBeVisible(); await h.locator("#lx-ly").fill("Về quê"); await h.locator("#lx-gui").click(); await expect(page.locator(".hop-ov")).toHaveCount(0); expect((await don(page)).find(d => d.loai === "nghi")).toMatchObject({ ngay: "2026-12-24", caMa: "toi", coSo: "Bình Phú", lyDo: "Về quê", trangThai: "cho" }); await expect(b).toContainText("Chờ duyệt");
 });
+// Lỗi thật 25/12/2026: hai nút ‹ › dính vào đường kẻ của ca đầu tiên trên điện thoại; bảng lương, phiếu lương dính nút tải
+test("Vận hành trên máy hẹp: các khối đứng cạnh nhau có khoảng cách", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 }); await mo(page, "ql", { kho: { "caday/1": cong("2026-12-21", "toi", "Bình Phú", "duc", "Bùi Anh Đức") } }); const b = page.locator("#vh-body");
+  const cach = (tren, duoi) => b.evaluate((e, [t, d]) => { const x = e.querySelector(t).getBoundingClientRect(), y = e.querySelector(d).getBoundingClientRect(); return y.top - x.bottom; }, [tren, duoi]);
+  await expect(b.locator('[aria-label="Ai dạy hôm nay"] small').first()).toContainText("ca chưa ai vào"); expect(await cach(".cc-hom .lpc-tuan", ".cc-hom .cc-hom-ca")).toBeGreaterThanOrEqual(10);
+  await b.getByRole("tab", { name: "Bảng lương" }).click(); expect(await cach(".cc-dau", ".roster-wrap")).toBeGreaterThanOrEqual(10); expect(await cach(".roster-wrap", ".vh-nut")).toBeGreaterThanOrEqual(10); expect(await cach(".vh-nut", ".vh-nut + p")).toBeGreaterThanOrEqual(10);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+});
