@@ -3980,6 +3980,7 @@ function renderMyProg() {
     <p class="mp-note">Chấm xanh: có mặt · đỏ: vắng · xám: nghỉ phép. Khả năng đỗ là ước tính từ chuyên cần, giờ học và điểm bài tập, tự cập nhật sau mỗi buổi — không phải cam kết.</p>`;
 }
 // Bấm một nút điểm danh: đổi ngay nút và số tổng, không vẽ lại cả danh sách. Danh sách vẽ lại một lần khi tay đã ngừng bấm.
+let ddLoat = null;   // lượt "Cả lớp có mặt" vừa ghi, để hoàn tác
 let ddXem = null, ddHen = 0, ddBam = 0, ddDu = "";   // ddDu: ca đang xem đủ cả lớp
 let ddGon = null;   // {gon: đang lọc, gonDuoc: ca có đủ dữ liệu để lọc, tong, chuaBiet}
 // Chỉ giữ em hay học ca này. Ca chưa từng điểm danh thì chưa biết ai hay học, hiện cả lớp; đang gõ tìm thì tìm trong cả lớp.
@@ -4041,6 +4042,15 @@ function renderAttend() {
   $$("#dd-list [data-gc]").forEach(b => b.onclick = () => ghiChuDD(b.dataset.gc, key));
   { const cho = khoa ? [] : ds.filter(r => !val(r) && (progressAll[r.id]?.hoiDi || {})[key] === "co").map(r => r.id);
     if (cho.length) { const b = document.createElement("button"); b.type = "button"; b.className = "btn small primary dd-them"; b.textContent = `✓ Duyệt ${cho.length} bạn báo đã đến`; b.onclick = () => ghiDiemDanh(cho, key, "co", cs); $("#dd-phan").append(b); } }
+  // Cả lớp có mặt: chỉ khi danh sách đúng là của ca này. Ca chưa có lịch sử thì web hiện cả lớp, ghi một loạt sẽ sai XP và công.
+  { const g = ddGon || {}, con = !khoa && !lopNghi && !timTen(search) && ngay <= todayVN() && staffReady.has("attendance") && (g.gon || !g.gonDuoc && rows.length <= 20)
+      ? ds.filter(r => !val(r) && (progressAll[r.id]?.hoiDi || {})[key] !== "nghi").map(r => r.id) : [];
+    const hoan = ddLoat?.key === key ? ddLoat.ids.filter(id => (diemdanhAll[id] || {})[key] === "co") : [];
+    const nut = (chu, lam, id) => { const b = document.createElement("button"); b.type = "button"; b.className = "btn small dd-them"; b.id = id; b.textContent = chu; b.onclick = () => lam(b); $("#dd-phan").append(b); };
+    if (con.length > 1) nut(daDD ? `${con.length} em còn lại có mặt` : `Cả lớp có mặt (${con.length})`, b => {
+      if (!b.dataset.chac) { b.dataset.chac = "1"; b.textContent = `Bấm lại để ghi ${con.length} em có mặt`; return; }
+      ddLoat = { key, ids: con }; ghiDiemDanh(con, key, "co", cs); toast(`Đã ghi ${con.length} em có mặt. Em nào vắng thì chạm lại vào tên em đó.`); }, "dd-ca-lop");
+    if (hoan.length) nut(`Hoàn tác ${hoan.length} em vừa ghi`, () => { ddLoat = null; boDiemDanh(hoan, key); }, "dd-hoan"); }
   $("#dd-them-hv")?.addEventListener("click", () => moThemHocVienCa(key, cs));
   $$("#dd-list [data-dd-go]").forEach(b => b.onclick = () => moGoHocVienCa(b.dataset.ddGo, key));
   const bu = $("#dd-bu-them"); if (bu) bu.onclick = () => { const t = $("#dd-bu-tim").value.trim(), hv = roster.find(x => `${x.ten} · ${x.gmail || x.id}` === t);
@@ -4091,6 +4101,12 @@ function ghiDiemDanh(ids, key, v, cs) {
     cu.forEach(([id, old]) => { if ((diemdanhAll[id] || {})[key] !== v) return; const o = { ...(diemdanhAll[id] || {}) }; if (old) o[key] = old; else delete o[key]; diemdanhAll[id] = o; });
     renderAttend(); toast("Chưa lưu được điểm danh. Kiểm tra mạng rồi bấm lại.", "err");
   });
+}
+function boDiemDanh(ids, key) {
+  const cu = ids.map(id => [id, diemdanhAll[id]]), batch = writeBatch(db);
+  ids.forEach(id => { const o = { ...diemdanhAll[id] }; delete o[key]; delete o["cs:" + key]; diemdanhAll[id] = o; batch.set(doc(db, "diemdanh", id), { [key]: deleteField(), ["cs:" + key]: deleteField() }, { merge: true }); });
+  renderAttend();
+  timed("Hoàn tác điểm danh", batch.commit()).then(() => toast("Đã hoàn tác."), () => { cu.forEach(([id, o]) => { if (!(diemdanhAll[id] || {})[key]) diemdanhAll[id] = o; }); renderAttend(); toast("Chưa hoàn tác được. Kiểm tra mạng rồi bấm lại.", "err"); });
 }
 async function ghiDanhSachCa(ids, key, coSo) {
   if (!isTeacher || !db || khoaDD($("#dd-ngay").value, $("#dd-ca").value)) return;

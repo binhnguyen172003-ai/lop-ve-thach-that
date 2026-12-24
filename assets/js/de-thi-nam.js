@@ -1,5 +1,5 @@
 // ĐỀ THI CÁC NĂM — bố cục như Giáo trình: chọn trường bên trái, chọn đề bên phải, bấm vào thì mở tờ đề dựng bằng chữ.
-import { DE_THI, TRUONG_DE, MON_DE, LUU_Y } from "../../data/de-thi-nam.js?v=20261224c";
+import { DE_THI, TRUONG_DE, MON_DE, LUU_Y } from "../../data/de-thi-nam.js?v=20261224d";
 const so = n => String(n).replace(".", ",");
 export const chuKhung = k => !k ? "" : k.k === "tron" ? `Hình tròn đường kính ${so(k.a)} cm` : k.k === "thang" ? `Hình thang cân, đáy lớn ${so(k.a)} cm, đáy nhỏ ${so(k.c)} cm, cao ${so(k.b)} cm`
   : `Hình ${k.k === "vuong" ? "vuông" : "chữ nhật"} ${so(k.a)} × ${so(k.b)} cm`;

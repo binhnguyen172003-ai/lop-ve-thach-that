@@ -7,7 +7,7 @@
 export const TRUONG_DE = [
   { ma: "hau", ten: "Kiến trúc Hà Nội", day: "Trường Đại học Kiến trúc Hà Nội" },
   { ma: "mtcn", ten: "Mỹ thuật Công nghiệp", day: "Trường Đại học Mỹ thuật Công nghiệp" },
-  { ma: "huce", ten: "Xây dựng Hà Nội", day: "Trường Đại học Xây dựng Hà Nội", ghi: "Trường chỉ thi Vẽ mỹ thuật bằng chì đen, không có môn màu." },
+  { ma: "huce", ten: "Xây dựng Hà Nội", day: "Trường Đại học Xây dựng Hà Nội", ghi: "Khối V vẽ tĩnh vật và phác thảo không gian. Từ 2026 trường nhận thêm khối H (H00, H07): vẽ tĩnh vật và một bài bố cục, ví dụ trường đưa ra vẽ sắc độ đen trắng. Mỗi bài 120 phút, giấy A3." },
   { ma: "nuae", ten: "Sư phạm Nghệ thuật TW", day: "Trường Đại học Sư phạm Nghệ thuật Trung ương", ghi: "Môn màu là bài trang trí: đăng đối, đối xứng hoặc đường diềm. Lớp chưa tìm được đề chính thức có ghi năm nên dùng đề luyện của lớp." },
   { ma: "sis", ten: "SIS · ĐHQGHN", day: "Trường Khoa học liên ngành và Nghệ thuật, ĐHQGHN", ghi: "Trường chỉ công bố đề tham khảo, không công bố đề đã thi." },
   { ma: "hou", ten: "ĐH Mở Hà Nội", day: "Trường Đại học Mở Hà Nội" },
@@ -16,6 +16,7 @@ export const MON_DE = { hh: "Hình hoạ", mau: "Bố cục màu", mt2: "Mỹ th
 const AT_V = "https://arttree.edu.vn/de-thi-mon-ve-my-thuat-dai-hoc-kien-truc.html", AT_M = "https://arttree.edu.vn/de-thi-bo-cuc-mau-mtcn.html", AT_H = "https://arttree.edu.vn/de-thi-ve-hinh-hoa-my-thuat.html",
   WE = "https://weart.vn/kien-thuc/de-thi-truong-dai-hoc-kien-truc-ha-noi-qua-cac-nam/", ARC = "https://mythuatarc.com/tong-hop-de-thi-bo-cuc-mau-my-thuat-cong-nghiep-69.html", ARC_M = "https://mythuatarc.com/tong-hop-cac-de-thi-bo-cuc-mau-my-thuat-cong-nghiep-qua-cac-nam-923.html",
   MS = "https://mythuatms.com/hoc-ve-de-thi-bo-cuc-mau-dai-hoc-mtcn-qua-cac-nam-d398.html",
+  XD26 = "https://thi.tuyensinh247.com/dai-hoc-xay-dung-ha-noi-huong-dan-thi-nang-khieu-nam-2026-c24a88067.html",
   SIS = "https://sis.vnu.edu.vn/Images/images/2026/260303_%C4%90%E1%BB%81%20tham%20kh%E1%BA%A3o/3_1_DethamkhaoNangkhieumythuat.pdf";
 // Lưu ý in cuối mỗi tờ đề: CHUNG là lời dặn của lớp, còn lại lấy theo quy định trường công bố
 export const LUU_Y = {
@@ -142,6 +143,8 @@ export const DE_THI = [
   { truong: "huce", nam: 2024, mon: "kh", khoi: "V", ten: "Góc phố hoặc đường làng", de: "Vẽ phác thảo một góc phố hoặc đường làng nơi em ở, theo trí nhớ hoặc hồi tưởng.", khung: { k: "cn", a: 27, b: 19 }, giay: "A3", cl: CHI, nguon: "https://huce.edu.vn/huong-dan-thi-mon-ve-my-thuat-nhom-nganh-kien-truc-va-quy-hoach-ky-tuyen-sinh-trinh-do-dai-hoc-nam-2024", thamKhao: true },
   { truong: "huce", nam: 2011, mon: "kh", khoi: "V", ten: "Mũ tai bèo, quả dừa, cuốn sách", de: "Vẽ nhóm tĩnh vật: mũ tai bèo, quả dừa, cuốn sách và miếng vải.", cl: CHI, nguon: MS },
   { truong: "huce", nam: 2011, mon: "kh", khoi: "V", ten: "Bìa tạp chí Xây dựng", de: "Trình bày bìa số đặc biệt của tạp chí trường, chào mừng năm học mới.", khung: { k: "cn", a: 15, b: 21 }, cl: CHI, nguon: MS },
+  { truong: "huce", nam: 2026, mon: "mt2", khoi: "H", ten: "Làng nghề", de: "Dùng các sắc độ đen trắng vẽ một bố cục gợi hình ảnh làng nghề.", cl: CHI, phut: 120, nguon: XD26, thamKhao: true },
+  { truong: "huce", nam: 2026, mon: "mt2", khoi: "H", ten: "Lễ hội địa phương", de: "Dùng nét thẳng, ngang, chéo vẽ một bố cục về chủ đề lễ hội ở địa phương.", cl: CHI, phut: 120, nguon: XD26, thamKhao: true },
   // ---- Sư phạm Nghệ thuật TW
   { truong: "nuae", nam: 2026, mon: "hh", khoi: "H", ten: "Tượng chân dung", de: "Vẽ tượng chân dung theo mẫu tại phòng thi.", yc: ["Mẫu nhìn thẳng, ánh sáng một chiều", "Khuôn khổ theo tờ giấy thi"], cl: CHI, phut: 240, nguon: AT_H },
   { truong: "nuae", nam: 0, mon: "mau", khoi: "H", ten: "Quạt tay", de: "Dùng hình chiếc quạt tay, làm bố cục đối xứng hai góc.", yc: ["Được kết hợp các loại đường nét và hoạ tiết trang trí"], khung: { k: "vuong", a: 25, b: 25 }, cl: BOT, luyen: true },

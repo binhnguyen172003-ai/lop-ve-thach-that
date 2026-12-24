@@ -24,5 +24,5 @@ test("Kiến trúc tách khối H, khối V; đề không trùng nhau", async ({
   await page.evaluate(async () => { const m = await import("/assets/js/de-thi-nam.js"); m.taoDeThi(document.querySelector("#dt-body"), { esc: s => String(s ?? "") }).ve(); });
   await expect(page.locator(".dtn-dong", { hasText: "Ẩm thực truyền thống" })).toHaveCount(1); await expect(page.locator(".dtn-dong", { hasText: "Tượng bé trai" })).toHaveCount(0);
   await page.locator('[data-dtn-khoi="V"]').click(); await expect(page.locator(".dtn-dong", { hasText: "Tượng bé trai" })).toHaveCount(1);
-  await page.locator('[data-dtn-truong="huce"]').click(); await expect(page.locator(".dtn-ghi")).toContainText("không có môn màu");
+  await page.locator('[data-dtn-truong="huce"]').click(); await expect(page.locator(".dtn-ghi")).toContainText("H00, H07");
 });
