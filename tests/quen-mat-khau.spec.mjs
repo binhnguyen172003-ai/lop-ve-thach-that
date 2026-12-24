@@ -5,7 +5,10 @@ async function mo(page, duong) {
   const loi = []; page.on("pageerror", e => loi.push(e.message)); await page.route("https://**/*", r => r.abort());
   await page.route("**/assets/js/app.js?*", async r => r.fulfill({ contentType: "text/javascript", body: await readFile(new URL("../assets/js/app.js", import.meta.url), "utf8") + `
     window.thu = []; window.loiThu = null; auth = {}; authReadyOk(); renderSignedOut?.(); $("#pw-box").hidden = false; sendPasswordResetEmail = async (a, m, o) => { if (window.loiThu) { const c = window.loiThu; window.loiThu = null; throw { code: c }; } window.thu.push([m, o?.url || ""]); };
-    window.ql = () => { user = { displayName: "Bình", email: "b@x" }; mail = "b@x"; isAdmin = isTeacher = true; roster = [{ id: "an@gmail.com", gmail: "an@gmail.com", ten: "Nguyễn An", coso: "Bình Phú" }]; $("#v-duyet").hidden = false; document.querySelectorAll("[data-teacher],[data-admin]").forEach(x => x.hidden = false); renderRoster(); }; window.san = 1;`.replace("renderSignedOut?.();", "") }));
+    window.ql = () => { user = { displayName: "Bình", email: "b@x" }; mail = "b@x"; isAdmin = isTeacher = true; roster = [{ id: "an@gmail.com", gmail: "an@gmail.com", ten: "Nguyễn An", coso: "Bình Phú" }]; $("#v-duyet").hidden = false; document.querySelectorAll("[data-teacher],[data-admin]").forEach(x => x.hidden = false); renderRoster(); };
+    window.ggThu = () => { window.goiY = []; GoogleAuthProvider = class { setCustomParameters(x) { window.goiY.push(x); } }; signInWithPopup = async () => ({ user: { email: "Khac@gmail.com" } }); };
+    window.tkThu = chiGG => { window.go = 0; const u = p => ({ email: "an@gmail.com", emailVerified: true, displayName: "An", providerData: p.map(([k, m]) => ({ providerId: k, email: m })) }); mail = "an@gmail.com"; user = u([[chiGG ? "google.com" : "password", mail]]); auth = { currentUser: user }; approved = true; myHv = { ten: "Nguyễn An", coso: "Bình Phú" }; db = null; window.thu.length = 0;
+      let lan = 0; linkWithPopup = async () => ({ user: u([["password", mail], ["google.com", lan++ ? mail : "nham@gmail.com"]]) }); unlink = async () => { window.go++; }; renderHvInfo(); }; window.san = 1;`.replace("renderSignedOut?.();", "") }));
   await page.goto(duong); await page.waitForFunction(() => window.san); return loi;
 }
 test("học viên quên mật khẩu: gửi thư, chờ mới được gửi lại, sửa Gmail, quay lại đăng nhập", async ({ page }, info) => {
@@ -28,4 +31,16 @@ test("quản lý gửi thư giúp em và chép tin hướng dẫn", async ({ pag
   const loi = await mo(page, "/#duyet"); await page.evaluate(() => ql()); await page.locator('#roster [data-quenmk="an@gmail.com"]').click(); const h = page.locator(".hop"); await expect(h).toContainText("Nguyễn An quên mật khẩu?"); await expect(h.locator("[data-tin]")).toContainText("#quen-mat-khau");
   await h.locator("[data-gui]").click(); await expect(h.locator("[data-st]")).toContainText("Đã gửi"); expect(await page.evaluate(() => thu.map(x => x[0]))).toEqual(["an@gmail.com"]); await page.screenshot({ path: info.outputPath("ql.png") });
   await h.locator("[data-chep]").click(); await expect(h.locator("[data-st2]")).toContainText(/chép|chọn sẵn/); expect(loi).toEqual([]);
+});
+test("Google và mật khẩu là một tài khoản: nhớ cách vào lần trước, báo khi chọn nhầm Gmail, nối Google, đặt mật khẩu", async ({ page }, info) => {
+  await page.addInitScript(() => { if (!localStorage.getItem("lvkv-gmail")) { localStorage.setItem("lvkv-gmail", JSON.stringify("an@gmail.com")); localStorage.setItem("lvkv-cach-vao", JSON.stringify("gg")); } });
+  const loi = await mo(page, "/#tai-khoan"); await expect(page.locator("#gg-vao")).toHaveClass(/lan-truoc/);
+  await page.evaluate(() => ggThu());
+  await page.locator("#pw-forgot").click(); await page.locator("#gg-vao").click(); await expect(page.locator("body")).toContainText("Lần trước máy này dùng an@gmail.com"); expect(await page.evaluate(() => goiY)).toEqual([{ login_hint: "an@gmail.com" }]); await expect(page.locator("#gg-vao")).toContainText("Vào bằng Google"); await expect(page.locator("#gg-vao")).toBeEnabled();
+  // Tài khoản chỉ có mật khẩu: nối Google, chọn nhầm Gmail thì gỡ ra
+  await page.evaluate(() => tkThu());
+  await expect(page.locator("#tk-mk")).toHaveText("Đổi mật khẩu"); await page.locator("#tk-gg").click(); await expect(page.locator("#tk-gg-st")).toContainText("chọn nhầm Gmail"); expect(await page.evaluate(() => go)).toBe(1); await page.locator("#tk-cd").scrollIntoViewIfNeeded(); await page.screenshot({ path: info.outputPath("noi.png") });
+  await page.locator("#tk-gg").click(); await expect(page.locator("#tk-gg")).toHaveCount(0); await expect(page.locator("#tk-gg-st")).toContainText("không cần mật khẩu");
+  // Tài khoản chỉ có Google: đặt thêm mật khẩu qua thư
+  await page.evaluate(() => tkThu(true)); await expect(page.locator("#tk-mk")).toHaveText("Đặt mật khẩu"); await page.locator("#tk-mk").click(); await expect(page.locator("#tk-mk-st")).toContainText("Đã gửi thư"); expect(await page.evaluate(() => thu.map(x => x[0]))).toEqual(["an@gmail.com"]); expect(loi).toEqual([]);
 });

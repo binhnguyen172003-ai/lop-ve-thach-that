@@ -55,3 +55,10 @@ test("bài đọc thêm có bảng: chữ không bị đẩy ra ngoài màn hìn
   await page.evaluate(() => document.querySelector('[data-tbuoi-kt="1"]').click()); const d = page.locator(".tbuoi-bai details"); await expect(d).toContainText("Khối kép: bài thử"); await d.evaluate(x => { x.open = true; });
   expect(await d.evaluate(x => { const r = x.getBoundingClientRect().right + 1; return [...x.querySelectorAll("li, p, .bai-bang")].filter(e => e.getBoundingClientRect().right > r).length; })).toBe(0);
 });
+test("trang kiến thức: phần riêng đứng trước, ý trùng chuyên đề trước gom vào Nhắc lại; một bài đọc thêm thì mở sẵn", async ({ page }) => {
+  const m = structuredClone(mon); m.hhcb.phan.forEach((p, i) => { p.kienThuc = [["Riêng"], ["Ý " + i, "của " + p.phan], ["Quy trình chung"], ["Lên bóng", "một → hai → ba → bốn"]]; });
+  await moTrang(page, JSON.stringify({ loai: "lvkv-giao-trinh-buoi", mon: m })); await page.evaluate(() => gtBai([{ id: "b1", khoa: "Hình hoạ cơ bản", ten: "Khối kép: bài thử", loai: "noi-dung", buoc: [], noidung: "### A\n\n- chữ" }]));
+  const mo = n => page.evaluate(n => document.querySelector(`[data-tbuoi-kt="${n}"]`).click(), n), kt = page.locator(".tbuoi-bai .tbuoi-kt"), nhac = kt.locator("details", { hasText: "Nhắc lại phần chung (1 ý)" });
+  await mo(0); await expect(nhac).toHaveCount(0); await expect(kt).toContainText("Lên bóng"); await mo(1); await expect(nhac).toHaveCount(1); expect(await nhac.evaluate(x => x.open)).toBe(false); await expect(nhac.locator("h3")).toHaveText("Quy trình chung");
+  expect(await kt.locator("details").first().evaluate(x => [x.open, x.textContent.includes("Khối kép: bài thử")])).toEqual([true, true]); await expect(kt.locator(":scope > h3")).toHaveText(["Riêng"]);
+});

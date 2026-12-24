@@ -47,15 +47,19 @@ test("nội dung công khai: mở lại trong 3 giờ không đọc lại, quá 
   expect(await chay()).toBe(3); expect(await chay()).toBe(0);
   await page.evaluate(() => localStorage.setItem("lvkv-ck-luc", String(Date.now() - 4 * 36e5))); expect(await chay()).toBe(3);
 });
-test("giáo trình: học viên chỉ tải lại khi dấu phiên bản đổi", async ({ page }) => {
+test("giáo trình: học viên chỉ tải lại khi dấu phiên bản đổi, có gói thì đọc gói, gói lệch thì đọc từng bài", async ({ page }) => {
   const { text } = { text: await readFile(new URL("../assets/js/app.js", import.meta.url), "utf8") };
   const a = text.indexOf("  const gtKhoa ="), b = text.indexOf("  let gtDaTai"); expect(a).toBeGreaterThan(0);
   const kq = await page.evaluate(async ma => {
-    const kho = {}; let nghe, dem = 0; const u = {};
-    const moi = {}; const f = new Function("m", `let { mail, isTeacher, lessons, user, u, db, doc, listen, store, resourceCache, getDocsFromServer, serverIssue } = m; ${ma}; gtNghe("q", () => { lessons.push(1); });`);
-    f({ mail: "a", isTeacher: false, lessons: [], user: u, u, db: {}, doc: () => 0, listen: (_, fn) => { nghe = fn; }, store: { get: (k, d) => kho[k] ?? d, set: (k, v) => { kho[k] = v; } }, resourceCache: { read: async () => [] }, getDocsFromServer: async () => { dem++; return {}; }, serverIssue() {} });
-    const d = x => ({ exists: () => true, data: () => x }), ra = [];
-    for (const x of [{ luc: 1 }, { luc: 1 }, { luc: 2 }, { luc: 2 }]) { await nghe(d(x)); ra.push(dem); } return ra;
+    const kho = {}, may = {}; let nghe, dem = 0, doc1 = 0, loi = false; const u = {}, nhan = [], docs = x => ({ exists: () => !!x, data: () => x });
+    const f = new Function("m", `let { mail, isAdmin, lessons, user, u, db, doc, listen, store, resourceCache, getDoc, getDocsFromServer, writeBatch, setDoc, serverIssue } = m; ${ma}; gtNghe("q", s => { lessons.push(1); nhanBo(s); }); return gtDongGoi;`.replace("nhanBo(s)", "m.nhan.push(s.docs.map(x => x.data().ten).join())"));
+    const dong = f({ nhan, mail: "a", isAdmin: false, lessons: [], user: u, u, db: {}, doc: (_, c, i) => i, listen: (_, fn) => { nghe = fn; }, store: { get: (k, d) => kho[k] ?? d, set: (k, v) => { kho[k] = v; } }, resourceCache: { read: async () => [] },
+      getDoc: async i => { doc1++; return docs(may[i]); }, getDocsFromServer: async () => { dem++; return { docs: [docs({ ten: "từng bài" })] }; }, serverIssue() {}, setDoc: async (i, d) => { may[i] = { ...may[i], ...d }; },
+      writeBatch: () => { const v = []; return { set: (i, d, o) => v.push([i, o ? { ...may[i], ...d } : d]), commit: async () => { if (loi) throw 1; v.forEach(([i, d]) => { may[i] = d; }); } }; } });
+    const ra = []; for (const x of [{ luc: 1 }, { luc: 1 }, { luc: 2 }, { luc: 2 }]) { await nghe(docs(x)); ra.push(dem); }
+    await dong([{ id: "a", ten: "Mắt 📘", nd: "x".repeat(2e5) }, { id: "b", ten: "Mũi", nd: "y".repeat(2e5) }]); const goi = may._meta.goi; await nghe(docs(may._meta)); const quaGoi = [dem, doc1, nhan.at(-1)];
+    may._goi1 = { ...may._goi1, luc: 5 }; await nghe(docs({ ...may._meta, daxoa: ["x"] })); const lech = [dem, nhan.at(-1)];
+    loi = true; await dong([{ id: "a", ten: "Mắt" }]); return { ra, goi, quaGoi, lech, hong: may._meta.goi };
   }, text.slice(a, b));
-  expect(kq).toEqual([1, 1, 2, 2]);
+  expect(kq).toEqual({ ra: [1, 1, 2, 2], goi: 2, quaGoi: [2, 2, "Mắt 📘,Mũi"], lech: [3, "từng bài"], hong: 0 });
 });

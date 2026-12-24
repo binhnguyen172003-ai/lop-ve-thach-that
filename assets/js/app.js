@@ -32,7 +32,7 @@ import { NOI_QUY, NOI_QUY_BAN, LIEN_HE, NAM_THI, LICH_THI, BO_LOC_TRUONG, CA_HOC
 // Firebase được tải riêng, để phần giới thiệu vẫn chạy kể cả khi mạng chậm hoặc chưa cấu hình.
 const FB = "https://www.gstatic.com/firebasejs/10.12.2/";
 let initializeApp, getAuth, onAuthStateChanged, signOut;
-let createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, updateProfile, GoogleAuthProvider, signInWithPopup;
+let createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, updateProfile, GoogleAuthProvider, signInWithPopup, linkWithPopup, unlink;
 let getDocsFromServer, getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, getDoc, getDocFromCache, setDoc, addDoc, deleteDoc, writeBatch, onSnapshot, query, orderBy, where, limit, deleteField;
 // Vai trò: isAdmin = quản lý (toàn quyền); isTeacher = giáo viên hoặc quản lý; approved = học viên đã duyệt.
 // Khai báo ở đầu file để các phần trang chủ (bài vẽ, bản tin) biết ai đang xem ngay từ đầu.
@@ -48,7 +48,7 @@ async function loadFirebase() {
   const [a, au, fs] = await Promise.all([import(FB + "firebase-app.js"), import(FB + "firebase-auth.js"), import(FB + "firebase-firestore.js")]);
   ({ initializeApp } = a);
   ({ getAuth, onAuthStateChanged, signOut,
-     createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, updateProfile, GoogleAuthProvider, signInWithPopup } = au);
+     createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, updateProfile, GoogleAuthProvider, signInWithPopup, linkWithPopup, unlink } = au);
   ({ getDocsFromServer, getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, getDoc, getDocFromCache, setDoc, addDoc, deleteDoc, writeBatch, onSnapshot, query, orderBy, where, limit, deleteField } = fs);
   bocNhatKy();
 }
@@ -1363,7 +1363,7 @@ let veLoTrinh = () => {};
     const mo = body.querySelector("[data-lt-mo]"); if (mo) mo.onclick = () => { khoaMuon = khoa.split(" · ")[0]; if (lessonId) dongBai(true); lessonId = null; gtLoc = "tat"; location.hash = "#giao-trinh"; requestAnimationFrame(renderLessons); };
   };
   // Giáo trình nặng khoảng 100 KB nên chỉ tải khi kéo tới mục này
-  const nap = () => tai = tai || import("./theo-buoi.js?v=20261224d").then(m => { mod = m; buoiMod = buoiMod || m; ve(); }).catch(() => { tai = null; body.innerHTML = `<p>Chưa tải được lộ trình. <button type="button" class="btn small" data-lt-lai>Tải lại</button></p>`; body.querySelector("[data-lt-lai]").onclick = nap; });
+  const nap = () => tai = tai || import("./theo-buoi.js?v=20261224e").then(m => { mod = m; buoiMod = buoiMod || m; ve(); }).catch(() => { tai = null; body.innerHTML = `<p>Chưa tải được lộ trình. <button type="button" class="btn small" data-lt-lai>Tải lại</button></p>`; body.querySelector("[data-lt-lai]").onclick = nap; });
   veLoTrinh = () => { if (mod && !$("#lo-trinh").hidden) ve(); };
   const moThe = () => { if (location.hash === "#lo-trinh") { $("#lt-wrap").open = true; nap(); } };
   addEventListener("hashchange", moThe);
@@ -2618,7 +2618,7 @@ async function napNoiDungBuoi(tep) {
   const st = $("#nd-buoi-st"); st.textContent = "Đang kiểm tra tệp…";
   try {
     const chuoi = await tep.text(); let d = null; try { d = JSON.parse(chuoi); } catch (e) {}
-    buoiMod = buoiMod || await import("./theo-buoi.js?v=20261224d");
+    buoiMod = buoiMod || await import("./theo-buoi.js?v=20261224e");
     if (!buoiMod.hopLe(d)) { st.textContent = "Tệp này không phải tệp nội dung giáo trình. Chọn lại đúng tệp."; return; }
     if (chuoi.length > 600000) { st.textContent = "Tệp quá lớn, chưa nạp được."; return; }
     await timed("Nạp nội dung theo buổi", setDoc(doc(db, "giaotrinh", "_lotrinh"), { json: chuoi, luc: Date.now(), nguoi: mail }));
@@ -3447,7 +3447,7 @@ document.addEventListener("click", e => { const a = e.target.closest?.("[data-dt
 let dsBuoiNhac = null, tomTatNhac = null, dsBuoiTai = null;
 function taiDsBuoi() {
   if (dsBuoiNhac || dsBuoiTai) return;
-  dsBuoiTai = import("./theo-buoi.js?v=20261224d").then(m => { dsBuoiNhac = m.danhSachBuoi(); tomTatNhac = m.tomTat;
+  dsBuoiTai = import("./theo-buoi.js?v=20261224e").then(m => { dsBuoiNhac = m.danhSachBuoi(); tomTatNhac = m.tomTat;
     try { capNhatNhac(); } catch (e) {} if (isTeacher) try { veKiemBai(); } catch (e) {} }).catch(() => { dsBuoiTai = null; });
 }
 const baiTiepCua = p => dsBuoiNhac ? tomTatNhac(dsBuoiNhac, { buoi: (p || {}).buoi || {}, buoiDang: (p || {}).buoiDang || "" }).dang : null;
@@ -3455,7 +3455,7 @@ const baiTiepCua = p => dsBuoiNhac ? tomTatNhac(dsBuoiNhac, { buoi: (p || {}).bu
 let tdTai = null;
 function tienDoGT(khoa, p) {
   if (buoiMod) return buoiMod.tienDoMon(MON_HOC.filter(m => khoa.some(k => cungMon(k, m.khoa))), p || {});
-  tdTai = tdTai || import("./theo-buoi.js?v=20261224d").then(m => { buoiMod = buoiMod || m; [renderTiles, renderQL, renderRoster].forEach(f => { try { f(); } catch (e) { console.warn(e); } }); }).catch(() => { tdTai = null; });
+  tdTai = tdTai || import("./theo-buoi.js?v=20261224e").then(m => { buoiMod = buoiMod || m; [renderTiles, renderQL, renderRoster].forEach(f => { try { f(); } catch (e) { console.warn(e); } }); }).catch(() => { tdTai = null; });
   return null;
 }
 const ngayNopCua = p => Object.values((p || {}).baitap || {}).map(v => ngayVNCua(nopLuc(v))).filter(Boolean);
@@ -3491,7 +3491,7 @@ let theoBuoi = null, theoBuoiTai = null, theoBuoiMail = "";
 function renderTheoBuoi() {
   if (location.hash !== "#giao-trinh" || $("#gt-buoi").hidden || $("#tbuoi-body").hidden || !gtBuoi) return;
   if (!theoBuoi) {
-    theoBuoiTai = theoBuoiTai || import("./theo-buoi.js?v=20261224d").then(m => {
+    theoBuoiTai = theoBuoiTai || import("./theo-buoi.js?v=20261224e").then(m => {
       buoiMod = m;
       theoBuoi = m.taoTheoBuoi($("#tbuoi-body"), { danhDauDang: danhDauBuoiDang, cuonToi, nutNop: hid => nutNopDrive({ id: hid }), nutChua,
         nop: (hid, files, ten) => { baiBuoi[hid] = { ten, mon: MON_HOC.find(m => m.ma === gtBuoi?.ma)?.khoa || "" }; nopAnhDrive(hid, files); }, ghiNop: hid => ghiNopDrive(hid, choGhiDrive[hid]).catch(() => toast("Chưa ghi nhận được. Kiểm tra mạng rồi bấm lại.", "err")),
@@ -3680,7 +3680,7 @@ function renderHvInfo() {
   const tt = myHv.truongThi || "", dang = doiTenCuaToi, sang = document.documentElement.dataset.theme === "light";
   const thieu = [[!myHv.ngaySinh, "ngày sinh"], [!myHv.sdt, "số điện thoại"], [!myHv.khoi, "khối học"], [!tt, "trường thi"]].filter(x => x[0]).map(x => x[1]);
   const o = (ten, v, trong = "Chưa có") => `<div${v ? "" : ' class="thieu"'}><dt>${ten}</dt><dd>${esc(v || trong)}</dd></div>`;
-  const coMK = !(user.providerData || []).length || user.providerData.some(p => p.providerId === "password");
+  const cachVao = (user.providerData || []).map(p => p.providerId), coMK = !cachVao.length || cachVao.includes("password"), coGG = cachVao.includes("google.com"), noiGG = !coGG && !chanGoogle();
   box.hidden = false;
   box.innerHTML = `
     <section class="tk-khoi" aria-labelledby="tk-tt"><div class="tk-dau"><h3 id="tk-tt">Thông tin của em</h3><button class="btn small primary" type="button" id="hv-edit-info" aria-expanded="false" aria-controls="f-hv-info">Sửa thông tin</button></div>
@@ -3704,12 +3704,19 @@ function renderHvInfo() {
     <section class="tk-khoi" aria-labelledby="tk-cd"><div class="tk-dau"><h3 id="tk-cd">Cài đặt</h3></div>
       ${theDayTb()}
       <div class="tk-hang"><div><b>Giao diện</b><span class="muted">Đổi nền sáng hoặc tối</span></div><div class="tk-chon" role="group" aria-label="Giao diện"><button type="button" data-tk-nen="light" aria-pressed="${sang}">Sáng</button><button type="button" data-tk-nen="dark" aria-pressed="${!sang}">Tối</button></div></div>
-      <div class="tk-hang"><div><b>Mật khẩu</b><span class="muted" id="tk-mk-st" role="status">${coMK ? "Web gửi thư đổi mật khẩu vào Gmail của em" : "Em vào bằng Google nên không cần mật khẩu riêng"}</span></div>${coMK ? `<button class="btn small" type="button" id="tk-mk">Đổi mật khẩu</button>` : ""}</div>
+      <p class="muted tk-nho">Hai cách đăng nhập dưới đây vào cùng một tài khoản. Có cả hai thì quên mật khẩu vẫn vào được.</p>
+      <div class="tk-hang"><div><b>Google ${coGG ? '<span class="chip ok">Đã có</span>' : ""}</b><span class="muted" id="tk-gg-st" role="status">${coGG ? "Bấm “Vào bằng Google” là vào, không cần mật khẩu" : noiGG ? "Nối vào để lần sau vào một chạm" : "Mở web bằng Chrome hoặc Safari để nối Google"}</span></div>${noiGG ? `<button class="btn small" type="button" id="tk-gg">Nối Google</button>` : ""}</div>
+      <div class="tk-hang"><div><b>Mật khẩu ${coMK ? '<span class="chip ok">Đã có</span>' : ""}</b><span class="muted" id="tk-mk-st" role="status">${coMK ? "Web gửi thư đổi mật khẩu vào Gmail của em" : "Đặt thêm để vào được cả khi mở web trong Zalo, Messenger"}</span></div><button class="btn small" type="button" id="tk-mk">${coMK ? "Đổi mật khẩu" : "Đặt mật khẩu"}</button></div>
     </section>`;
   box.querySelectorAll("[data-tk-nen]").forEach(b => b.onclick = () => { document.querySelector(`[data-theme-choice="${b.dataset.tkNen}"]`)?.click(); box.querySelectorAll("[data-tk-nen]").forEach(x => x.setAttribute("aria-pressed", x === b)); });
   if ($("#tk-mk")) $("#tk-mk").onclick = async e => { const b = e.currentTarget, st = $("#tk-mk-st"); b.disabled = true; st.textContent = "Đang gửi thư…";
     try { await guiThuMK(mail); st.textContent = `Đã gửi thư vào ${mail}. Mở Gmail (xem cả Thư rác), bấm link để đặt mật khẩu mới.`; }
     catch (er) { b.disabled = false; st.textContent = "Chưa gửi được thư. Kiểm tra mạng rồi bấm lại."; } };
+  if ($("#tk-gg")) $("#tk-gg").onclick = async e => { const b = e.currentTarget, st = $("#tk-gg-st"), say = t => { st.textContent = t; }; b.disabled = true; say("Đang mở Google…");
+    try { const kq = await linkWithPopup(auth.currentUser, ggMoi(mail)), g = (kq.user.providerData || []).find(p => p.providerId === "google.com");
+      if (g && (g.email || "").toLowerCase() !== mail) { await unlink(kq.user, "google.com"); b.disabled = false; return say(`Em chọn nhầm Gmail khác. Bấm lại rồi chọn đúng ${mail}.`); }
+      user = kq.user; store.set(LAST_CACH, "gg"); toast("Đã nối Google. Lần sau bấm “Vào bằng Google” là vào."); renderHvInfo(); }
+    catch (er) { b.disabled = false; say(/credential-already-in-use|email-already-in-use/.test(er?.code) ? `Gmail đó đang thuộc tài khoản khác. Bấm lại rồi chọn đúng ${mail}.` : pwError(er)); } };
   const nutDay = $("#hv-day"); if (nutDay) nutDay.onclick = async () => {
     const st = $("#hv-day-st"); nutDay.disabled = true; st.textContent = "Đang bật…";
     try { await batDay({ FB, app, luu: dayTb => setDoc(doc(db, "tiendo", mail), { dayTb, capNhat: Date.now() }, { merge: true }) }); toast("Đã bật thông báo. Sáng và tối anh sẽ nhắn em ở đây."); renderHvInfo(); capNhatNhac(); }
@@ -5680,18 +5687,25 @@ async function onUser(u) {
   // Giáo trình ít đổi. Học viên chỉ nghe MỘT dấu phiên bản (giaotrinh/_meta); dấu đổi mới tải lại cả bộ, nên vừa ít lượt đọc vừa thấy ngay bài mới.
   // Quản lý sửa, thêm, xoá, mở khoá bài → dấu tự đổi (bên dưới).
   const gtKhoa = "lvkv-gt-dau-" + mail; let gtLan = 0;
-  const gtNghe = isTeacher ? listen : (q, fn) => listen(doc(db, "giaotrinh", "_meta"), async d => {
+  // Bài đổi thì quản lý gói cả bộ vào 1–2 tài liệu (giaotrinh/_goi0…): máy học viên đọc gói đó thay vì hơn 200 bài, đỡ hết lượt đọc trong ngày.
+  const gtDongGoi = async all => { const luc = Date.now(), goi = [[]]; let dai = 0;
+    all.forEach(x => { const n = JSON.stringify(x).length; if (dai + n > 3e5) { goi.push([]); dai = 0; } goi.at(-1).push(x); dai += n; });
+    try { const bt = writeBatch(db); goi.forEach((x, i) => bt.set(doc(db, "giaotrinh", "_goi" + i), { luc, json: JSON.stringify(x) })); bt.set(doc(db, "giaotrinh", "_meta"), { luc, goi: goi.length }, { merge: true }); await bt.commit(); }
+    catch (e) { await setDoc(doc(db, "giaotrinh", "_meta"), { luc, goi: 0 }, { merge: true }); } };   // gói lỗi thì học viên đọc từng bài như cũ
+  const gtDocGoi = async ({ luc, goi } = {}) => { if (!goi) return null;
+    try { const ds = await Promise.all(Array.from({ length: goi }, (_, i) => getDoc(doc(db, "giaotrinh", "_goi" + i)))); return ds.every(x => x.data()?.luc === luc) ? { docs: ds.flatMap(x => JSON.parse(x.data().json)).map(x => ({ id: x.id, data: () => x })) } : null; } catch (e) { return null; } };
+  const gtNghe = isAdmin ? listen : (q, fn) => listen(doc(db, "giaotrinh", "_meta"), async d => {
     const dau = JSON.stringify(d.exists() ? d.data() : {}), lan = ++gtLan;
     if (lessons.length && store.get(gtKhoa, "") === dau && await resourceCache.read(mail)) return;
     if (user !== u || lan !== gtLan) return;
-    try { const snap = await getDocsFromServer(q); if (user !== u || lan !== gtLan) return; fn(snap); store.set(gtKhoa, dau); } catch (e) { if (user === u) serverIssue(e); }
+    try { const snap = await gtDocGoi(d.data()) || await getDocsFromServer(q); if (user !== u || lan !== gtLan) return; fn(snap); store.set(gtKhoa, dau); } catch (e) { if (user === u) serverIssue(e); }
   });
   let gtDaTai = false, gtHen = 0;
   gtNghe(query(collection(db, "giaotrinh"), orderBy("thutu")), snap => {
     if (user !== u) return;
-    if (isAdmin && gtDaTai) { clearTimeout(gtHen); gtHen = setTimeout(() => { if (user === u && isAdmin) setDoc(doc(db, "giaotrinh", "_meta"), { luc: Date.now() }, { merge: true }).catch(() => {}); }, 1500); }
-    gtDaTai = true;
     const all = snap.docs.filter(d => !d.id.startsWith("_")).map(d => ({ id: d.id, ...d.data() }));
+    if (isAdmin && gtDaTai) { clearTimeout(gtHen); gtHen = setTimeout(() => { if (user === u && isAdmin) gtDongGoi(all).catch(() => {}); }, 1500); }
+    gtDaTai = true;
     lessons = all.filter(row => !["nang-cao", "ebook", "kho"].includes(row.phan));
     khoMau = all.filter(row => row.phan === "kho"); store.set("lvkv-kho-" + mail, khoMau); veKhoMau();
     resourceCacheRevision++;
@@ -5817,7 +5831,7 @@ function pwSay(t, err) { const st = $("#pw-status"); st.textContent = t; st.clas
 function pwError(e) {
   const c = (e && e.code) || "";
   return ({
-    "auth/invalid-credential": "Sai Gmail hoặc mật khẩu. Kiểm tra lại từng chữ. Quên thì bấm “Quên mật khẩu?”. Chưa có tài khoản thì bấm “Tạo tài khoản mới” ở dưới.",
+    "auth/invalid-credential": "Sai Gmail hoặc mật khẩu. Trước đây em vào bằng Google thì bấm “Vào bằng Google”. Quên thì bấm “Quên mật khẩu?”. Chưa có tài khoản thì bấm “Tạo tài khoản mới”.",
     "auth/wrong-password": "Sai mật khẩu. Bấm “Quên mật khẩu?” để đặt lại.",
     "auth/user-not-found": "Gmail này chưa có tài khoản. Bấm “Tạo tài khoản mới”.",
     "auth/email-already-in-use": "Gmail này đã có tài khoản rồi. Bấm “Đã có tài khoản? Đăng nhập”.",
@@ -5863,13 +5877,26 @@ $("#pw-show").onclick = () => {
 $("#f-pw").addEventListener("submit", ev => {
   ev.preventDefault(); const v = pwCheck(true); if (!v) return;
   pwSay("");
-  pwBusy($("#pw-in"), "Đang đăng nhập…", async () => { await signInWithEmailAndPassword(auth, v.m, v.p); store.set(LAST_MAIL, v.m); });
+  pwBusy($("#pw-in"), "Đang đăng nhập…", async () => { await signInWithEmailAndPassword(auth, v.m, v.p); store.set(LAST_MAIL, v.m); store.set(LAST_CACH, "mk"); });
 });
 // Đăng nhập Google một chạm. Google chặn khi web mở bên trong Zalo, Facebook…, và app đã cài trên iPhone không nhận được kết quả: ẩn nút ở đó, dùng Gmail + mật khẩu.
-const chanGoogle = (ua = navigator.userAgent) => /FBAN|FBAV|FB_IAB|Instagram|Zalo|Messenger|Line\/|MicroMessenger|musical_ly|TikTok|; wv\)/i.test(ua) || navigator.standalone === true;
+function chanGoogle(ua = navigator.userAgent) { return /FBAN|FBAV|FB_IAB|Instagram|Zalo|Messenger|Line\/|MicroMessenger|musical_ly|TikTok|; wv\)/i.test(ua) || navigator.standalone === true; }   // khai báo kiểu function: trang Tài khoản gọi trước khi chạy tới dòng này
 $("#gg-khu").hidden = chanGoogle();
-$("#gg-vao").onclick = () => { const say = (t, loi) => { const st = $("#gg-status"); st.textContent = t; st.classList.toggle("err", !!loi); }; say("");
-  pwBusy($("#gg-vao"), "Đang mở Google…", async () => { const gg = new GoogleAuthProvider(); gg.setCustomParameters({ prompt: "select_account" }); const kq = await signInWithPopup(auth, gg); store.set(LAST_MAIL, (kq.user.email || "").toLowerCase()); }, say); };
+// Web nhận ra em theo Gmail, nên cùng một Gmail thì vào bằng Google hay mật khẩu đều ra đúng một tài khoản.
+const LAST_CACH = "lvkv-cach-vao";   // máy này lần trước vào bằng cách nào: "gg" hoặc "mk"
+const ggMoi = m => { const gg = new GoogleAuthProvider(); gg.setCustomParameters(m ? { login_hint: m } : { prompt: "select_account" }); return gg; };
+const ggSay = (t, loi) => { const st = $("#gg-status"); st.textContent = t; st.classList.toggle("err", !!loi); };
+function vaoGoogle(m = "") {
+  ggSay(""); const cu = store.get(LAST_MAIL, "");
+  return pwBusy($("#gg-vao").querySelector("span"), "Đang mở Google…", async () => {
+    $("#gg-vao").disabled = true;
+    try { const kq = await signInWithPopup(auth, ggMoi(m)), moi = (kq.user.email || "").toLowerCase(); store.set(LAST_MAIL, moi); store.set(LAST_CACH, "gg");
+      if (cu && moi && cu !== moi) toast(`Em vừa vào bằng ${moi}. Lần trước máy này dùng ${cu}. Chọn nhầm thì bấm Đăng xuất rồi vào lại.`); }
+    finally { $("#gg-vao").disabled = false; }
+  }, ggSay);
+}
+$("#gg-vao").onclick = () => vaoGoogle(!$("#f-quen").hidden && okMail($("#qk-mail").value.trim()) ? $("#qk-mail").value.trim().toLowerCase() : "");
+{ const c = store.get(LAST_CACH, ""); if (c) (c === "gg" ? $("#gg-vao") : $("#pw-in")).classList.add("lan-truoc"); }
 // Hai mục rõ ràng: "Lần đầu: Tạo tài khoản" và "Đã có tài khoản: Đăng nhập".
 const LAST_MAIL = "lvkv-gmail";
 function showTab(which) {
@@ -5915,7 +5942,7 @@ $("#f-new").addEventListener("submit", ev => {
       toast("Đã tạo tài khoản! Mở Gmail để xác nhận nhé.");
     } catch (e) {
       if (e && e.code === "auth/email-already-in-use") {
-        nwSay("Gmail này đã có tài khoản rồi. Nếu em nhớ mật khẩu, bấm “Đã có tài khoản? Đăng nhập”. Nếu chưa từng đặt mật khẩu (trước đây vào bằng nút Google), bấm nút bên dưới để đặt mật khẩu.", true);
+        nwSay(`Gmail này đã có tài khoản rồi, không cần tạo lại. ${chanGoogle() ? "" : "Bấm “Vào bằng Google” ở trên là vào được luôn. "}Muốn dùng mật khẩu mà chưa có hoặc đã quên thì bấm nút bên dưới.`, true);
         setpassMail = m; $("#nw-setpass").hidden = false; $("#pw-mail").value = m;
       } else nwSay(pwError(e), true);
     }

@@ -12,7 +12,8 @@ test("khung chat hiện đúng bài tập của học viên, mở được bài 
       window.fixtureBT = ds => { user = { uid: "u1" }; mail = "hv@example.com"; approved = true; isTeacher = isAdmin = false; myHv = { ten: "Nguyễn An", khoi: "Khối H" };
         homework = ds; myProgress.baitap = { c: 5, d: 5 }; myFeedback = { c: { diem: "8", nhanXet: "Khối rõ", trangThai: "dat", luc: 9 }, d: { nhanXet: "Đầu to hơn mẫu", trangThai: "lamlai", tieuChi: { hinh: false }, luc: 9 } };
         Object.assign(troLyDaTai, { diemDanh: true, diem: true, bai: true });
-        window.__troLy.dangNhap({ ten: "Nguyễn An", mail, vaiTro: "hv", khoi: "Khối H" }); capNhatHocTapTroLy(); };` });
+        window.__troLy.dangNhap({ ten: "Nguyễn An", mail, vaiTro: "hv", khoi: "Khối H" }); capNhatHocTapTroLy(); };
+      window.thoatBT = () => { user = null; approved = false; window.__troLy.dangNhap(null); };   // đăng xuất cả trang lẫn khung chat, như thật` });
   });
   await page.goto("/"); await page.waitForFunction(() => window.fixtureBT && window.__troLy);
   await expect(page.locator('#tl-chat [data-tab="bt"]')).toHaveAttribute("hidden", "");   // khách không thấy tab này
@@ -35,7 +36,7 @@ test("khung chat hiện đúng bài tập của học viên, mở được bài 
   await page.screenshot({ path: test.info().outputPath("hoi.png") });
   await page.locator('#tl-chat [data-tab="bt"]').click(); await page.locator('[data-bt-mo="2"]').click();
   await expect(page).toHaveURL(/#bai-tap/); await expect(page.locator("#tl-chat")).toBeHidden();
-  await page.evaluate(() => window.__troLy.dangNhap(null));
+  await page.evaluate(() => window.thoatBT());
   await expect(page.locator("#tl-bt")).not.toContainText("Chân dung nam");                 // đăng xuất: không còn bài của người trước
   expect(loi).toEqual([]);
 });

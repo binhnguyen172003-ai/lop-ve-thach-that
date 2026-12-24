@@ -2,7 +2,7 @@
 // Nội dung ở data/buoi-mon.js. Tiến độ lưu trong tiendo/<gmail>:
 //   buoi = { id: thời điểm } (chung mọi môn), dangMon = { mã môn: id buổi đang học }, soLoi = { id buổi: { mã lỗi: true } }.
 import { MO_DAU, PHAN_BUOI } from "../../data/bai-tap-buoi.js?v=20261224a";
-import { BUOI_MON, LOI } from "../../data/buoi-mon.js?v=20261222khung";
+import { BUOI_MON, LOI } from "../../data/buoi-mon.js?v=20261224a";
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 // Trải các phần thành danh sách có số: buổi chính "1, 2…", khối mở rộng (tự chọn) "MR1, MR2…"
@@ -85,11 +85,14 @@ export function taoTheoBuoi(box, { nutNop, nop, ghiNop, nutChua, moChuyenDe, dan
   // Mục chỉ có tên (["Xương"]) là tiêu đề nhóm, các mục sau nằm trong nhóm đó
   const nhomKT = ds => { const n = []; ds.forEach(x => { if (x.length === 1) n.push({ ten: x[0], y: [] }); else { if (!n.length) n.push({ ten: "", y: [] }); n.at(-1).y.push(x); } });
     return n.filter(g => g.y.length).map(g => `${g.ten ? `<h3>${esc(g.ten)}</h3>` : ""}<ul>${g.y.map(dongY).join("")}</ul>`).join(""); };
+  // Trang kiến thức: phần riêng của chuyên đề đứng trước, ý đã có nguyên văn ở chuyên đề trước gom vào "Nhắc lại phần chung" cho đỡ dài
+  const veKT = p => { const cu = new Set(mon.phan.slice(0, mon.phan.indexOf(p)).flatMap(x => (x.kienThuc || []).map(y => JSON.stringify(y)))), lap = y => y.length > 1 && cu.has(JSON.stringify(y)), ds = p.kienThuc || [], n = ds.filter(lap).length, doc = docThem(p), rieng = nhomKT(ds.filter(y => !lap(y))) + doc.map(baiDoc).join("");
+    return rieng + (n ? `<details class="tbuoi-doc"${rieng ? "" : " open"}><summary>🔁 Nhắc lại phần chung (${n} ý)</summary><div class="tbuoi-ltnd">${nhomKT(ds.filter(y => y.length === 1 || lap(y)))}</div></details>` : ""); };
   const $ = s => box.querySelector(s);
   // Bài tự thêm: duyệt chuyên đề từ cuối lên để "toàn thân" khớp trước "thân"
   const phanCuaLT = l => [...mon.phan].reverse().find(p => p.tuKhoa && new RegExp(p.tuKhoa, "i").test(l.ten));
   const docThem = p => tt.lt.filter(l => phanCuaLT(l) === p);
-  const baiDoc = l => `<details class="tbuoi-doc"><summary>📘 ${esc(l.ten)}</summary><div class="tbuoi-ltnd">${veLT(l.id)}</div>${tt.quanLy ? `<button type="button" class="btn small" data-tbuoi-sua="${esc(l.id)}">Sửa bài này</button>` : ""}</details>`;
+  const baiDoc = (l, _, ds) => `<details class="tbuoi-doc"${ds?.length === 1 ? " open" : ""}><summary>📘 ${esc(l.ten)}</summary><div class="tbuoi-ltnd">${veLT(l.id)}</div>${tt.quanLy ? `<button type="button" class="btn small" data-tbuoi-sua="${esc(l.id)}">Sửa bài này</button>` : ""}</details>`;
 
   function khung() {
     const md = mon.moDau || MO_DAU;
@@ -146,7 +149,7 @@ export function taoTheoBuoi(box, { nutNop, nop, ghiNop, nutChua, moChuyenDe, dan
     if (xemSo) $(".tbuoi-bai").innerHTML = giaoVien ? `<p class="eyebrow">Sổ lỗi</p><h2>Sổ lỗi cả lớp</h2><p class="muted">Học viên tích lỗi ở cuối mỗi buổi, web gộp lại ở đây. Lỗi nhiều em mắc nhất đứng đầu.</p>${veLoiLop(null)}` : veSoLoi(soLoi);
     else if (kt) { const dauP = ds.find(x => x.phan === kt.phan);
       $(".tbuoi-bai").innerHTML = `<p class="eyebrow">Kiến thức chuyên đề</p><h2>${esc(kt.phan)}</h2><p class="muted">Đọc phần này trước, rồi vẽ ${kt.buoi.length} buổi. Mỗi buổi nộp 1 bài trên lớp, 1 bài về nhà: đủ ${kt.buoi.length * 2} bài mới lên chuyên đề sau.</p>
-        <div class="tbuoi-khoi tbuoi-kt">${nhomKT(kt.kienThuc || [])}${docThem(kt).map(baiDoc).join("")}</div>
+        <div class="tbuoi-khoi tbuoi-kt">${veKT(kt)}</div>
         ${dauP ? `<div class="tbuoi-chuyen"><span></span><button class="btn small primary" type="button" data-tbuoi="${esc(dauP.id)}">Vào ${esc(dauP.nhan.toLowerCase())}: ${esc(dauP.ten)} →</button></div>` : ""}`; }
     else if (khoa(mon.phan.findIndex(p => p.phan === b.phan))) { const n = mon.phan.findIndex(p => p.phan === b.phan), k = khoa(n);
       $(".tbuoi-bai").innerHTML = `<p class="eyebrow">${esc(b.phan)}</p><h2>🔒 ${esc(b.nhan)}: ${esc(b.ten)}</h2>

@@ -388,7 +388,7 @@ const KHUNG = {
    {
     "phan": "Toàn thân: chép bài của lớp",
     "ghiChu": "",
-    "tuKhoa": "",
+    "tuKhoa": "chép bài",
     "buoi": [
      {
       "id": "hhn-chep-1",
@@ -419,7 +419,7 @@ const KHUNG = {
    {
     "phan": "Toàn thân: vẽ theo ảnh người thật",
     "ghiChu": "không giới hạn số buổi, vẽ càng nhiều càng tốt",
-    "tuKhoa": "",
+    "tuKhoa": "vẽ theo ảnh",
     "buoi": [
      {
       "id": "hhn-anh-1",
@@ -442,7 +442,7 @@ const KHUNG = {
    {
     "phan": "Toàn thân: vẽ mẫu người thật",
     "ghiChu": "không giới hạn số buổi, vẽ càng nhiều càng tốt",
-    "tuKhoa": "",
+    "tuKhoa": "vẽ mẫu người thật",
     "buoi": [
      {
       "id": "hhn-that-1",
@@ -472,7 +472,7 @@ const KHUNG = {
    {
     "phan": "Mắt tượng tròn",
     "ghiChu": "đủ 4 góc",
-    "tuKhoa": "",
+    "tuKhoa": "mắt tượng",
     "buoi": [
      {
       "id": "tg-mat",
@@ -487,7 +487,7 @@ const KHUNG = {
    {
     "phan": "Mũi tượng tròn",
     "ghiChu": "đủ 4 góc",
-    "tuKhoa": "",
+    "tuKhoa": "mũi tượng",
     "buoi": [
      {
       "id": "tg-mui",
@@ -502,7 +502,7 @@ const KHUNG = {
    {
     "phan": "Môi tượng tròn",
     "ghiChu": "đủ 4 góc",
-    "tuKhoa": "",
+    "tuKhoa": "môi tượng",
     "buoi": [
      {
       "id": "tg-moi",
@@ -517,7 +517,7 @@ const KHUNG = {
    {
     "phan": "Tai tượng tròn",
     "ghiChu": "đủ 4 góc",
-    "tuKhoa": "",
+    "tuKhoa": "tai tượng",
     "buoi": [
      {
       "id": "tg-tai",
@@ -532,7 +532,7 @@ const KHUNG = {
    {
     "phan": "Tượng trung niên",
     "ghiChu": "5 con, mỗi con 4 góc",
-    "tuKhoa": "",
+    "tuKhoa": "trung niên",
     "buoi": [
      {
       "id": "tg-trung-nien-chinh-dien",
@@ -579,7 +579,7 @@ const KHUNG = {
    {
     "phan": "Tượng thanh niên",
     "ghiChu": "5 con, mỗi con 4 góc",
-    "tuKhoa": "",
+    "tuKhoa": "thanh niên",
     "buoi": [
      {
       "id": "tg-thanh-nien-1-a",
@@ -626,7 +626,7 @@ const KHUNG = {
    {
     "phan": "Tượng đầu lâu và lột cơ",
     "ghiChu": "8 bài, đủ góc",
-    "tuKhoa": "",
+    "tuKhoa": "đầu lâu|lột cơ",
     "buoi": [
      {
       "id": "tg-dau-lau",
@@ -649,7 +649,7 @@ const KHUNG = {
    {
     "phan": "Tượng bà già và ông già",
     "ghiChu": "nếp nhăn, bọng mắt, má hóp",
-    "tuKhoa": "",
+    "tuKhoa": "bà già|ông già",
     "buoi": [
      {
       "id": "tg-ba-gia",
@@ -672,7 +672,7 @@ const KHUNG = {
    {
     "phan": "Tượng trẻ con",
     "ghiChu": "nữ và nam, mỗi con 4 góc",
-    "tuKhoa": "",
+    "tuKhoa": "trẻ con",
     "buoi": [
      {
       "id": "tg-tre-con",
@@ -695,7 +695,7 @@ const KHUNG = {
    {
     "phan": "Tượng thi các năm",
     "ghiChu": "10 con, mỗi con 4 góc",
-    "tuKhoa": "",
+    "tuKhoa": "tượng thi",
     "buoi": [
      {
       "id": "tg-thi-chinh-dien",
@@ -782,7 +782,7 @@ const KHUNG = {
    {
     "phan": "Tượng Tây",
     "ghiChu": "4 con, mỗi con 4 góc",
-    "tuKhoa": "",
+    "tuKhoa": "tượng tây",
     "buoi": [
      {
       "id": "tg-tay-chinh-dien",
@@ -821,7 +821,7 @@ const KHUNG = {
    {
     "phan": "Tượng nâng cao",
     "ghiChu": "tượng Việt khó, 4 con, mỗi con 4 góc",
-    "tuKhoa": "",
+    "tuKhoa": "nâng cao",
     "buoi": [
      {
       "id": "tg-nc-1",
