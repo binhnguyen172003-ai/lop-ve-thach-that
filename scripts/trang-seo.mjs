@@ -51,14 +51,14 @@ const TRANG = [
     lichThi: x => x.truong === "XD" || x.truong === "QG" || (x.truong === "HAU" && /Khối V/.test(x.dot)),
     anh: [["hoan-vua", "Bài hình hoạ tượng của học viên lớp"], ["bao-sac-do", "Bài bố cục sắc độ Mỹ thuật 2 của học viên lớp"], ["nam-sac-do", "Bài Mỹ thuật 2 của học viên lớp"]] },
   { slug: "lop-ve-binh-phu", nhan: "Lớp vẽ Bình Phú", coso: "Bình Phú",
-    title: "Lớp vẽ Bình Phú, Thạch Thất · Luyện thi H, V",
+    title: "Lớp vẽ Bình Phú, Thạch Thất · Luyện thi Khối H - V",
     mota: "Lớp vẽ tại Nủa, Bình Phú, Thạch Thất: có lớp tất cả các tối trong tuần, học màu cả ngày Chủ nhật. Xem lịch học, chỉ đường và học thử 1 tuần.",
     h1: "Lớp vẽ ở Bình Phú, Thạch Thất",
     mo: "Cơ sở Bình Phú có lớp cả 7 tối trong tuần, phần lớn là hình hoạ. Em bận học ở trường vẫn dễ chọn được buổi. Chủ nhật học màu cả sáng và chiều.",
     hop: ["Em cần tập hình hoạ nhiều buổi mỗi tuần.", "Em thi Khối V, cần Mỹ thuật 2 đi cùng hình hoạ.", "Em chỉ rảnh buổi tối ngày thường."],
     anh: [["bao-tuong", "Bài hình hoạ tượng cơ bản của học viên lớp"], ["thuy-chan-dung", "Bài chân dung của học viên lớp"]] },
   { slug: "lop-ve-kim-quan", nhan: "Lớp vẽ Kim Quan", coso: "Kim Quan",
-    title: "Lớp vẽ Kim Quan, Thạch Thất · Luyện thi H, V",
+    title: "Lớp vẽ Kim Quan, Thạch Thất · Luyện thi Khối H - V",
     mota: "Lớp vẽ tại 162 đường 84, Kim Quan, Thạch Thất: học màu tối thứ 5, thứ 7 và Chủ nhật, có hình hoạ và Mỹ thuật 2. Học thử 1 tuần.",
     h1: "Lớp vẽ ở Kim Quan, Thạch Thất",
     mo: "Cơ sở Kim Quan nằm trên đường 84, dạy nhiều buổi màu nhất: tối thứ 5, thứ 7 và Chủ nhật. Hình hoạ học tối thứ 6 và chiều Chủ nhật, Mỹ thuật 2 học tối thứ 3.",
@@ -121,7 +121,7 @@ function jsonld(t) {
   return JSON.stringify({ "@context": "https://schema.org", "@graph": g }).replace(/</g, "\\u003c");
 }
 
-const chan = tien => `<b>${TEN}</b> (${e(TEN_KHAC)}) · Luyện thi năng khiếu Khối H, V
+const chan = tien => `<b>${TEN}</b> (${e(TEN_KHAC)}) · Luyện thi năng khiếu Khối H - V
 <div class="chan-lop">${LIEN_HE.coSo.map(c => `<span>${e(c.ten)}: ${e(c.diaChi)}</span>`).join("")}<span>Gọi <a class="so" href="${GOI}">${e(LIEN_HE.sdt)}</a> · Zalo <a class="so" href="${e(ZALO)}" target="_blank" rel="noopener">${e(LIEN_HE.zaloHienThi)}</a></span>
 <span class="chan-link">${TRANG.map(t => `<a href="${tien}${t.slug}/">${e(t.nhan)}</a>`).join("")}</span></div>`;
 

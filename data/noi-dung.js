@@ -250,7 +250,7 @@ export const MUC_TIEU = {
 // nghi: true = đang nghỉ, ẩn khỏi web (quản lý bấm "Cho dạy lại" để hiện lại).
 // truong: dùng mã ở bảng TRUONG phía trên (HAU, MTCN…) để có đúng màu trường.
 export const GIAO_VIEN = [
-  { ten: "Nguyễn Đình Bình", vaiTro: "Quản lý lớp", khoi: "Khối H, V", truong: "", nganh: "Phụ trách chuyên môn và lộ trình luyện thi của lớp", chinh: true },
+  { ten: "Nguyễn Đình Bình", vaiTro: "Quản lý lớp", khoi: "Khối H - V", truong: "", nganh: "Phụ trách chuyên môn và lộ trình luyện thi của lớp", chinh: true },
   { ten: "Cấn Hải An", vaiTro: "Giảng viên", khoi: "Khối V", truong: "HAU", nganh: "Sinh viên Kiến trúc · kiểm soát chất lượng giảng dạy", anh: "can-hai-an", nghi: true },
   { ten: "Đỗ Hữu Trường", vaiTro: "Trợ giảng", khoi: "Khối V", truong: "HAU", nganh: "Sinh viên Kiến trúc, học viên lớp Thạch Thất khoá 2026 · tượng, Mỹ thuật 2", anh: "do-huu-truong", chanDung: "assets/img/giao-vien/do-huu-truong-chan-dung.webp" },
   { ten: "Bùi Anh Đức", vaiTro: "Trợ giảng", khoi: "Khối H", truong: "MTCN", nganh: "Sinh viên Mỹ thuật Công nghiệp · chân dung và người cơ bản", anh: "bui-anh-duc", chanDung: "assets/img/giao-vien/bui-anh-duc-chan-dung.webp" },
