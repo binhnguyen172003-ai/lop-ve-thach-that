@@ -13,7 +13,7 @@ async function mo(page, trang) {
   await page.addInitScript(() => localStorage.setItem("lvkv-phien", JSON.stringify({ mail: "an@x", ten: "Lê An", approved: true, hv: { ten: "Lê An", namSinh: 2010 } })));
   await page.route("**/assets/js/app.js?*", async r => r.fulfill({ contentType: "text/javascript", body: (await doc("assets/js/app.js")).toString() + `
     window.luu = []; const chung = () => { nopDriveUrl = "https://script.google.com/macros/s/thu/exec"; user.uid = "u"; user.getIdToken = async () => "tk"; homework = [{ id: "cu", ten: "Bài cũ", han: "2026-01-01" }, { id: "f", ten: "Khối hộp", han: "2099-12-30" }, { id: "g", ten: "Lọ hoa", han: "2099-12-25" }]; };
-    window.hv = () => { chung(); myHv = { ten: "Lê An", namSinh: 2010 }; myProgress = { bai: {}, baitap: {} }; myFeedback = window.fbMoi ? { f: window.fbMoi } : {}; luuTienDo = async x => { window.luu.push(x); }; renderHomework(); renderTiles(); };
+    window.hv = () => { chung(); myHv = { ten: "Lê An", namSinh: 2010 }; myProgress = { bai: {}, baitap: window.daNop ? { cu: 1 } : {} }; myFeedback = window.fbMoi ? { f: window.fbMoi } : {}; luuTienDo = async x => { window.luu.push(x); }; renderHomework(); renderTiles(); };
     window.gv = () => { chung(); isTeacher = true; approved = false; roster = [{ id: "an@x", ten: "Lê An" }]; progressAll = { "an@x": { baitap: { f: Date.now() }, driveBai: { f: "https://drive.google.com/drive/folders/hv1" } } }; db = {}; doc = (...a) => a.slice(1).join("/"); setDoc = async (r, d) => { window.luu.push([r, d]); }; renderHomework(); };` }));
   await page.goto("/" + trang); await page.waitForFunction(() => window.hv); await page.waitForTimeout(500); return { loi, goi };
 }
@@ -46,7 +46,7 @@ test("chữa trên ảnh: giáo viên khoanh rồi yêu cầu sửa; học viên
   await page.screenshot({ path: test.info().outputPath("xem.png") }); expect(loi).toEqual([]);
 });
 test("album: chỉ tải ảnh nhỏ khi cần, lần sau lấy từ máy, lọc theo môn", async ({ page }) => {
-  const { loi, goi } = await mo(page, "#tong-quan"); await page.evaluate(() => window.hv()); const anh = () => goi.filter(g => g.viec === "anh");
+  const { loi, goi } = await mo(page, "#tong-quan"); await page.evaluate(() => { window.daNop = true; window.hv(); }); const anh = () => goi.filter(g => g.viec === "anh");
   expect(goi.length).toBe(0); await page.locator("[data-album]").click(); await expect(page.locator(".cb-ss img[src]")).toHaveCount(2); expect(anh().length).toBe(1); expect(anh()[0].nho).toBe(1);
   await expect(page.locator(".cb-ss")).toContainText("Bài 1"); await expect(page.locator(".cb-ss")).toContainText("Bài 10");
   await page.locator("[data-cb-them]").click(); await expect(page.locator(".cb-luoi img[src]")).toHaveCount(6); expect(anh().length).toBe(2); await page.screenshot({ path: test.info().outputPath("album.png") });

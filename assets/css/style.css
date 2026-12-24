@@ -5319,8 +5319,8 @@ main:not(#v-home) .dtn-to h2{margin:26px 0 2px;text-align:center;text-transform:
 .dtn-khoi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;margin:0 0 14px;border:1px solid var(--rule);border-radius:14px;max-width:420px}.dtn-khoi button{display:flex;align-items:baseline;justify-content:center;gap:8px;min-height:46px;border:0;border-radius:10px;background:none;color:var(--ink);font:700 1rem var(--f-body);cursor:pointer;align-content:center;flex-wrap:wrap}.dtn-khoi small{font-size:.82rem;font-weight:500;opacity:.75}.dtn-khoi [aria-pressed="true"]{background:var(--ink);color:var(--paper)}
 .dtn-ghi{margin:0 0 12px;max-width:62ch;font-size:.92rem;line-height:1.55}.dtn-to .dtn-luuy{margin-top:14px}
 
-/* Anh chị trên điện thoại: chuông và Bé Chì vào nút Thêm, màn hình chỉ còn thanh dưới */
-@media(max-width:760px){body.la-nv.co-tab #tl-cum>.tl-nut,body.la-nv.co-tab #tl-bong{display:none!important}}
+/* Người trong lớp trên điện thoại: chuông và Bé Chì vào nút Thêm, màn hình chỉ còn thanh dưới */
+@media(max-width:760px){body.la-nv.co-tab #tl-cum>.tl-nut,body.la-nv.co-tab:not(.lb-mo) #tl-bong{display:none!important}}
 .them-luoi button{font:inherit;font-weight:600;text-align:left;cursor:pointer}
 
 /* Vận hành → Báo cáo */
@@ -5362,3 +5362,26 @@ main:not(#v-home) .dtn-to h2{margin:26px 0 2px;text-align:center;text-transform:
 .dash-mt .dn-kq{display:block;margin:0;line-height:1.5}.dn-kq b.to{font-size:1.5rem}
 .dn-lan{list-style:none;margin:0;padding:0}.dn-lan li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;border-top:1px solid var(--rule);padding:6px 0}.dn-lan span{display:grid;font-size:.86rem;line-height:1.35;min-width:0}.dn-lan small{color:var(--graphite)}
 .dn-lan em{font-style:normal;font-size:.82rem}.dn-lan em.len{color:var(--ok)}.dn-lan em.xuong{color:var(--warn)}.dn-lan button{min-width:44px;min-height:44px;border:0;background:none;color:var(--graphite);font:inherit;cursor:pointer}
+
+/* ===== Gọn cho người mới (24/12/2026) ===== */
+.dash-moi{border-color:var(--accent)}.dash-moi ol{list-style:none;margin:0;padding:0}
+.dash-moi li{display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--rule)}.dash-moi li:first-child{border:0;padding-top:4px}
+.dash-moi li>i{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;border:1.5px solid var(--rule);font:700 .95rem/1 var(--f-body)}.dash-moi li.toi>i{border-color:var(--accent);color:var(--accent)}.dash-moi li.xong>i{background:var(--ok);border-color:var(--ok);color:var(--paper)}
+.dash-moi li b,.dash-moi li small{display:block;line-height:1.4}.dash-moi li small{color:var(--graphite);font-size:.86rem}.dash-moi li.xong b{color:var(--graphite);font-weight:600}.dash-moi li .btn{min-width:72px}
+.dash-nua{margin-top:14px}.dash-nua>summary{display:flex;align-items:center;min-height:52px;padding:0 18px;border:1px solid var(--rule);border-radius:24px;background:var(--sheet);font-weight:700;cursor:pointer;list-style:none}.dash-nua>summary::-webkit-details-marker{display:none}
+.dash-nua>summary::after{content:"+";margin-left:auto;font-size:1.3rem;font-weight:500;color:var(--accent)}.dash-nua[open]>summary::after{content:"−"}.dash-nua>.dash-luoi{margin-top:14px}
+#v-tong-quan.nua-dong #acc-tiles,#v-tong-quan.nua-dong #xep-hang{display:none}
+@media(min-width:760px){.dash-luoi>.dash-buoi+.hn-the{grid-column:span 2}.dash-luoi>.dash-nx~.dash-mt{grid-column:1/-1}.dash-moi{grid-column:1/-1}.dash-moi ol{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}.dash-moi li,.dash-moi li:first-child{border:0;padding:4px 0}.dash-nua>.dash-luoi{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}.dash-nua .dash-lt{grid-column:auto!important}}
+@media(max-width:760px){
+  /* thanh dưới: nút nào cũng có chữ */
+  body.co-tab .tab-duoi a,body.co-tab .tab-duoi a:not([aria-current="page"]){align-content:end}
+  body.co-tab .tab-duoi a:not([aria-current="page"]) span,body.co-tab .tab-duoi.luot a[aria-current="page"]:not(.gan) span{position:static;width:auto;height:auto;clip:auto;max-width:100%;overflow:hidden;font-weight:600;transform:translateY(-2px)}
+  body.co-tab .tab-duoi a:not([aria-current="page"]):not(.gan) svg{transform:translateY(-3px)}
+  .dash-nop .an-dt{display:none}   /* em mới chưa có ảnh: Album nằm trong nút Thêm */
+  /* lối đi nhanh trùng với thanh dưới và nút Thêm */
+  #dash .dash-nua~.dash-nhanh{display:none}
+  /* Khoá học, eBook nằm trong nút Thêm */
+  body.co-tab :is(#v-bai-tap,#v-giao-trinh,#v-de-thi) .tabs.gom :is([href="#khoa-hoc"],[href="#ebook"]){display:none}
+  /* trong lớp không lặp lại địa chỉ, số điện thoại ở cuối mỗi màn */
+  body.co-tab:has(#v-home[hidden]) footer :is(.chan-lop,.chan-link){display:none}
+}

@@ -20,6 +20,7 @@ test("bài hạn hôm nay không bị tính quá hạn ở bất kỳ giờ nào
 test("học viên chọn buổi, báo đến lớp, báo đã vẽ; dữ liệu lưu đúng chỗ", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-12-21T12:00:00Z"));          // thứ 2, 19h
   await mo(page, "#tong-quan", false);
+  if (await page.locator("[data-bd-lich]").count()) await page.locator("[data-bd-lich]").click(); else await page.locator("#hn-lich > summary").click();   // bảng chọn buổi gập sẵn cho gọn
   await page.locator('[data-hn-buoi="T2-toi"]').click(); await page.locator('[data-hn-di$="|co"]').click();
   await expect(page.locator("#hn-the")).toContainText("Em đã báo đến lớp"); await expect(page.locator(".hn-tuan .co")).toHaveCount(1);
   await expect(page.locator('#hn-lich a[href*="BYDAY%3DMO"]')).toHaveCount(1);
@@ -65,9 +66,11 @@ test("vòng xoay giáo viên: người nghỉ và thẻ thêm chỉ quản lý t
   await page.locator("#giao-vien").screenshot({ path: info.outputPath("nghi.png") });
   await page.locator("#gv-dots button").last().click(); await page.waitForTimeout(700); await page.locator("#gv-add").click(); await expect(page.locator("#gv-profile")).toBeVisible();
 });
-test("đã đăng nhập: bấm Tài khoản hiện bảng gọn, Khoá học và eBook nằm trong Bài tập", async ({ page }, info) => {
+test("đã đăng nhập: bấm Tài khoản hiện bảng gọn, Khoá học và eBook nằm trong Bài tập, trên điện thoại nằm trong nút Thêm", async ({ page }, info) => {
   await mo(page, "", false); await page.evaluate(() => document.querySelector("#nav-acct").classList.add("has-ka")); await page.locator("#nav-acct").click();
   await expect(page.locator('#acct-p a[href="#bai-tap"]')).toBeVisible(); await expect(page.locator('#acct-p a[href="#khoa-hoc"]')).toHaveCount(0);
   await page.screenshot({ path: info.outputPath("acct.png") });
-  await page.locator('#acct-p a[href="#bai-tap"]').click(); await page.locator('#v-bai-tap .tabs.gom a[href="#ebook"]').click(); await expect(page.locator("#v-ebook")).toBeVisible();
+  await page.locator('#acct-p a[href="#bai-tap"]').click(); const the = page.locator('#v-bai-tap .tabs.gom a[href="#ebook"]');
+  if (await the.isVisible()) await the.click(); else { await page.locator('#tab-duoi [href="#them"]').click(); await page.locator('.them-luoi [href="#ebook"]').click(); }
+   await expect(page.locator("#v-ebook")).toBeVisible();
 });

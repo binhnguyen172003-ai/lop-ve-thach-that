@@ -690,7 +690,7 @@ window.__troLy = {
 // Khung chat đổi theo người xem: khách = tư vấn tuyển sinh, học viên = Bé Chì trợ lý học tập
 function hopVaiTro() {
   const k = khach();
-  $("#tl-nhac-nut").hidden = k; document.body.classList.toggle("la-nv", ["ql", "gv"].includes(nguoi?.vaiTro));
+  $("#tl-nhac-nut").hidden = k; document.body.classList.toggle("la-nv", !k);   // người trong lớp: điện thoại không có nút nổi, vào từ nút Thêm
   $("#tl-chat .tl-av").textContent = k ? "🎨" : "✏️";
   $("#tl-chat header b").textContent = k ? "Tư vấn Lớp Vẽ Thạch Thất" : "Bé Chì";
   $("#tl-che").textContent = k ? "Thường trả lời ngay · học thử 1 tuần" : "Trợ lý học tập của lớp";
