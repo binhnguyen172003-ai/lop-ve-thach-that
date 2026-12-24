@@ -473,7 +473,8 @@ function route() {
     if (trang && trang.id !== "v-home" && PAGES.includes(trang.id.slice(2))) {
       history.replaceState(history.state, "", "#" + trang.id.slice(2)); route();
       // mục có thể còn ẩn tới khi dữ liệu / quyền tải xong: chờ tối đa 4 giây rồi mới cuộn
-      let lan = 0; const cho = () => { if (location.hash !== "#" + trang.id.slice(2)) return; if (el.offsetParent) cuonToi(el); else if (++lan < 20) setTimeout(cho, 200); };
+      let lan = 0; const cho = () => { if (location.hash !== "#" + trang.id.slice(2)) return; if (!el.offsetParent) hienPhan(el);   // mục nằm trong phần đang gập (Hạng của em trên điện thoại) thì mở phần đó ra
+        if (el.offsetParent) cuonToi(el); else if (++lan < 20) setTimeout(cho, 200); };
       requestAnimationFrame(() => setTimeout(cho, 60));
       return;
     }
@@ -4460,9 +4461,10 @@ function moMucThem() {
     .map(a => `<a href="${a.getAttribute("href")}"${a.dataset.acc === "van-hanh" && isTeacher ? ' data-vh-mo="ca"' : ""}${a.dataset.acc === page ? ' aria-current="page"' : ""}>${a.innerHTML.replace(/ id="[^"]*"/g, "")}</a>`);
   if (isAdmin) muc.push('<a href="#hoa-cu"><i aria-hidden="true">🛒</i>Hoạ cụ</a>');
   // Trên điện thoại: chuông và Bé Chì nằm trong bảng này, không nổi trên màn hình nữa
-  if (window.__troLy?.mo) muc.push(`<button type="button" data-tl="nhac"><i aria-hidden="true">🔔</i>Nhắc việc${window.__troLy.soNhac() ? ` <span class="nbadge num">${window.__troLy.soNhac()}</span>` : ""}</button>`, '<button type="button" data-tl="chat"><i aria-hidden="true">✏️</i>Hỏi Bé Chì</button>');
+  if (window.__troLy?.mo) muc.push(`<button type="button" data-tl="nhac"><i aria-hidden="true">🔔</i>Nhắc việc${window.__troLy.soNhac() ? ` <span class="nbadge num">${window.__troLy.soNhac()}</span>` : ""}</button>`);
   if (!isTeacher) muc.unshift('<button type="button" data-tinh-diem><i aria-hidden="true">🎯</i>Tính điểm</button>');
   if (!isTeacher) muc.push(...[["#lich-hoc", "📅", "Lịch học"], ["#hoa-cu", "🛒", "Đặt hoạ cụ"], ["#xep-hang", "🏆", "Hạng của em"], ["#noi-bat", "🖼️", "Bài vẽ của lớp"], [PINTEREST, "📌", "Bài mẫu"], ["#khoa-hoc", "🎬", "Khoá học"], ["#ebook", "📖", "eBook"]].map(([h, i, t]) => `<a href="${esc(h)}"${h.startsWith("#") ? "" : ' target="_blank" rel="noopener"'}><i aria-hidden="true">${i}</i>${t}</a>`));
+  if (window.__troLy?.mo) muc.unshift('<button type="button" data-tl="chat"><i aria-hidden="true">✏️</i>Hỏi Bé Chì</button>');   // đứng đầu: không biết mục nằm đâu thì hỏi Chì
   const { el, dong } = moHop(`<h3>Các mục khác</h3><div class="them-luoi">${muc.join("")}</div>`, "Các mục khác");
   el.querySelector("[data-tinh-diem]")?.addEventListener("click", () => { dong(); setTimeout(moTinhDiem, 60); });
   el.querySelectorAll("[data-tl]").forEach(b => b.onclick = () => { dong(); setTimeout(() => window.__troLy.mo(b.dataset.tl), 60); });
