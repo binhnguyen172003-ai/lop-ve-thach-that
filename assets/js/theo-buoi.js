@@ -2,7 +2,7 @@
 // Nội dung ở data/buoi-mon.js. Tiến độ lưu trong tiendo/<gmail>:
 //   buoi = { id: thời điểm } (chung mọi môn), dangMon = { mã môn: id buổi đang học }, soLoi = { id buổi: { mã lỗi: true } }.
 import { MO_DAU, PHAN_BUOI } from "../../data/bai-tap-buoi.js?v=20261224a";
-import { BUOI_MON, LOI } from "../../data/buoi-mon.js?v=20261224a";
+import { BUOI_MON, LOI } from "../../data/buoi-mon.js?v=20261224b";
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 // Trải các phần thành danh sách có số: buổi chính "1, 2…", khối mở rộng (tự chọn) "MR1, MR2…"
@@ -19,7 +19,11 @@ export function hopLe(d) {
   return !!d && d.loai === "lvkv-giao-trinh-buoi" && !!d.mon && Object.keys(BUOI_MON).every(k => Array.isArray(d.mon[k]?.phan) && d.mon[k].phan.every(p => p.phan && Array.isArray(p.buoi) && p.buoi.every(b => b.id && b.ten)));
 }
 let dayDu = null;
-export function napDayDu(d) { dayDu = hopLe(d) ? { ...d.mon, hhcb: ghepHHCB(d.mon.hhcb) } : null; return !!dayDu; }
+export function napDayDu(d) { dayDu = hopLe(d) ? { ...Object.fromEntries(Object.entries(d.mon).map(([ma, m]) => [ma, themTuKhoa(ma, m)])), hhcb: ghepHHCB(d.mon.hhcb) } : null; return !!dayDu; }
+// Từ khoá gắn bài vào chuyên đề nằm ở data/buoi-mon.js: tệp đã nạp từ trước để trống thì lấy ở đó
+function themTuKhoa(ma, m) {
+  return { ...m, phan: m.phan.map(p => ({ ...p, tuKhoa: p.tuKhoa || BUOI_MON[ma]?.phan.find(q => q.phan === p.phan)?.tuKhoa || "" })) };
+}
 // Hình hoạ cơ bản: buổi luôn lấy từ data/bai-tap-buoi.js, tệp đã nạp chỉ bổ sung phần kiến thức (nạp bản cũ cũng không làm lộ trình lùi lại)
 function ghepHHCB(m) {
   const kt = Object.fromEntries(m.phan.flatMap(p => p.buoi).map(b => [b.id, b.kienThuc]));

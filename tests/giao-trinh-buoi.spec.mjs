@@ -62,3 +62,14 @@ test("trang kiến thức: phần riêng đứng trước, ý trùng chuyên đ�
   await mo(0); await expect(nhac).toHaveCount(0); await expect(kt).toContainText("Lên bóng"); await mo(1); await expect(nhac).toHaveCount(1); expect(await nhac.evaluate(x => x.open)).toBe(false); await expect(nhac.locator("h3")).toHaveText("Quy trình chung");
   expect(await kt.locator("details").first().evaluate(x => [x.open, x.textContent.includes("Khối kép: bài thử")])).toEqual([true, true]); await expect(kt.locator(":scope > h3")).toHaveText(["Riêng"]);
 });
+// Lỗi thật 24/12/2026: tệp nội dung nạp từ trước để trống từ khoá, 15 bài tượng và toàn thân nằm ngoài chuyên đề
+test("Tệp nội dung cũ để trống từ khoá: bài đọc thêm vẫn vào đúng chuyên đề", async ({ page }) => {
+  const cu = structuredClone(mon); for (const m of ["tuong", "hhn"]) for (const p of cu[m].phan) if (m === "tuong" || /chép bài|theo ảnh|mẫu người thật/.test(p.phan)) p.tuKhoa = "";
+  const loi = await moTrang(page, JSON.stringify({ loai: "lvkv-giao-trinh-buoi", mon: cu }));
+  const B = [["Hình hoạ tượng · Khối V", "Mắt tượng tròn: hốc mắt", "Mắt tượng tròn"], ["Hình hoạ tượng · Khối V", "Tượng thi: đọc nhanh", "Tượng thi các năm"], ["Hình hoạ tượng · Khối V", "Tượng nâng cao: thần thái", "Tượng nâng cao"], ["Hình hoạ người · Khối H", "Toàn thân, vẽ theo ảnh: khác ở đâu", "Toàn thân: vẽ theo ảnh người thật"]];
+  await page.evaluate(b => gtBai(b), B.map(([khoa, ten], i) => ({ id: "t" + i, khoa, ten, loai: "noi-dung", buoc: [], noidung: "thử" })));
+  for (const [khoa, ten, phan] of B) { await page.click(`#course-tabs [data-c="${khoa}"]`); if (!(await page.locator(".tbuoi-ds").evaluate(d => d.open))) await page.click(".tbuoi-ds > summary");
+    await page.locator(`.tbuoi-ds-trong [data-tbuoi-kt="${mon[khoa.includes("tượng") ? "tuong" : "hhn"].phan.findIndex(p => p.phan === phan)}"]`).click();
+    await expect(page.locator(".tbuoi-bai h2")).toHaveText(phan); await expect(page.locator(".tbuoi-bai")).toContainText(ten); }
+  expect(loi).toEqual([]);
+});
