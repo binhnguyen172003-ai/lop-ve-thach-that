@@ -56,7 +56,7 @@ async function loadFirebase() {
 /* ---------- Nhật ký sửa: ghi lại ai thêm/sửa/xoá dữ liệu quan trọng, kèm bản trước và sau ----------
    Chỉ ghi thao tác của giáo viên/quản lý. Quản lý xem và khôi phục ở Vận hành → Nhật ký sửa. */
 const NK_BANG = new Set(["hocvien", "giaovien", "nhanxet", "diemdanh", "baitap", "giaotrinh", "lichnhac", "tiendo", "xephang", "baive", "bantin", "kho", "thongbao",
-  "congviec", "doiten", "caday", "trucnhat", "thithu", "thithubai", "suco", "bangiao", "kiemtra", "doica", "luongdc", "bangluong", "suacong"]);
+  "congviec", "doiten", "caday", "trucnhat", "thithu", "thithubai", "suco", "bangiao", "kiemtra", "doica", "luongdc", "bangluong", "suacong", "admins"]);
 const nkGoc = {};
 const nkCan = ref => isTeacher && ref && ref.parent && !ref.parent.parent && NK_BANG.has(ref.parent.id) && !String(ref.id).startsWith("_");
 const nkJson = d => { try { const t = JSON.stringify(d); return t.length > 600000 ? "(quá lớn)" : t; } catch (e) { return "(quá lớn)"; } };
@@ -2079,7 +2079,7 @@ $("#dk-copy").onclick = () => copyText($("#dk-text").textContent, $("#dk-status"
 const configured = !String(firebaseConfig.apiKey || "").startsWith("DAN_");
 let app, auth, db;
 
-let teachers = [], feedbackAll = {}, myFeedback = {};
+let quanLy = [], quanLyLoi = "", teachers = [], feedbackAll = {}, myFeedback = {};
 let diemdanhAll = {}, myDiemdanh = {}, myHv = null, hvTuMayChu = false, myChucVu = "", myGvDoc = null;
 let troLyDaTai = { diemDanh: false, diem: false, bai: false, tienDo: false };
 const fastData = createSessionData();
@@ -3835,6 +3835,35 @@ function renderTeachers() {
       .finally(() => { sel.disabled = false; }); });
 }
 
+/* ---------- Tài khoản quản lý: Gmail chủ lớp cấp quyền cho Gmail khác (bảng admins) ---------- */
+const laChuLop = () => mail === ADMIN_EMAIL.toLowerCase() || quanLy.some(a => a.id === mail && a.chu === true);
+function renderQuanLy() {
+  const o = $("#ql-admin"); if (!o) return;
+  if (!isAdmin) { o.innerHTML = ""; return; }
+  if (quanLyLoi) { o.innerHTML = `<p class="muted">${quanLyLoi === "permission-denied" ? "Máy chủ chưa nhận luật bảo mật mới nên chưa cấp quyền quản lý được." : "Chưa tải được danh sách quản lý. Kiểm tra mạng rồi tải lại trang."}</p>`; return; }
+  const goc = ADMIN_EMAIL.toLowerCase(), chu = laChuLop();
+  const ds = [{ id: goc, ten: "", chu: true, goc: true }, ...quanLy.filter(a => a.id !== goc)];
+  o.innerHTML = `<ul class="ql-ad">${ds.map(a => `<li><div><b>${esc(a.ten || a.id)}</b>${a.ten ? `<small>${esc(a.id)}</small>` : ""}</div><span class="chip ${a.chu ? "ok" : ""}">${a.goc ? "Chủ lớp · gốc" : a.chu ? "Chủ lớp · dự phòng" : "Quản lý"}</span>
+      ${chu && !a.goc && a.id !== mail ? `<button type="button" class="btn small" data-rmql="${esc(a.id)}">Gỡ quyền</button>` : ""}</li>`).join("")}</ul>
+    ${chu ? `<form id="f-ql"><div class="fgrid"><label for="ql-ad-mail">Gmail<input id="ql-ad-mail" type="email" required autocomplete="off" autocapitalize="none" placeholder="tenem@gmail.com"></label><label for="ql-ad-ten">Tên<input id="ql-ad-ten" maxlength="80" autocomplete="off" placeholder="VD: Gmail phụ của Bình"></label></div>
+      <fieldset class="ql-ad-chon"><legend>Quyền</legend>
+        <label><input type="radio" name="ql-ad-q" value="chu"><span><b>Chủ lớp dự phòng</b><small>Toàn quyền như Gmail gốc, cấp và gỡ được quản lý khác. Dành cho Gmail thứ hai của chính anh.</small></span></label>
+        <label><input type="radio" name="ql-ad-q" value="ql" checked><span><b>Quản lý</b><small>Xem và sửa mọi dữ liệu lớp, kể cả bảng lương và số điện thoại. Không cấp quyền cho người khác được.</small></span></label></fieldset>
+      <button class="btn primary" type="submit">Cấp quyền</button></form>` : `<p class="muted">Chỉ chủ lớp cấp hoặc gỡ được quyền quản lý.</p>`}`;
+  $$("#ql-admin [data-rmql]").forEach(b => confirmButton(b, () => deleteDoc(doc(db, "admins", b.dataset.rmql)), "Bấm lần nữa để gỡ quyền"));
+  const f = $("#f-ql"); if (!f) return;
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const id = $("#ql-ad-mail").value.trim().toLowerCase(), ten = $("#ql-ad-ten").value.trim(), laChu = f.querySelector('[name="ql-ad-q"]:checked').value === "chu", nut = f.querySelector("button[type=submit]");
+    if (!/^[^@/\s]+@[^@/\s]+\.[^@/\s]+$/.test(id)) return toast("Gmail viết chưa đúng.", "err");
+    if (id === goc || id === mail) return toast("Gmail này đã là chủ lớp rồi.", "err");
+    if (!nut.dataset.chac) { nut.dataset.chac = 1; nut.textContent = `Bấm lần nữa: cấp cho ${id}`; f.oninput = () => { delete nut.dataset.chac; nut.textContent = "Cấp quyền"; f.oninput = null; }; return; }
+    nut.disabled = true; nut.textContent = "Đang lưu…";
+    try { await timed("Cấp quyền quản lý", setDoc(doc(db, "admins", id), { gmail: id, ten, chu: laChu, luc: Date.now(), nguoi: mail })); toast(`Đã cấp quyền cho ${id}. Đăng nhập web bằng Gmail đó là dùng được.`); renderQuanLy(); }
+    catch (er) { nut.disabled = false; delete nut.dataset.chac; nut.textContent = "Cấp quyền"; toast(er && er.code === "permission-denied" ? "Máy chủ chưa cho phép. Cần đưa luật bảo mật mới lên trước." : "Chưa lưu được. Kiểm tra mạng rồi thử lại.", "err"); }
+  };
+}
+
 function confirmButton(btn, act, ask = "Bấm lần nữa để xoá") {
   if (!btn) return;
   let armed = false, h; const label = btn.textContent;
@@ -4218,12 +4247,24 @@ function baoCuaEm(r, ngay, ca) {
   return bao ? `<span class="chip ${bao === "nghi" ? "line" : "ok"}">${bao === "nghi" ? "Em báo nghỉ" : "Em báo đã đến"}</span>` : (p.lichEm || []).includes(`${thu}-${ca}`) ? `<span class="chip line">Có lịch buổi này</span>` : "";
 }
 function ddCa(ngay, ca, cs) { const key = `${ngay}_${ca}`; return { da: roster.filter(r => (diemdanhAll[r.id] || {})[key] && csHoc(r, key).includes(cs)).length }; }
-function ddNgay(ngay) {
-  const o = {};
-  roster.forEach(r => { const dd = diemdanhAll[r.id] || {}; Object.keys(dd).filter(k => k.startsWith(ngay + "_")).forEach(k => {
-    const c = csHoc(r, k), ten = /kim/i.test(c) ? "Kim Quan" : /bình/i.test(c) ? "Bình Phú" : c || "Khác"; (o[ten] ||= {}); o[ten][dd[k]] = (o[ten][dd[k]] || 0) + 1; }); });
-  return o;
+// Số liệu học viên, bài tập trong một khoảng ngày (Vận hành → Báo cáo)
+function soBaoCao(tu, den) {
+  const trong = d => d >= tu && d <= den, cs = {}, hv = roster.filter(r => r.vaiTro !== "giaovien" && !teachers.some(t => t.id === r.id)); let nop = 0, cham = 0;
+  hv.forEach(r => {
+    Object.entries(diemdanhAll[r.id] || {}).forEach(([k, v]) => { if (!/^\d{4}-\d{2}-\d{2}_/.test(k) || !trong(k.slice(0, 10))) return;
+      const c = csHoc(r, k), o = cs[/kim/i.test(c) ? "Kim Quan" : /bình/i.test(c) ? "Bình Phú" : c || "Khác"] ||= { co: 0, vang: 0, phep: 0 };
+      if (coMat(v)) o.co++; else if (v === "vang" || v === "phep") o[v]++; });
+    Object.values((progressAll[r.id] || {}).baitap || {}).forEach(v => { const t = nopLuc(v); if (t > 1e12 && trong(ngayVNts(t))) nop++; });
+    Object.values(feedbackAll[r.id] || {}).forEach(f => { if (f && f.luc > 1e12 && trong(ngayVNts(f.luc))) cham++; });
+  });
+  return { cs, nop, cham, moi: hv.filter(r => r.duyetLuc && trong(ngayVNts(r.duyetLuc))).length };
 }
+function canXuLy() {
+  const hom = todayVN(), hv = roster.filter(r => r.vaiTro !== "giaovien" && !teachers.some(t => t.id === r.id)), hoc = hv.filter(r => r.nghiHoc !== true && !dangNghi(r, hom));
+  return { dangHoc: hoc.length, tamNghi: hv.length - hoc.length, choDuyet: reqCount, choCham: demChoCham(),
+    vangNhieu: hoc.map(r => [r.ten || r.id, thongKe(diemdanhAll[r.id], r, feedbackAll[r.id]).streak]).filter(x => x[1] >= 2).sort((a, b) => b[1] - a[1]) };
+}
+const demChoCham = () => homework.reduce((a, h) => a + roster.filter(r => { if (!giaoCho(h, r)) return false; const fb = feedbackAll[r.id]?.[h.id], nop = progressAll[r.id]?.baitap?.[h.id]; return (nop && !fb) || daNopLai(fb, nop); }).length, 0);
 (function setupDiemDanh() {
   // "Điểm danh lớp" ở thẻ Ca hôm nay: mở đúng ngày, ca, cơ sở của ca đó
   document.addEventListener("click", e => { const a = e.target.closest && e.target.closest("[data-dd-mo]"); if (!a) return;
@@ -4327,7 +4368,10 @@ function moMucThem() {
   const muc = $$("#acc-nav [data-acc]").filter(a => !a.hidden && (!co.has(a.getAttribute("href")) || (a.dataset.acc === "van-hanh" && !isAdmin)))
     .map(a => `<a href="${a.getAttribute("href")}"${a.dataset.acc === "van-hanh" && isTeacher ? ' data-vh-mo="ca"' : ""}${a.dataset.acc === page ? ' aria-current="page"' : ""}>${a.innerHTML.replace(/ id="[^"]*"/g, "")}</a>`);
   if (isAdmin) muc.push('<a href="#hoa-cu"><i aria-hidden="true">🛒</i>Hoạ cụ</a>');
-  moHop(`<h3>Các mục khác</h3><div class="them-luoi">${muc.join("")}</div>`, "Các mục khác");
+  // Anh chị trên điện thoại: chuông và Bé Chì nằm trong bảng này, không nổi trên màn hình nữa
+  if (isTeacher && window.__troLy?.mo) muc.push(`<button type="button" data-tl="nhac"><i aria-hidden="true">🔔</i>Nhắc việc${window.__troLy.soNhac() ? ` <span class="nbadge num">${window.__troLy.soNhac()}</span>` : ""}</button>`, '<button type="button" data-tl="chat"><i aria-hidden="true">✏️</i>Hỏi Bé Chì</button>');
+  const { el, dong } = moHop(`<h3>Các mục khác</h3><div class="them-luoi">${muc.join("")}</div>`, "Các mục khác");
+  el.querySelectorAll("[data-tl]").forEach(b => b.onclick = () => { dong(); setTimeout(() => window.__troLy.mo(b.dataset.tl), 60); });
 }
 // ---- Bảng điều khiển anh chị: biểu đồ hoạt động (kiểu Dashboard V12) ----
 const ngayVNts = ts => { const vn = new Date(ts + (new Date(ts).getTimezoneOffset() + 420) * 60000); return `${vn.getFullYear()}-${pad2(vn.getMonth() + 1)}-${pad2(vn.getDate())}`; };
@@ -4901,7 +4945,7 @@ function capNhatNhac() {
       });
       taiHoaCu(); { const x = hcHv && !dangNghi(myHv, hom) && hcHv.nhac(); if (x) ds.push(x); }
     } else {
-      const choCham = homework.reduce((a, h) => a + roster.filter(r => { if (!giaoCho(h, r)) return false; const fb = feedbackAll[r.id]?.[h.id], nop = progressAll[r.id]?.baitap?.[h.id]; return (nop && !fb) || daNopLai(fb, nop); }).length, 0);
+      const choCham = demChoCham();
       if (choCham) ds.push({ id: "cham-" + choCham, icon: "📝", muc: "gap", tieuDe: `${choCham} bài đang chờ chấm`, nd: "Có cả bài học viên đã nộp lại.", link: "#bai-tap", dich: "#hw-list" });
       if (tacVuM) ds.push(...tacVuM.nhac());
       if (isAdmin && reqCount) ds.push({ id: "duyet-" + reqCount, icon: "🙋", muc: "gap", tieuDe: `${reqCount} yêu cầu chờ duyệt`, link: "#duyet", dich: "#ql-duyet-h" });
@@ -5407,7 +5451,7 @@ async function onUser(u) {
   napAvatarMay(mail);
   clearTimeout(staffSaveTimer); cancelAnimationFrame(staffRenderFrame);
   staffReady = new Set(); staffSynced = new Set(); window.__rosterReady = false;
-  roster = []; requests = []; teachers = []; progressAll = {}; feedbackAll = {};
+  quanLy = []; quanLyLoi = ""; roster = []; requests = []; teachers = []; progressAll = {}; feedbackAll = {};
   for (const k in anhCho) delete anhCho[k];
   diemdanhAll = {}; myDiemdanh = {}; myHv = null; hvTuMayChu = false; troLyDaTai = { diemDanh: false, diem: false, bai: false, tienDo: false }; lvReset(); hcCauHinh = {}; hcCua = ""; hcDat = {};
   if (prevMail && prevMail !== mail) fastData.clear(prevMail);
@@ -5616,7 +5660,7 @@ async function onUser(u) {
   taiVanHanh().then(m => { if (!m || !user || mail !== (u.email || "").toLowerCase()) return;
     m.batDau({ db, fs: { collection, doc, getDoc, setDoc, deleteDoc, writeBatch, query, orderBy, where, limit, onSnapshot, deleteField }, themHuy: f => unsubs.push(f),
       mail, fastData, ten: (!isTeacher && myHv && myHv.ten) || (user && user.displayName) || mail.split("@")[0], isAdmin, isTeacher,
-      toast, moHop, nenAnh, homNay: todayVN, giaoVien: () => teachers, hocVien: () => roster, gvToi: () => myGvDoc, taiCSV, ddCa, ddNgay, doiCa: renderAttend, apTKB, moHoaCu: moHoaCuQL, ngayNghi: () => ngayNghi,
+      toast, moHop, nenAnh, homNay: todayVN, giaoVien: () => teachers, hocVien: () => roster, gvToi: () => myGvDoc, taiCSV, ddCa, soBaoCao, canXuLy, doiCa: renderAttend, apTKB, moHoaCu: moHoaCuQL, ngayNghi: () => ngayNghi,
       goiMay: async o => (await fetch(nopDriveUrl, { method: "POST", body: JSON.stringify({ ...o, token: await user.getIdToken() }) })).json() });
   });
   if (isAdmin) {
@@ -5624,6 +5668,10 @@ async function onUser(u) {
       requests = snap.docs.filter(d => d.id !== mail).map(d => ({ id: d.id, ...d.data() })); saveStaffData(); renderRequests();
       if (!svChecked) { svChecked = true; checkRules(); }
     });
+    listen(collection(db, "admins"), snap => {
+      quanLyLoi = ""; quanLy = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      if (!$("#ql-admin")?.contains(document.activeElement) || !$("#ql-ad-mail")?.value) renderQuanLy();   // đang gõ dở thì không vẽ lại
+    }, e => { quanLyLoi = (e && e.code) || "loi"; renderQuanLy(); });
     listen(collection(db, "doiten"), snap => {
       doiTen = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.luc || 0) - (b.luc || 0)); saveStaffData(); renderDoiTen();
     });

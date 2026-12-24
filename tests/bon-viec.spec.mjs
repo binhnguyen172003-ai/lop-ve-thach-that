@@ -9,7 +9,7 @@ const them = `
     ["roster","attendance","progress","feedback"].forEach(k => { staffReady.add(k); staffSynced.add(k); }); window.__rosterReady = true; reqCount = 2;
     if (isAdmin) { document.querySelectorAll("[data-teacher],[data-admin]").forEach(x => x.hidden = false); $("#dd-lock").hidden = true; }
     renderLocks("ok"); renderAccNav(); renderTiles(); renderAttend();
-    const m = await taiVanHanh(); m.batDau({ db, fs: { collection, doc, getDoc, setDoc, deleteDoc, writeBatch, query, orderBy, where, limit, onSnapshot, deleteField }, themHuy: () => {}, mail, fastData: null, ten: "Bình", isAdmin, isTeacher, toast, moHop, nenAnh, homNay: todayVN, giaoVien: () => [], hocVien: () => roster, gvToi: () => null, taiCSV, ddCa, ddNgay, doiCa: renderAttend, apTKB, moHoaCu: moHoaCuQL }); };
+    const m = await taiVanHanh(); m.batDau({ db, fs: { collection, doc, getDoc, setDoc, deleteDoc, writeBatch, query, orderBy, where, limit, onSnapshot, deleteField }, themHuy: () => {}, mail, fastData: null, ten: "Bình", isAdmin, isTeacher, toast, moHop, nenAnh, homNay: todayVN, giaoVien: () => [], hocVien: () => roster, gvToi: () => null, taiCSV, ddCa, soBaoCao, canXuLy, doiCa: renderAttend, apTKB, moHoaCu: moHoaCuQL }); };
   window.datArt = ds => { artRows = ds; ghiArt(); artWorkspace.update({ rows: artRows, canManage: isAdmin, staff: true, mail, marks: {}, seen: {}, viewers: [] }); };`;
 const mo = async (page, ...a) => {
   await page.route("https://**/*", r => r.abort());

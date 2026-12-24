@@ -318,6 +318,7 @@ function demHomNay() {
 }
 
 /* ---------- Giao diện ---------- */
+let moKhung = () => {};
 function dung() {
   if ($("#tl-cum")) return;
   const w = document.createElement("div");
@@ -351,6 +352,7 @@ function dung() {
     if (!chat.hidden) { if (!lichSu.length) chao(); if (matchMedia("(hover:hover)").matches) setTimeout(() => $("#tl-nd").focus({ preventScroll: true }), 50); moAI(); }
     if (!pNhac.hidden) { store.set("lvtt-nhac-xem", nhacKey()); veNhac(); }
     if (!el.hidden) datKhung(el); };
+  moKhung = loai => { const k = loai === "chat" ? chat : pNhac; if (k.hidden) mo(k); };
   $("#tl-chat-nut").onclick = () => { if (!vuaKeo) mo(chat); };
   $("#tl-nhac-nut").onclick = () => { if (!vuaKeo) mo(pNhac); };
   ganKeo(w, chat, pNhac);
@@ -680,12 +682,14 @@ window.__troLy = {
     clearTimeout(this._h); this._h = setTimeout(() => { b.hidden = true; delete b.dataset.hoiBai; }, 12000);
   },
   anGoiYBai() { const b = $("#tl-bong"); if (b) { b.hidden = true; delete b.dataset.hoiBai; } },
+  mo: loai => moKhung(loai),
+  soNhac: () => nhac.filter(n => n.muc !== "nhe").length,
   trangThaiAI: () => (aiModel ? "ai" : aiLoi ? "san" : "chua"),
 };
 // Khung chat đổi theo người xem: khách = tư vấn tuyển sinh, học viên = Bé Chì trợ lý học tập
 function hopVaiTro() {
   const k = khach();
-  $("#tl-nhac-nut").hidden = k;
+  $("#tl-nhac-nut").hidden = k; document.body.classList.toggle("la-nv", ["ql", "gv"].includes(nguoi?.vaiTro));
   $("#tl-chat .tl-av").textContent = k ? "🎨" : "✏️";
   $("#tl-chat header b").textContent = k ? "Tư vấn Lớp Vẽ Thạch Thất" : "Bé Chì";
   $("#tl-che").textContent = k ? "Thường trả lời ngay · học thử 1 tuần" : "Trợ lý học tập của lớp";

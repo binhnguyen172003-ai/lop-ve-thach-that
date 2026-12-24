@@ -22,6 +22,13 @@ service cloud.firestore {
         exists(/databases/$(database)/documents/admins/$(myEmail()))
       );
     }
+    // Chủ lớp: Gmail gốc, hoặc quản lý được đánh dấu "chu" (Gmail dự phòng). Chỉ chủ lớp cấp / gỡ quyền quản lý.
+    function laChu() {
+      return signedIn() && (
+        myEmail() == 'binhnguyen172003@gmail.com' ||
+        get(/databases/$(database)/documents/admins/$(myEmail())).data.get('chu', false) == true
+      );
+    }
     function isTeacher() {
       return signedIn() && exists(/databases/$(database)/documents/giaovien/$(myEmail()));
     }
@@ -476,11 +483,11 @@ service cloud.firestore {
       allow create: if isStaff() && request.resource.data.ai == myEmail() && request.resource.data.luc is int
         && request.resource.data.col in ['hocvien', 'giaovien', 'nhanxet', 'diemdanh', 'baitap', 'giaotrinh', 'lichnhac', 'tiendo', 'xephang', 'baive', 'bantin', 'kho',
              'thongbao', 'congviec', 'doiten', 'caday', 'trucnhat', 'thithu', 'thithubai', 'suco', 'bangiao', 'kiemtra', 'doica',
-             'luongdc', 'bangluong', 'suacong']
+             'luongdc', 'bangluong', 'suacong', 'admins']
         && request.resource.data.loai in ['tao', 'sua', 'xoa'] && request.resource.data.ma is string
         // Giáo viên không được tạo / xoá hồ sơ ở các bảng chỉ quản lý thao tác → nhật ký kiểu đó chắc chắn là giả
         && (isAdmin() || request.resource.data.loai == 'sua'
-            || !(request.resource.data.col in ['hocvien', 'giaovien', 'caday', 'kho', 'xephang', 'giaotrinh', 'lichnhac', 'tiendo', 'luongdc', 'bangluong']));
+            || !(request.resource.data.col in ['hocvien', 'giaovien', 'caday', 'kho', 'xephang', 'giaotrinh', 'lichnhac', 'tiendo', 'luongdc', 'bangluong', 'admins']));
       allow update, delete: if false;
     }
 
@@ -498,8 +505,15 @@ service cloud.firestore {
         && request.resource.data.nguoi == myEmail();
     }
     match /admins/{mail} {
-      allow read: if isMe(mail);
-      allow write: if false;
+      allow get: if isMe(mail) || isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if laChu() && mail == mail.lower() && mail.matches('^[^@/ ]+@[^@/ ]+[.][^@/ ]+$')
+        && request.resource.data.keys().hasOnly(['gmail', 'ten', 'chu', 'luc', 'nguoi'])
+        && request.resource.data.gmail == mail && request.resource.data.chu is bool
+        && request.resource.data.ten is string && request.resource.data.ten.size() <= 80
+        && request.resource.data.luc is int && request.resource.data.nguoi == myEmail()
+        && (mail != myEmail() || request.resource.data.chu == true);
+      allow delete: if laChu() && mail != myEmail();   // không tự gỡ quyền của chính mình
     }
   }
 }
