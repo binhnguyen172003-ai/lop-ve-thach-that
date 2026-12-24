@@ -5377,7 +5377,6 @@ main:not(#v-home) .dtn-to h2{margin:26px 0 2px;text-align:center;text-transform:
   body.co-tab .tab-duoi a,body.co-tab .tab-duoi a:not([aria-current="page"]){align-content:end}
   body.co-tab .tab-duoi a:not([aria-current="page"]) span,body.co-tab .tab-duoi.luot a[aria-current="page"]:not(.gan) span{position:static;width:auto;height:auto;clip:auto;max-width:100%;overflow:hidden;font-weight:600;transform:translateY(-2px)}
   body.co-tab .tab-duoi a:not([aria-current="page"]):not(.gan) svg{transform:translateY(-3px)}
-  .dash-nop .an-dt{display:none}   /* em mới chưa có ảnh: Album nằm trong nút Thêm */
   /* lối đi nhanh trùng với thanh dưới và nút Thêm */
   #dash .dash-nua~.dash-nhanh{display:none}
   /* Khoá học, eBook nằm trong nút Thêm */
@@ -5388,3 +5387,8 @@ main:not(#v-home) .dtn-to h2{margin:26px 0 2px;text-align:center;text-transform:
 /* Một việc nên làm trước */
 .dash-truoc{border-color:var(--accent)}.dash-truoc p{display:grid;gap:4px;margin:0}.dash-truoc p b{font-size:1.2rem;line-height:1.35}.dash-truoc-nut{display:flex;flex-wrap:wrap;gap:10px}.dash-truoc-nut .btn{flex:1 1 130px;text-align:center;justify-content:center}
 @media(min-width:760px){.dash-truoc{grid-column:1/-1}.dash-truoc-nut .btn{flex:none;min-width:160px}}
+/* Bốn lối đi hay dùng ngay đầu Tổng quan */
+.dash-tat{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.dash-tat button{display:grid;justify-items:center;align-content:center;gap:6px;min-height:76px;padding:10px 4px;border:1px solid var(--rule);border-radius:16px;background:var(--sheet);color:var(--ink);font:600 .82rem/1.25 var(--f-body);cursor:pointer}.dash-tat i{font-style:normal;font-size:1.35rem;line-height:1}
+.dash-mt.nhay{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 35%,transparent)}
+@media(min-width:760px){.dash-tat button{grid-auto-flow:column;justify-content:center;align-items:center;gap:10px;min-height:56px;font-size:.95rem}}

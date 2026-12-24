@@ -13,6 +13,7 @@ test("em mới thấy 3 bước, làm xong tự tích; nút Thêm mở được 
     await page.locator('#tab-duoi [href="#them"]').click(); await page.locator('.them-luoi [href="#xep-hang"]').click(); await expect(page.locator("#xep-hang")).toBeVisible();
     await page.locator('#tab-duoi [href="#them"]').click(); await page.locator('.them-luoi [data-tl="chat"]').click(); await expect(page.locator("#tl-chat")).toBeVisible();
   }
+  await page.evaluate(() => { location.hash = "#tong-quan"; document.querySelector("#tl-chat").hidden = true; }); await page.locator(".dash-tat [data-tinh-diem]").click(); await expect(page.locator(".dash-mt select")).toBeInViewport();
   await page.evaluate(() => hv(true)); await expect(b).toHaveCount(0); await expect(page.locator(".dash-truoc")).toContainText("Học tiếp"); await expect(page.locator(".dash-truoc .btn")).toHaveCount(1); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true); expect(loi).toEqual([]);
 });
 test("học viên đã vào lớp mở web là vào thẳng Tổng quan; khách và anh chị vẫn thấy trang chủ, bấm tên lớp vẫn về trang chủ", async ({ page }) => {

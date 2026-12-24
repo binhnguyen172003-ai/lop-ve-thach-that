@@ -1850,6 +1850,9 @@ $("#dk-zalo").href = ZALO_LINK;
       hv.set(k, (hv.get(k) || []).concat(`${r.truong}${d ? ": " + d : ""}`)); });
     hv.forEach((v, k) => { const [ten, nam] = k.split("|"); them("Bảng vàng", ten, `Khoá ${nam} · ${v.join(" · ")}`, "#bang-vang"); });
     LICH_THI.forEach(e => them("Lịch thi", e.ten, `${e.dot} · ${e.hienThi}/${e.ngay.slice(0, 4)}`, "#lich-thi", e.truong));
+    them("Trang", "Tính điểm thi", "Chọn trường, ngành, nhập điểm để biết còn thiếu bao nhiêu", "#tinh-diem", "tinh diem diem chuan diem thi do dai hoc thieu bao nhieu");
+    them("Trang", "Bài tập", "Xem bài được giao, nộp ảnh, xem nhận xét", "#bai-tap", "nop bai bai tap nhan xet bai chua");
+    them("Trang", "Giáo trình", "Bài học theo từng buổi", "#giao-trinh", "giao trinh buoi hoc hinh hoa mau");
     them("Trang", "Đăng ký học thử", "Gửi thông tin, anh chị gọi lại tư vấn · đếm ngược ngày thi", "#dang-ky", "dang ky hoc thu tu van hoc phi lien he so dien thoai zalo");
     them("Trang", "Tài khoản học viên", "Đăng nhập, giáo trình, bài tập, nhắn tin anh chị", "#tai-khoan", "dang nhap dang ky tai khoan giao trinh bai tap");
     them("Trang", "Bài mẫu trên Pinterest", "Bộ sưu tập bài mẫu theo chủ đề", PINTEREST, "pinterest bai mau tham khao anh mau pin");
@@ -3406,6 +3409,11 @@ function veTinhDiem() {
   else if (hv() && myProgress.mucTieu) tinhDiemM.ve(myProgress.mucTieu);
 }
 
+// Mở thẳng chỗ tính điểm trong Tổng quan, từ bất kỳ màn nào
+function moTinhDiem() {
+  const toi = () => { const t = $("#dash .dash-mt"); if (!t) return; cuonToi(t); t.classList.add("nhay"); setTimeout(() => t.classList.remove("nhay"), 1600); t.querySelector("select")?.focus({ preventScroll: true }); };
+  if (location.hash === "#tong-quan") toi(); else { location.hash = "#tong-quan"; setTimeout(toi, 350); }
+}
 // Thẻ điểm trong Tổng quan: giữ nguyên một khối qua các lần vẽ lại, đang gõ thì con trỏ không nhảy mất
 let diemNhanh = null, diemNhanhHen = 0;
 function ganDiemNhanh(cho, dangGo) {
@@ -4419,10 +4427,10 @@ function moMucThem() {
   if (isAdmin) muc.push('<a href="#hoa-cu"><i aria-hidden="true">🛒</i>Hoạ cụ</a>');
   // Trên điện thoại: chuông và Bé Chì nằm trong bảng này, không nổi trên màn hình nữa
   if (window.__troLy?.mo) muc.push(`<button type="button" data-tl="nhac"><i aria-hidden="true">🔔</i>Nhắc việc${window.__troLy.soNhac() ? ` <span class="nbadge num">${window.__troLy.soNhac()}</span>` : ""}</button>`, '<button type="button" data-tl="chat"><i aria-hidden="true">✏️</i>Hỏi Bé Chì</button>');
+  if (!isTeacher) muc.unshift('<button type="button" data-tinh-diem><i aria-hidden="true">🎯</i>Tính điểm</button>');
   if (!isTeacher) muc.push(...[["#lich-hoc", "📅", "Lịch học"], ["#xep-hang", "🏆", "Hạng của em"], ["#noi-bat", "🖼️", "Bài vẽ của lớp"], [PINTEREST, "📌", "Bài mẫu"], ["#khoa-hoc", "🎬", "Khoá học"], ["#ebook", "📖", "eBook"]].map(([h, i, t]) => `<a href="${esc(h)}"${h.startsWith("#") ? "" : ' target="_blank" rel="noopener"'}><i aria-hidden="true">${i}</i>${t}</a>`));
-  if (!isTeacher && homework.length) muc.push('<button type="button" data-album><i aria-hidden="true">📷</i>Album của em</button>');
   const { el, dong } = moHop(`<h3>Các mục khác</h3><div class="them-luoi">${muc.join("")}</div>`, "Các mục khác");
-  el.querySelector("[data-album]")?.addEventListener("click", dong);
+  el.querySelector("[data-tinh-diem]")?.addEventListener("click", () => { dong(); setTimeout(moTinhDiem, 60); });
   el.querySelectorAll("[data-tl]").forEach(b => b.onclick = () => { dong(); setTimeout(() => window.__troLy.mo(b.dataset.tl), 60); });
 }
 // ---- Bảng điều khiển anh chị: biểu đồ hoạt động (kiểu Dashboard V12) ----
@@ -4553,7 +4561,8 @@ function renderDash(show) {
     const tuan = [...Object.values(myProgress.bai || {}), ...Object.values(myProgress.buoi || {})].filter(v => v > 1e12 && v > Date.now() - 7 * 864e5).length;
     const b = buoiToi(myHv && myHv.coso, myProgress.lichEm);
     const oGo = document.activeElement, dangGo = oGo && oGo.matches("[data-dn]") ? [oGo, oGo.selectionStart] : null;   // đang gõ điểm mà thẻ vẽ lại thì trả con trỏ về chỗ cũ
-    box.innerHTML = `<div class="dash-dau"><div><p class="eyebrow">${daNopBai() ? "Chào mừng trở lại" : "Chào mừng em vào lớp"}</p><h1>${esc(ten ? ten.split(/\s+/).slice(-2).join(" ") : "em")}!</h1></div>${homework.length ? `<div class="dash-nop"><button type="button" class="btn primary big" data-nop-nhanh="${esc(can[0]?.id || "")}">📷 Nộp bài</button><button type="button" class="btn${daNopBai() ? "" : " an-dt"}" data-album>Album tiến bộ</button></div>` : ""}</div>
+    box.innerHTML = `<div class="dash-dau"><div><p class="eyebrow">${daNopBai() ? "Chào mừng trở lại" : "Chào mừng em vào lớp"}</p><h1>${esc(ten ? ten.split(/\s+/).slice(-2).join(" ") : "em")}!</h1></div>${homework.length ? `<div class="dash-nop"><button type="button" class="btn primary big" data-nop-nhanh="${esc(can[0]?.id || "")}">📷 Nộp bài</button></div>` : ""}</div>
+      <div class="dash-tat" role="group" aria-label="Em muốn xem gì">${[["data-tinh-diem", "🎯", "Tính điểm"], ["data-da-chua", "✏️", "Bài đã chữa"], ["data-lich-hoc", "📅", "Lịch học"], ["data-album", "🖼️", "Album"]].map(([d, i, t]) => `<button type="button" ${d}><i aria-hidden="true">${i}</i>${t}</button>`).join("")}</div>
       <div class="dash-luoi">
         ${batDau(can[0], dang) || lamTruoc(can, dang, b)}
         <section class="dash-o dash-buoi"><h2>Buổi học tiếp theo</h2>
@@ -4568,7 +4577,7 @@ function renderDash(show) {
         ${nx ? `<section class="dash-o dash-nx"><h2>Nhận xét mới</h2>
           ${`<p class="dash-nx-bai">${esc(nxBai ? nxBai.ten : "Bài tập")}${nx[1].diem ? ` · <b class="num">${esc(nx[1].diem)} điểm</b>` : ""}</p><blockquote>${esc(String(nx[1].nhanXet).slice(0, 160))}</blockquote>
             <a class="dash-them" href="#bai-tap" data-dcham>Xem bài đã chữa →</a>`}</section>` : ""}${hcHv ? hcHv.the() : ""}
-        <section class="dash-o dash-mt"><h2>Điểm thi của em</h2><div data-diem-nhanh></div><a class="dash-them" href="#tinh-diem">Xem cách nâng từng môn →</a></section>
+        <section class="dash-o dash-mt"><h2>Tính điểm thi</h2><div data-diem-nhanh></div><a class="dash-them" href="#tinh-diem">Xem cách nâng từng môn →</a></section>
       </div>
       <details class="dash-nua" id="dash-nua"${dashMo ?? !laDT.matches ? " open" : ""}><summary>Tiến độ, lộ trình, hạng của em</summary><div class="dash-luoi">
         <section class="dash-o dash-td"><h2>Tiến độ học tập</h2>
@@ -4578,6 +4587,9 @@ function renderDash(show) {
         ${mon.length ? `<section class="dash-o dash-lt"><h2>Lộ trình của em</h2><div class="dash-mons">${mon.map(m => `<button type="button" class="dash-monb${m === dang ? " on" : ""}" data-dmon="${esc(m.ten)}"><b>${esc(m.ten)}</b><small class="num">${m.xong}/${m.tong}${m.dv || " bài"}</small></button>`).join("")}</div></section>` : ""}
       </div></details>
       <div class="dash-nhanh" role="navigation" aria-label="Truy cập nhanh">${[["#bai-tap", "📝", "Bài tập"], ["#giao-trinh", "📚", "Giáo trình"], [PINTEREST, "📌", "Bài mẫu Pinterest"], ["#de-thi", "🗂️", "Đề thi"], ["#noi-bat", "🖼️", "Bài vẽ"], ["#xep-hang", "🏆", "Xếp hạng"]].map(([h, i, t]) => `<a href="${esc(h)}"${h.startsWith("#") ? "" : ` target="_blank" rel="noopener"`}><i aria-hidden="true">${i}</i>${t}</a>`).join("")}</div>`;
+    box.querySelector("[data-tinh-diem]").onclick = moTinhDiem;
+    box.querySelector("[data-lich-hoc]").onclick = () => { location.hash = "#lich-hoc"; };
+    box.querySelector("[data-da-chua]").onclick = () => { location.hash = "#bai-tap"; requestAnimationFrame(() => $('#hw-filter [data-h="cham"]')?.click()); };
     { const n = $("#dash-nua"), dat = () => $("#v-tong-quan").classList.toggle("nua-dong", !n.open); dat(); n.ontoggle = () => { dashMo = n.open; dat(); }; }
     box.querySelector("[data-bd-mo]")?.addEventListener("click", () => { store.set("lvkv-mo-buoi-" + mail, 1); setTimeout(renderTiles, 600); });
     { const c = box.querySelector("[data-bd-lich]"); if (c) c.onclick = () => { const l = $("#hn-lich"); l.open = hnMo = true; l.scrollIntoView({ block: "center" }); }; }
