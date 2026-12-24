@@ -1,4 +1,4 @@
-// CHẤM CÔNG GIÁO VIÊN, không cần xếp ca trước. Bảng công giống trang tính hạch toán: ngày × sáng / chiều / tối, ô ghi ký hiệu người dạy.
+// CHẤM CÔNG GIÁO VIÊN, không cần xếp ca trước (có lịch dạy cố định thì gợi ý tên theo lịch, xem lich-day.js). Bảng công giống trang tính hạch toán: ngày × sáng / chiều / tối, ô ghi ký hiệu người dạy.
 // Giáo viên bấm "Tôi dạy ca này" → tờ báo công trong doica (loai "cong"). Báo đúng ngày, đúng lịch thì máy chủ tự ghi vào caday trong 15 phút
 // (Code.gs duyetCong, cùng quy tắc với canXem ở đây); còn lại chờ quản lý duyệt. Quản lý bấm ô nào sửa ô đó, sửa xong web gọi máy chủ ghi sang Google Trang tính.
 const pad = n => String(n).padStart(2, "0");
@@ -68,20 +68,21 @@ export function taoBangCong(k) {
   async function dongTo(gv, x, tt) { const { db, fs: { doc, setDoc } } = C(); for (const y of D.doica.filter(d => laCong(d) && d.tu === gv && d.ngay === x.ngay && d.caMa === x.ca && d.coSo === x.coSo)) { await setDoc(doc(db, "doica", y.id), { trangThai: tt, xuLy: C().mail, xuLyLuc: Date.now() }, { merge: true }); y.trangThai = tt; } }
   // Giáo viên báo công; quản lý bấm cho mình thì ghi luôn
   async function bao(x, them = {}) {
-    const c = C(), { db, fs: { doc, setDoc, collection } } = c;
+    const c = C(), { db, fs: { doc, setDoc, collection } } = c, xep = doiCho(c.mail, x.ngay, x.ca, x.coSo); if (!them.thay && xep?.thay && them.viec !== "khong") them = { ...them, thay: xep.thay };
     if (c.isAdmin) return ghiCong({ gv: c.mail, ten: c.ten, ...x, thay: them.thay || "" }, them.viec !== "khong");
     const r = doc(collection(db, "doica")), d = { loai: "cong", viec: "co", ngay: x.ngay, caMa: x.ca, coSo: x.coSo, thay: "", lyDo: "", ...them, tu: c.mail, tuTen: tenToi(), trangThai: "cho", luc: Date.now() };
     await setDoc(r, d); if (r.id && !D.doica.some(y => y.id === r.id)) D.doica = [{ id: r.id, ...d }, ...D.doica];
   }
   const tachO = id => { const [ngay, ca, coSo] = id.split("|"); return { ngay, ca, coSo }; }, gopO = x => esc([x.ngay, x.ca, x.coSo].join("|"));
   const caHomNay = (hom = o().hom) => { const { tkb } = o(), them = D.ca.filter(c => c.ngay === hom); return CA3.flatMap(ca => CO_SO.filter(cs => coLich(tkb, hom, ca, cs) || them.some(c => c.ca === ca && c.coSo === cs)).map(coSo => ({ ngay: hom, ca, coSo, mon: ((tkb["Cơ sở " + coSo] || {})[ca] || {})[thuCua(hom)] || "" }))); };
+  const theoLich = x => k.lich?.(x.ngay, x.ca, x.coSo) || [], coToi = x => theoLich(x).some(y => y.gv === C().mail);
   const tenGon = p => `${esc(p.ten)}${p.thay ? ` <span class="bc-thay">dạy thay ${esc(p.thay)}</span>` : ""}`;
 
   /* --- Thẻ một chạm: dùng ở Chấm công và trang Điểm danh --- */
   function theBao(chiCa = "") {   // chiCa: trang Điểm danh chỉ hiện ca đang mở
     const c = C(), { ca, bao: yc, hom, nghi } = o(), phut = (t => t.getUTCHours() * 60 + t.getUTCMinutes())(gioVN(Date.now())), ds = caHomNay().filter(x => !chiCa || x.ca === chiCa), cuaToi = ds.filter(x => ca.some(y => y.gv === c.mail && y.ngay === hom && y.ca === x.ca && y.coSo === x.coSo && typeof y.cong !== "number" && !y.nguon));
-    const dong = ds.filter(x => !cuaToi.includes(x)).map(x => { const p = nguoiDay(ca, yc, x.ngay, x.ca, x.coSo), toi = p.find(y => y.gv === c.mail), khac = p.filter(y => y.gv !== c.mail), mo = GIO_VAO[x.ca] - SOM;
-      return `<div class="cc-hom-ca"><div class="cc-hom-info"><b>${esc(tenO(x))}</b><small>${esc(gioCa(x.ca))}${x.mon && x.mon !== 1 ? " · " + esc(x.mon) : ""}${khac.length ? " · Có " + khac.map(tenGon).join(", ") : ""}</small></div><div class="cc-hom-nut">${toi
+    const dong = ds.filter(x => !cuaToi.includes(x)).sort((a, b) => CA3.indexOf(a.ca) - CA3.indexOf(b.ca) || Number(coToi(b)) - Number(coToi(a))).map(x => { const p = nguoiDay(ca, yc, x.ngay, x.ca, x.coSo), xep = p.find(y => y.gv === c.mail), toi = xep && (!xep.cho || xep.bao) ? xep : null, khac = p.filter(y => y.gv !== c.mail), lich = theoLich(x), cua = xep && !toi || lich.some(y => y.gv === c.mail), mo = GIO_VAO[x.ca] - SOM;
+      return `<div class="cc-hom-ca"><div class="cc-hom-info"><b>${esc(tenO(x))}</b><small>${esc(gioCa(x.ca))}${x.mon && x.mon !== 1 ? " · " + esc(x.mon) : ""}${khac.length ? " · Có " + khac.map(tenGon).join(", ") : ""}</small>${toi ? "" : cua ? `<small class="bc-cua">Ca của bạn${xep?.thay ? ", dạy thay " + esc(xep.thay) : ""}</small>` : lich.length && !khac.length ? `<small>Theo lịch: ${lich.map(y => esc(y.ten)).join(", ")}</small>` : ""}</div><div class="cc-hom-nut">${toi
         ? `<span class="chip ok">Đã chấm công${toi.thay ? " · dạy thay " + esc(toi.thay) : ""} ✓</span>${toi.bao || c.isAdmin ? `<button type="button" class="linkish" data-x="bc-bo" data-id="${gopO(x)}">Bỏ</button>` : ""}`
         : phut < mo ? `<span class="muted">Mở lúc ${pad(Math.floor(mo / 60))}:${pad(mo % 60)}</span>` : `<button type="button" class="btn primary" data-x="bc-co" data-id="${gopO(x)}">Tôi dạy ca này</button><button type="button" class="btn" data-x="bc-thay" data-id="${gopO(x)}">Dạy thay</button>`}</div></div>`; });
     if (!dong.length && (cuaToi.length || chiCa) || chiCa && nghi.includes(hom)) return "";
@@ -121,8 +122,8 @@ export function taoBangCong(k) {
   let luiNgay = 0;   // đang xem báo cáo của mấy ngày trước
   function baoCaoHomNay() {
     const { ca, bao: yc, hom: nay, nghi } = o(), hom = new Date(Date.parse(nay) - luiNgay * 864e5).toISOString().slice(0, 10), ds = caHomNay(hom), trong = [], ten = luiNgay ? tenNgay(hom) : "hôm nay";
-    const dong = ds.map(x => { const p = nguoiDay(ca, yc, x.ngay, x.ca, x.coSo); if (!p.length) trong.push(x);
-      return `<div class="cc-hom-ca"><div class="cc-hom-info"><b>${esc(tenO(x))}</b><small>${p.length ? p.map(y => tenGon(y) + (y.cho && !y.bao ? " (đã xếp, chưa chấm)" : "")).join(", ") : "Chưa ai chấm công"}</small></div><div class="cc-hom-nut">${p.some(y => y.gv === C().mail && !y.cho) ? "" : `<button type="button" class="btn small primary" data-x="${luiNgay ? "bc-toi" : "bc-co"}" data-id="${gopO(x)}">Tôi dạy</button>`}<button type="button" class="btn small" data-x="bc-o" data-id="${gopO(x)}">${p.length ? "Sửa" : "Người khác"}</button></div></div>`; });
+    const dong = ds.map(x => { const p = nguoiDay(ca, yc, x.ngay, x.ca, x.coSo), lich = theoLich(x).filter(y => !p.some(z => z.gv === y.gv)), chi = !p.length && lich.length && !lich.every(y => y.gv === C().mail); if (!p.length) trong.push(x);
+      return `<div class="cc-hom-ca"><div class="cc-hom-info"><b>${esc(tenO(x))}</b><small>${p.length ? p.map(y => tenGon(y) + (y.cho && !y.bao ? " (đã xếp, chưa chấm)" : "")).join(", ") : lich.length ? `Chưa chấm công · theo lịch: ${lich.map(y => esc(y.ten)).join(", ")}` : "Chưa ai chấm công"}</small></div><div class="cc-hom-nut">${chi ? `<button type="button" class="btn small primary" data-x="bc-lich" data-id="${gopO(x)}">Đúng lịch</button>` : p.some(y => y.gv === C().mail && !y.cho) ? "" : `<button type="button" class="btn small primary" data-x="${luiNgay ? "bc-toi" : "bc-co"}" data-id="${gopO(x)}">Tôi dạy</button>`}<button type="button" class="btn small" data-x="bc-o" data-id="${gopO(x)}">${p.length ? "Sửa" : "Người khác"}</button></div></div>`; });
     return `<section class="card cc-hom" aria-label="Ai dạy ${ten}"><div class="cc-dau"><h3>Ai dạy ${ten}${trong.length && !nghi.includes(hom) ? ` <small class="muted">${trong.length} ca chưa ai chấm</small>` : ""}</h3><div class="lpc-tuan"><button type="button" class="btn small" data-x="bc-lui" data-id="1" aria-label="Ngày trước">‹</button><button type="button" class="btn small" data-x="bc-lui" data-id="-1" aria-label="Ngày sau"${luiNgay ? "" : " disabled"}>›</button></div></div>${nghi.includes(hom) ? '<p class="muted">Ngày này lớp nghỉ.</p>' : dong.join("") || '<p class="muted">Ngày này không có ca theo lịch.</p>'}</section>`;
   }
   // Tờ báo đúng ngày, đúng lịch: máy chủ tự ghi mỗi 15 phút; quản lý đang mở web thì web ghi luôn. Hai bên ghi cùng một mã nên không sinh trùng
@@ -161,15 +162,15 @@ export function taoBangCong(k) {
     let x = x0; const h = C().moHop(`<div id="bo"></div>`, "Ghi người dạy"), q = s => h.el.querySelector(s);
     const day = () => luoi(x.ngay.slice(0, 7), x.coSo, o()).flatMap(n => n.nghi || n.ngay > C().homNay() ? [] : n.o.filter(z => z.lich || z.ds.length || (n.ngay === x.ngay && z.ca === x.ca)).map(z => ({ ngay: n.ngay, ca: z.ca, coSo: x.coSo })));
     const veO = () => {
-      const p = nguoiDay(D.ca, D.doica, x.ngay, x.ca, x.coSo), so = new Map(tongHop(x.ngay.slice(0, 7), [x.coSo], o()).map(g => [g.gv, g.tong])), ds = dsGV().sort((a, b) => (so.get(b.id) || 0) - (so.get(a.id) || 0)), hang = day(), i = hang.findIndex(y => y.ngay === x.ngay && y.ca === x.ca), truoc = nguoiDay(D.ca, [], new Date(Date.parse(x.ngay) - 7 * 864e5).toISOString().slice(0, 10), x.ca, x.coSo).filter(y => !y.cho);
+      const p = nguoiDay(D.ca, D.doica, x.ngay, x.ca, x.coSo), so = new Map(tongHop(x.ngay.slice(0, 7), [x.coSo], o()).map(g => [g.gv, g.tong])), ds = dsGV().sort((a, b) => (so.get(b.id) || 0) - (so.get(a.id) || 0)), hang = day(), i = hang.findIndex(y => y.ngay === x.ngay && y.ca === x.ca), truoc = nguoiDay(D.ca, [], new Date(Date.parse(x.ngay) - 7 * 864e5).toISOString().slice(0, 10), x.ca, x.coSo).filter(y => !y.cho), lich = theoLich(x), goi = lich.length ? lich : truoc;
       q("#bo").innerHTML = `<h3>${esc(tenNgay(x.ngay))} · ca ${esc(tenCa(x.ca).toLowerCase())}</h3><p class="muted">${esc(x.coSo)}. Bấm tên người dạy, lưu ngay.</p><ul class="bo-ds">${ds.map(g => { const c = p.find(y => y.gv === g.id); return `<li><button type="button" class="btn bo-n" data-gv="${esc(g.id)}" aria-pressed="${!!c}"><b>${esc(kh(g.id, g.ten))}</b> ${esc(g.ten)}${c?.cho ? ` <small>${c.bao ? "vừa báo" : "đã xếp"}</small>` : ""}</button>${c && !c.cho ? `<select data-thay="${esc(g.id)}" aria-label="${esc(g.ten)} dạy thay ai"><option value="">Dạy ca của mình</option>${[...new Set([...ds.filter(y => y.id !== g.id).map(y => y.ten), ...(c.thay ? [c.thay] : [])])].map(t => `<option value="${esc(t)}"${t === c.thay ? " selected" : ""}>Dạy thay ${esc(t)}</option>`).join("")}</select>` : ""}</li>`; }).join("")}</ul>
-        ${!p.length && truoc.length ? `<button type="button" class="btn" id="bo-giong">Giống tuần trước: ${truoc.map(y => esc(kh(y.gv, y.ten))).join(", ")}</button>` : ""}
+        ${!p.length && goi.length ? `<button type="button" class="btn" id="bo-giong">${lich.length ? "Theo lịch" : "Giống tuần trước"}: ${goi.map(y => esc(kh(y.gv, y.ten))).join(", ")}</button>` : ""}
         ${p.length > TOI_DA ? `<p class="muted">Ca này ${p.length} người, trang tính chỉ có ${TOI_DA} ô một ca nên ô thứ hai ghi gộp.</p>` : ""}
         <div class="hop-nut bo-nut"><button class="btn" type="button" id="bo-t"${i > 0 ? "" : " disabled"}>‹ Ca trước</button><button class="btn" type="button" id="bo-s"${i >= 0 && i < hang.length - 1 ? "" : " disabled"}>Ca sau ›</button><button class="btn primary" type="button" id="bo-x">Xong</button></div>`;
       const luu = async (b, viec) => { q("#bo").querySelectorAll("button,select").forEach(n => { n.disabled = true; }); try { await viec(); } catch (e) { C().toast(e?.code === "permission-denied" ? "Máy chủ chưa cho phép ghi." : "Chưa lưu được. Kiểm tra mạng rồi thử lại.", "err"); } veO(); k.ve(); };
       h.el.querySelectorAll("[data-gv]").forEach(b => b.onclick = () => { const g = ds.find(y => y.id === b.dataset.gv), c = p.find(y => y.gv === g.id); const co = !c || c.cho; luu(b, async () => { await ghiCong({ gv: g.id, ten: g.ten, ...x, thay: c?.thay || "" }, co); await dongTo(g.id, x, co ? "dongy" : "tuchoi"); }); });
       h.el.querySelectorAll("[data-thay]").forEach(s => s.onchange = () => { const g = ds.find(y => y.id === s.dataset.thay); luu(s, () => ghiCong({ gv: g.id, ten: g.ten, ...x, thay: s.value })); });
-      if (q("#bo-giong")) q("#bo-giong").onclick = e => luu(e.target, async () => { for (const y of truoc) await ghiCong({ gv: y.gv, ten: y.ten, ...x }); });
+      if (q("#bo-giong")) q("#bo-giong").onclick = e => luu(e.target, async () => { for (const y of goi) await ghiCong({ gv: y.gv, ten: y.ten, ...x }); });
       q("#bo-t").onclick = () => { x = hang[i - 1]; veO(); }; q("#bo-s").onclick = () => { x = hang[i + 1]; veO(); }; q("#bo-x").onclick = () => h.dong();
     };
     veO();
@@ -184,6 +185,7 @@ export function taoBangCong(k) {
     const c = C();
     if (loai === "bc-co") return guiNut(btn, () => bao(tachO(id)), "Đã chấm công ✓").then(ok => ok && k.ve());
     if (loai === "bc-toi") return guiNut(btn, () => bao(tachO(id)), "Đã ghi công ✓").then(ok => ok && k.ve());
+    if (loai === "bc-lich") { const x = tachO(id); return guiNut(btn, async () => { for (const y of theoLich(x)) await ghiCong({ gv: y.gv, ten: y.ten, ...x }); }, "Đã ghi công theo lịch ✓").then(ok => ok && k.ve()); }
     if (loai === "bc-lui") { luiNgay = Math.max(0, luiNgay + Number(id)); return k.ve(); }
     if (loai === "bc-thay") return moThay(tachO(id));
     if (loai === "bc-xin") return moXin(id ? tachO(id) : null);
@@ -196,5 +198,5 @@ export function taoBangCong(k) {
     if (loai === "bc-kh") return luuKH(btn);
     if (loai === "bc-trang") return (async () => { const cu = btn.textContent; btn.disabled = true; btn.textContent = "Đang ghi…"; try { const r = await c.goiMay({ viec: "ghi-cong", thang: id }); c.toast(r?.ok ? "Đã ghi sang trang tính ✓" : r?.loi || "Chưa ghi được, thử lại sau.", r?.ok ? undefined : "err"); } catch (e) { c.toast("Chưa ghi được. Kiểm tra mạng rồi bấm lại.", "err"); } btn.disabled = false; btn.textContent = cu; k.ve(); })();
   }
-  return { theBao, tuGhi, yeuCauCuaToi, baoCaoHomNay, yeuCauCho, choDuyet, bangThang, lam };
+  return { dsGV, theBao, tuGhi, yeuCauCuaToi, baoCaoHomNay, yeuCauCho, choDuyet, bangThang, lam };
 }

@@ -122,7 +122,7 @@ const troLyPromise = new Promise(resolve => sauKhungDau(() => resolve(import("./
 let vanHanhP = null, vanHanhM = null;
 let tacVuP = null, tacVuM = null;
 const taiTacVu = () => tacVuP ||= import("./tac-vu.js?v=20261014audit1").then(m => tacVuM = m).catch(e => { tacVuP = null; console.warn("Chưa tải được phần tác vụ", e); });
-const taiVanHanh = () => vanHanhP ||= import("./van-hanh.js?v=20261224a").then(m => vanHanhM = m).catch(e => { vanHanhP = null; console.warn("Chưa tải được phần vận hành", e); });
+const taiVanHanh = () => vanHanhP ||= import("./van-hanh.js?v=20261224b").then(m => vanHanhM = m).catch(e => { vanHanhP = null; console.warn("Chưa tải được phần vận hành", e); });
 window.__appOk = true;
 document.querySelectorAll(".slow-bar").forEach(el => el.remove());
 
@@ -1337,36 +1337,37 @@ function veTopRank() {
   $("#top-rank").hidden = !ds.length;
 }
 veTopRank(); try { veVinhDanh(); } catch (e) {}
-/* ================= Lộ trình học: từng môn, theo tuần (lấy từ giáo trình có sẵn) ================= */
+/* ================= Lộ trình học: dựng thẳng từ giáo trình (data/bai-tap-buoi.js, data/buoi-mon.js), sửa giáo trình là lộ trình đổi theo ================= */
+let veLoTrinh = () => {};
 (function loTrinh() {
   const tabs = $("#lt-tabs"), body = $("#lt-body"); if (!tabs || !body) return;
-  const MON = [
-    { ma: "lt-co-ban", ten: "Hình hoạ cơ bản", cho: "Người mới bắt đầu · nền tảng cho cả Khối H và V", mau: "#c9d1dc" },
-    { ma: "tuong-lo-trinh", ten: "Hình hoạ tượng", cho: "Khối V · thi Kiến trúc, Xây dựng", mau: "#e0b97a", them: "hh-quy-trinh" },
-    { ma: "hhn-lo-trinh", ten: "Hình hoạ người", cho: "Khối H · thi Mỹ thuật Công nghiệp, Sư phạm", mau: "#f39b6d", them: "hhn-11-chuyen-de" },
-    { ma: "mau-lo-trinh", ten: "Màu & bố cục màu", cho: "Khối H · bố cục trang trí màu", mau: "#ff5fa2", them: "bcm-trinh-tu" },
-    { ma: "mt2-lo-trinh", ten: "Mỹ thuật 2", cho: "Khối V · tư duy sáng tạo, bố cục", mau: "#57a6ff", them: "mt2-yeu-to" },
-  ].map(m => ({ ...m, d: GT_LO_TRINH.find(x => x[0] === m.ma), p: m.them && GT_LO_TRINH.find(x => x[0] === m.them) })).filter(m => m.d);
-  let chon = 0;
-  const tach = st => { const i = st.indexOf(" · "); return i > 0 ? [st.slice(0, i), st.slice(i + 3)] : ["", st]; };
+  const CHO = { hhcb: ["Người mới bắt đầu, nền tảng cho cả Khối H và V", "#c9d1dc"], tuong: ["Khối V, thi Kiến trúc, Xây dựng", "#e0b97a"], hhn: ["Khối H, thi Mỹ thuật Công nghiệp, Sư phạm", "#f39b6d"], mau: ["Khối H, bố cục trang trí màu", "#ff5fa2"], mt2: ["Khối V, tư duy sáng tạo, bố cục", "#57a6ff"] };
+  const MON = ["hhcb", "tuong", "hhn", "mau", "mt2"].map(ma => MON_HOC.find(m => m.ma === ma)).filter(Boolean).map(m => ({ ...m, ten: m.khoa.split(" · ")[0] }));
+  let chon = 0, moiTuan = 3, mod = null, tai = null;
+  const hv = () => approved && !isTeacher, tuan = x => x.tu === x.den ? `Tuần ${x.tu}` : `Tuần ${x.tu}–${x.den}`;
   const ve = () => {
-    tabs.innerHTML = MON.map((m, i) => `<button type="button" role="tab" aria-selected="${i === chon}" style="--lc:${m.mau}" data-i="${i}">${esc(m.ten)}</button>`).join("");
-    const m = MON[chon], buoc = m.d[5], loiDan = m.d[6];
-    body.innerHTML = `<div class="lt-head" style="--lc:${m.mau}"><div><b>${esc(m.ten)}</b><span>${esc(m.cho)}</span></div><em>${esc(m.d[2])}</em></div>
-      <ol class="lt-tree" style="--lc:${m.mau}">${buoc.map((st, k) => { const [tuan, nd] = tach(st);
-        return `<li style="--k:${k}"><span class="lt-dot">${k + 1}</span><div><small>${esc(tuan || "Giai đoạn " + (k + 1))}</small><p>${esc(nd)}</p></div></li>`; }).join("")}
-        <li class="lt-dich"><span class="lt-dot">★</span><div><small>Đích đến</small><p>Vào phòng thi tự tin, đủ bài, đủ kỹ năng.</p></div></li></ol>
-      ${loiDan ? `<p class="lt-dan">💡 ${esc(loiDan)}</p>` : ""}
-      ${m.p ? `<details class="lt-them"><summary>${esc(m.p[2])} ▾</summary><ol>${m.p[5].map(x => `<li>${esc(x)}</li>`).join("")}</ol>${m.p[6] ? `<p class="muted">${esc(m.p[6])}</p>` : ""}</details>` : ""}
-      <p class="lt-cta">Muốn biết em nên bắt đầu từ đâu? <a href="#dang-ky">Đăng ký học thử để anh chị xếp lộ trình riêng →</a></p>`;
+    const m = MON[chon], [cho, mau] = CHO[m.ma], khoa = hv() ? khoaDuocCap().find(k => cungMon(k, m.khoa)) : "";
+    tabs.innerHTML = MON.map((x, i) => `<button type="button" role="tab" aria-selected="${i === chon}" style="--lc:${CHO[x.ma][1]}" data-i="${i}">${esc(x.ten)}</button>`).join("");
     tabs.querySelectorAll("button").forEach(b => b.onclick = () => { chon = +b.dataset.i; ve(); });
+    if (!mod) { body.innerHTML = `<p class="muted" role="status">Đang tải lộ trình…</p>`; return; }
+    const t = mod.loTrinhMon(m.ma, moiTuan, khoa ? myProgress : null);
+    body.innerHTML = `<div class="lt-head" style="--lc:${mau}"><div><b>${esc(m.ten)}</b><span>${esc(cho)}</span></div><em>${t.tong} buổi · khoảng ${t.tuan} tuần</em></div>
+      <div class="lt-nhip" role="group" aria-label="Số buổi mỗi tuần"><span>Mỗi tuần học môn này</span>${[2, 3, 4].map(n => `<button type="button" class="tab" data-lt-n="${n}" aria-pressed="${n === moiTuan}" aria-selected="${n === moiTuan}">${n} buổi</button>`).join("")}</div>
+      ${khoa ? `<p class="lt-toi">Em đã xong <b>${t.xong}/${t.tong} buổi</b>.</p>` : ""}
+      <ol class="lt-cd" style="--lc:${mau}">${t.ds.map(x => `<li class="${x.dang && khoa ? "dang" : ""}${x.tuChon ? " tc" : ""}"><span class="lt-t">${x.tuChon ? "Tự chọn" : tuan(x)}</span><span class="lt-n"><b>${esc(x.ten)}</b>${x.ghiChu && !/^tự chọn/i.test(x.ghiChu) ? `<small>${esc(x.ghiChu)}</small>` : ""}${x.dang && khoa ? "<em>Em đang ở đây</em>" : ""}</span><span class="lt-s num">${khoa && x.xong >= x.so ? "✓ " : khoa && x.xong ? x.xong + "/" : ""}${x.so} buổi</span></li>`).join("")}</ol>
+      <p class="lt-dan">Mỗi buổi có một bài trên lớp và một bài về nhà. Làm đủ bài về nhà thì mới lên chuyên đề sau đúng tuần.</p>
+      <p class="lt-cta">${khoa ? `<button type="button" class="btn primary" data-lt-mo>Mở giáo trình ${esc(m.ten)}</button>` : `Muốn biết em nên bắt đầu từ đâu? <a href="#dang-ky">Đăng ký học thử để anh chị xếp lộ trình riêng</a>`}</p>`;
+    body.querySelectorAll("[data-lt-n]").forEach(b => b.onclick = () => { moiTuan = +b.dataset.ltN; ve(); body.querySelector(`[data-lt-n="${moiTuan}"]`).focus({ preventScroll: true }); });
+    const mo = body.querySelector("[data-lt-mo]"); if (mo) mo.onclick = () => { khoaMuon = khoa.split(" · ")[0]; if (lessonId) dongBai(true); lessonId = null; gtLoc = "tat"; location.hash = "#giao-trinh"; requestAnimationFrame(renderLessons); };
   };
-  // Bấm "Lộ trình học" trên menu / link #lo-trinh → tự mở thẻ
-  const moThe = () => { if (location.hash === "#lo-trinh") $("#lt-wrap").open = true; };
-  addEventListener("hashchange", moThe); moThe();
+  // Giáo trình nặng khoảng 100 KB nên chỉ tải khi kéo tới mục này
+  const nap = () => tai = tai || import("./theo-buoi.js?v=20261224a").then(m => { mod = m; buoiMod = buoiMod || m; ve(); }).catch(() => { tai = null; body.innerHTML = `<p>Chưa tải được lộ trình. <button type="button" class="btn small" data-lt-lai>Tải lại</button></p>`; body.querySelector("[data-lt-lai]").onclick = nap; });
+  veLoTrinh = () => { if (mod && !$("#lo-trinh").hidden) ve(); };
+  const moThe = () => { if (location.hash === "#lo-trinh") { $("#lt-wrap").open = true; nap(); } };
+  addEventListener("hashchange", moThe);
   document.addEventListener("click", e => { const a = e.target.closest && e.target.closest('a[href="#lo-trinh"]'); if (a) $("#lt-wrap").open = true; });
   tabs.addEventListener("keydown", e => { if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return; chon = (chon + (e.key === "ArrowRight" ? 1 : MON.length - 1)) % MON.length; ve(); tabs.querySelectorAll("button")[chon].focus(); });
-  ve();
+  setTimeout(() => { ve(); moThe(); if ("IntersectionObserver" in window) { const io = new IntersectionObserver(x => { if (x.some(y => y.isIntersecting)) { io.disconnect(); nap(); } }, { rootMargin: "600px" }); io.observe(body); } else nap(); }, 0);   // chờ cả tệp chạy xong: phần đăng nhập, môn học khai báo ở dưới
 })();
 /* ================= Dấu "!" giải thích từng mục cho người mới — tự hiện khi lướt tới ================= */
 const GHI_CHU = {
@@ -2595,7 +2596,7 @@ async function napNoiDungBuoi(tep) {
   const st = $("#nd-buoi-st"); st.textContent = "Đang kiểm tra tệp…";
   try {
     const chuoi = await tep.text(); let d = null; try { d = JSON.parse(chuoi); } catch (e) {}
-    buoiMod = buoiMod || await import("./theo-buoi.js?v=20261223b");
+    buoiMod = buoiMod || await import("./theo-buoi.js?v=20261224a");
     if (!buoiMod.hopLe(d)) { st.textContent = "Tệp này không phải tệp nội dung giáo trình. Chọn lại đúng tệp."; return; }
     if (chuoi.length > 600000) { st.textContent = "Tệp quá lớn, chưa nạp được."; return; }
     await timed("Nạp nội dung theo buổi", setDoc(doc(db, "giaotrinh", "_lotrinh"), { json: chuoi, luc: Date.now(), nguoi: mail }));
@@ -3397,7 +3398,7 @@ document.addEventListener("click", e => { const a = e.target.closest?.("[data-dt
 let dsBuoiNhac = null, tomTatNhac = null, dsBuoiTai = null;
 function taiDsBuoi() {
   if (dsBuoiNhac || dsBuoiTai) return;
-  dsBuoiTai = import("./theo-buoi.js?v=20261223b").then(m => { dsBuoiNhac = m.danhSachBuoi(); tomTatNhac = m.tomTat;
+  dsBuoiTai = import("./theo-buoi.js?v=20261224a").then(m => { dsBuoiNhac = m.danhSachBuoi(); tomTatNhac = m.tomTat;
     try { capNhatNhac(); } catch (e) {} if (isTeacher) try { veKiemBai(); } catch (e) {} }).catch(() => { dsBuoiTai = null; });
 }
 const baiTiepCua = p => dsBuoiNhac ? tomTatNhac(dsBuoiNhac, { buoi: (p || {}).buoi || {}, buoiDang: (p || {}).buoiDang || "" }).dang : null;
@@ -3405,7 +3406,7 @@ const baiTiepCua = p => dsBuoiNhac ? tomTatNhac(dsBuoiNhac, { buoi: (p || {}).bu
 let tdTai = null;
 function tienDoGT(khoa, p) {
   if (buoiMod) return buoiMod.tienDoMon(MON_HOC.filter(m => khoa.some(k => cungMon(k, m.khoa))), p || {});
-  tdTai = tdTai || import("./theo-buoi.js?v=20261223b").then(m => { buoiMod = buoiMod || m; [renderTiles, renderQL, renderRoster].forEach(f => { try { f(); } catch (e) { console.warn(e); } }); }).catch(() => { tdTai = null; });
+  tdTai = tdTai || import("./theo-buoi.js?v=20261224a").then(m => { buoiMod = buoiMod || m; [renderTiles, renderQL, renderRoster].forEach(f => { try { f(); } catch (e) { console.warn(e); } }); }).catch(() => { tdTai = null; });
   return null;
 }
 const ngayNopCua = p => Object.values((p || {}).baitap || {}).map(v => ngayVNCua(nopLuc(v))).filter(Boolean);
@@ -3441,7 +3442,7 @@ let theoBuoi = null, theoBuoiTai = null, theoBuoiMail = "";
 function renderTheoBuoi() {
   if (location.hash !== "#giao-trinh" || $("#gt-buoi").hidden || $("#tbuoi-body").hidden || !gtBuoi) return;
   if (!theoBuoi) {
-    theoBuoiTai = theoBuoiTai || import("./theo-buoi.js?v=20261223b").then(m => {
+    theoBuoiTai = theoBuoiTai || import("./theo-buoi.js?v=20261224a").then(m => {
       buoiMod = m;
       theoBuoi = m.taoTheoBuoi($("#tbuoi-body"), { danhDauDang: danhDauBuoiDang, cuonToi, nutNop: hid => nutNopDrive({ id: hid }), nutChua,
         nop: (hid, files, ten) => { baiBuoi[hid] = { ten, mon: MON_HOC.find(m => m.ma === gtBuoi?.ma)?.khoa || "" }; nopAnhDrive(hid, files); }, ghiNop: hid => ghiNopDrive(hid, choGhiDrive[hid]).catch(() => toast("Chưa ghi nhận được. Kiểm tra mạng rồi bấm lại.", "err")),
@@ -4476,6 +4477,7 @@ function viTriTab() {
     t.style.setProperty("--i", i); t.style.setProperty("--a", i); t.style.setProperty("--b", i); }
 }
 function renderTiles() {
+  try { veLoTrinh(); } catch (e) { console.warn(e); }
   const box = $("#acc-tiles"); if (!box) return;
   const show = canLearnNow();
   box.hidden = !show; { const xh = $("#xep-hang"); if (xh) xh.hidden = !show; }

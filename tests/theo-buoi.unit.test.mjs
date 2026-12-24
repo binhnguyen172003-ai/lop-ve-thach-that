@@ -49,3 +49,8 @@ test("tiến độ học viên đếm theo buổi của môn được cấp, b�
   assert.equal(t.xong, 2); assert.equal(t.tong, soBuoi("hhcb", true) + soBuoi("hhn", true)); assert.equal(t.mon[1].ten, "Hình hoạ người"); assert.equal(t.mon[0].dang.id, "khoi-cau");
   assert.ok(soBuoi("hhcb") > soBuoi("hhcb", true));
 });
+test("lộ trình học dựng từ giáo trình: đủ chuyên đề, tuần nối nhau, đúng chuyên đề đang học", async () => {
+  const { loTrinhMon, soBuoi } = await import("../assets/js/theo-buoi.js"); const { MON_HOC } = await import("../data/mon-hoc.js");
+  for (const { ma } of MON_HOC) for (const n of [2, 3, 4]) { const t = loTrinhMon(ma, n), c = t.ds.filter(x => !x.tuChon); assert.equal(t.tong, soBuoi(ma, true)); assert.equal(c[0].tu, 1); assert.equal(c.at(-1).den, t.tuan); c.slice(1).forEach((x, i) => assert.ok(x.tu >= c[i].tu && x.tu <= c[i].den + 1)); assert.ok(t.ds.every(x => x.tuChon ? !x.tu : x.den >= x.tu)); }
+  const { PHAN_BUOI } = await import("../data/bai-tap-buoi.js"), dau = PHAN_BUOI[0].buoi, td = { buoi: Object.fromEntries(dau.map(b => [b.id, 1])) }, t = loTrinhMon("hhcb", 3, td); assert.equal(t.xong, dau.length); assert.equal(t.ds.findIndex(x => x.dang), 1);
+});

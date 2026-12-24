@@ -41,6 +41,13 @@ export function tienDoMon(mon, td = {}) {
   const ds = mon.filter(m => monCua(m.ma)).map(m => { const t = tomTat(danhSachBuoi(monCua(m.ma).phan), { buoi: td.buoi || {}, buoiDang: dangCua(td, m.ma) }); return { ma: m.ma, ten: m.khoa.split(" · ")[0], xong: t.lam, tong: t.tong, dang: t.dang }; });
   return { mon: ds, xong: ds.reduce((a, m) => a + m.xong, 0), tong: ds.reduce((a, m) => a + m.tong, 0) };
 }
+// Lộ trình một môn dựng thẳng từ giáo trình: mỗi chuyên đề mấy buổi, rơi vào tuần nào nếu học moiTuan buổi một tuần. Chuyên đề tự chọn không tính tuần.
+export function loTrinhMon(ma, moiTuan = 3, td = null) {
+  const phan = monCua(ma)?.phan || []; let dem = 0; const xong = (td || {}).buoi || {}, dang = td ? tomTat(danhSachBuoi(phan), { buoi: xong, buoiDang: dangCua(td, ma) }).dang?.id : "";
+  const ds = phan.map(p => { const n = p.buoi.length, o = { ten: p.phan, ghiChu: p.ghiChu || "", tuChon: !!p.tuChon, so: n, xong: p.buoi.filter(b => xong[b.id]).length, dang: p.buoi.some(b => b.id === dang) }; if (p.tuChon) return o;
+    const tu = Math.floor(dem / moiTuan) + 1; dem += n; return { ...o, tu, den: Math.ceil(dem / moiTuan) }; });
+  return { ds, tong: dem, tuan: Math.ceil(dem / moiTuan), xong: ds.filter(x => !x.tuChon).reduce((a, x) => a + x.xong, 0) };
+}
 // Mỗi buổi 2 bài: trên lớp và về nhà. Bài nộp nằm chung với mục Bài tập: tiendo.baitap["buoi-<id>-lop"], ["buoi-<id>-nha"].
 export const maNop = (id, loai) => `buoi-${id}-${loai}`;
 const MOC_NOP = Date.parse("2026-12-23T12:00:00+07:00");   // buổi đánh dấu xong trước khi có luật nộp đủ bài: vẫn tính là đủ
