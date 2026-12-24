@@ -15,3 +15,5 @@ export const mo = async (page, vai, { hash = "#cham-cong", luc = "2026-12-22T11:
   await page.goto("about:blank"); await page.goto("/" + hash); await page.waitForFunction(() => window.dat); await page.evaluate(([v, k]) => window.dat(v, k), [vai, kho]); if (hash === "#cham-cong") await expect(page).toHaveURL(/#van-hanh$/); };
 export const cong = (ngay, ca, coSo, gv, ten, them = {}) => ({ ngay, ca, coSo, gv: gv + "@x", gvTen: ten, cong: 1, nguon: "bao", tao: 1, ...them });
 export const don = page => page.evaluate(() => Object.entries(kho).filter(([k]) => k.startsWith("doica/")).map(([, d]) => d));
+// Bấm một mục Vận hành; trên điện thoại mục phụ nằm trong nút Khác nên mở nút đó trước
+export const moMuc = async (page, k) => { const t = page.locator(`#vh-body [data-vh="${k}"]`); if (!(await t.isVisible())) await page.locator("#vh-body .vh-nut-khac").click(); await t.click(); };

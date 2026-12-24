@@ -3047,6 +3047,26 @@ button.cc-chip{cursor:pointer;min-height:24px}
 #vh-body .card:not(.cc)>.cc-dau+*,#vh-body :is(.roster-wrap,.cc-phieu)+.vh-nut{margin-top:14px}
 #vh-body .vh-nut+p,#vh-body .card>p+.btn,#vh-body p+.vh-inline,#vh-body .card>h3+.vh-check{margin-top:12px}
 #vh-body .bc-chan:has(+.card){margin-bottom:14px}
+/* Thanh mục Vận hành: máy tính hiện đủ, điện thoại ba mục chính một hàng, còn lại trong nút Khác */
+.vh-chinh,.vh-khac{display:contents}.vh-nut-khac{display:none}
+.vh-nut-khac.dang{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.vh-nut-khac::after{content:"";width:7px;height:7px;margin:-3px 0 0 2px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);flex:none}.vh-muc.mo .vh-nut-khac::after{margin-top:4px;transform:rotate(225deg)}
+@media(max-width:760px){
+  .vh-muc{display:grid;grid-template-columns:repeat(3,auto) minmax(0,auto);gap:6px}.vh-muc .vh-hinh{display:none}
+  .vh-muc .tab{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:0;min-height:44px;padding:8px 6px;font-size:.85rem;white-space:nowrap}
+  .vh-muc .nbadge{position:absolute;top:-5px;right:2px;margin:0}.vh-nut-khac{gap:6px}.vh-nut-khac>span:first-child{overflow:hidden;text-overflow:ellipsis}
+  .vh-khac{display:none}.vh-muc.mo .vh-khac{display:grid;grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  #v-van-hanh:has(.vh-nut-khac) #vh-intro{display:none}   /* câu liệt kê các mục: trùng với thanh mục ngay dưới */
+}
+@media(max-width:350px){.vh-muc .tab{font-size:.8rem;padding-inline:4px}}
+/* Mục con (Hôm nay, Bảng công…; kỳ báo cáo): một thanh liền, để không lẫn với thanh mục ở trên */
+#vh-body .cc-view,.rp>.tabs.nho{display:flex;flex-wrap:nowrap;gap:4px;padding:4px;border:1px solid var(--rule);border-radius:14px;background:var(--sheet)}
+#vh-body .cc-view .tab,.rp>.tabs.nho .tab{flex:1 1 auto;min-height:44px;padding:6px 8px;border:0;border-radius:10px;background:transparent;font-size:.85rem;line-height:1.25}
+.rp>.tabs.nho .tab{padding-inline:4px;font-size:.8rem}
+#vh-body .cc-view .tab[aria-selected="true"],.rp>.tabs.nho .tab[aria-selected="true"]{background:var(--ink);color:var(--paper)}
+@media(min-width:761px){#vh-body .cc-view,.rp>.tabs.nho{width:fit-content}#vh-body .cc-view .tab,.rp>.tabs.nho .tab{min-width:120px;font-size:.88rem}}
+.bc-no{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 16px;margin:0 0 6px;font-size:.9rem;line-height:1.5}.bc-no:has(span){flex-wrap:nowrap}.bc-no span{color:var(--warn);font-weight:600}.bc-no .linkish{flex:none;min-height:44px;margin:0}
+.bc-gop{margin:0 0 14px}
 .cc-do{color:#e2565e}
 /* Điện thoại: mỗi học viên là một thẻ gọn (~3 dòng) trong khung cuộn dọc, thay vì thẻ dài 7 dòng */
 @media (max-width:760px){

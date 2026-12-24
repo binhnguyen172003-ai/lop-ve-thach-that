@@ -1,5 +1,5 @@
 // Chấm công giáo viên: một chạm, dạy thay, xin sửa công; quản lý xem bảng công, sửa ô, duyệt. Dữ liệu giả, giờ giả: tối thứ Ba 22/12/2026.
-import { test, expect } from "./khong-mang-that.mjs"; import { mo, cong, don } from "./gia-lap-van-hanh.mjs";
+import { test, expect } from "./khong-mang-that.mjs"; import { mo, cong, don, moMuc } from "./gia-lap-van-hanh.mjs";
 test.use({ serviceWorkers: "block" });
 test("giáo viên: vào ca là có công, bỏ được, dạy thay chọn tên, xin sửa công ngày cũ", async ({ page }, info) => {
   const loi = []; page.on("pageerror", e => loi.push(e.message)); await mo(page, "linh", { kho: { "caday/1": cong("2026-12-21", "toi", "Bình Phú", "duc", "Bùi Anh Đức") } }); const b = page.locator("#vh-body"), the = b.locator(".bc-bao"), bp = the.locator(".cc-hom-ca", { hasText: "Bình Phú" });
@@ -74,4 +74,28 @@ test("Vận hành trên máy hẹp: các khối đứng cạnh nhau có khoảng
   await expect(b.locator('[aria-label="Ai dạy hôm nay"] small').first()).toContainText("ca chưa ai vào"); expect(await cach(".cc-hom .lpc-tuan", ".cc-hom .cc-hom-ca")).toBeGreaterThanOrEqual(10);
   await b.getByRole("tab", { name: "Bảng lương" }).click(); expect(await cach(".cc-dau", ".roster-wrap")).toBeGreaterThanOrEqual(10); expect(await cach(".roster-wrap", ".vh-nut")).toBeGreaterThanOrEqual(10); expect(await cach(".vh-nut", ".vh-nut + p")).toBeGreaterThanOrEqual(10);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+});
+// Tối ưu 25/12/2026
+const HAI = [["T3", "toi", "Bình Phú", "linh", "Kiều Huyền Linh"], ["T3", "toi", "Bình Phú", "ql", "Nguyễn Đình Bình"], ["T3", "toi", "Kim Quan", "duc", "Bùi Anh Đức"]].map(([thu, ca, coSo, gv, ten]) => ({ thu, ca, coSo, gv: gv + "@x", ten, tu: "2026-12-01", den: "" }));
+test("quản lý: trước giờ học không báo thiếu và đổi người được; tới giờ bấm một lần cho mọi ca; ca hôm trước quên ghi thì nhắc", async ({ page }) => {
+  const loi = []; page.on("pageerror", e => loi.push(e.message)); const the = page.locator('#vh-body .bc-ql'), ca = cs => the.locator(".cc-hom-ca", { hasText: cs }), h = page.locator(".hop"), cong1 = () => page.evaluate(() => Object.entries(kho).filter(([k, d]) => k.startsWith("caday/2026-12-22") && d.cong === 1).map(([, d]) => [d.coSo, d.gv, d.thay]).sort());
+  await mo(page, "ql", { kho: { "caday/_bang": { lich: HAI } }, luc: "2026-12-21T17:04:00Z" });   // 0h04 sáng thứ Ba
+  await expect(the).toContainText("2 ca, chưa tới giờ học"); await expect(the).not.toContainText("chưa ai vào"); await expect(ca("Bình Phú")).toContainText("Kiều Huyền Linh, Nguyễn Đình Bình"); await expect(the.getByRole("button", { name: /Đúng lịch|Tôi dạy/ })).toHaveCount(0);
+  await ca("Kim Quan").getByRole("button", { name: "Đổi người" }).click(); await expect(h.locator("h3").first()).toHaveText("Đổi người dạy"); await expect(h.locator("#lb-ngay")).toHaveValue("2026-12-22"); await expect(h.locator("#lb-o")).toHaveValue("toi|Kim Quan"); await expect(h.locator("#lb-nghi")).toHaveValue("duc@x"); await h.locator("#lb-day").selectOption({ label: "Kiều Huyền Linh" }).catch(() => {}); await h.locator("#lb-luu").click();
+  await expect(page.locator("body")).toContainText("đang dạy ca này ở Bình Phú"); await h.locator("[data-dong]").first().click(); await expect(page.locator(".hop-ov")).toHaveCount(0);
+  const kho = { ...(await page.evaluate(() => ({ ...window.kho }))), "caday/x": cong("2026-12-21", "toi", "Kim Quan", "duc", "Bùi Anh Đức") };
+  await mo(page, "ql", { kho, luc: "2026-12-22T10:00:00Z" }); await expect(the).toContainText("2 ca, chưa tới giờ học"); await expect(ca("Kim Quan").getByRole("button", { name: "Đúng lịch" })).toBeVisible(); await expect(the.getByRole("button", { name: /^Cả/ })).toHaveCount(0);   // 17h: mở chấm công, chưa vào học
+  await mo(page, "ql", { kho, luc: "2026-12-22T11:30:00Z" }); await expect(the).toContainText("2 ca chưa ai vào"); await the.getByRole("button", { name: "Cả 2 ca đúng lịch" }).click(); await expect(the).not.toContainText("ca chưa ai vào"); expect(await cong1()).toEqual([["Bình Phú", "linh@x", ""], ["Bình Phú", "ql@x", ""], ["Kim Quan", "duc@x", ""]]);
+  await expect(the.locator(".bc-no")).toContainText("7 ngày qua còn"); await the.getByRole("button", { name: "Ghi nốt" }).click(); await expect(the).toHaveAttribute("aria-label", "Ai dạy Thứ 2 21/12"); await expect(the.getByRole("button", { name: /Ngày còn thiếu: Chủ nhật 20\/12/ })).toBeVisible(); await the.getByRole("button", { name: "Về hôm nay" }).click(); await expect(the).toHaveAttribute("aria-label", "Ai dạy hôm nay"); expect(loi).toEqual([]);
+});
+test("quản lý: người dạy thay quên bấm Vào ca thì bấm Đúng lịch là ghi công, giữ tên người nghỉ; ca hai người mới một người vào thì hiện người còn thiếu", async ({ page }) => {
+  await mo(page, "ql", { kho: { "caday/_bang": { lich: HAI }, "caday/n": { ngay: "2026-12-22", ca: "toi", coSo: "Kim Quan", gv: "duc@x", gvTen: "Bùi Anh Đức", cong: 0, thayBoi: "An", nguon: "lich", tao: 1 }, "caday/t": { ngay: "2026-12-22", ca: "toi", coSo: "Kim Quan", gv: "an@x", gvTen: "An", thay: "Bùi Anh Đức", nguon: "lich", tao: 1 }, "caday/l": cong("2026-12-22", "toi", "Bình Phú", "linh", "Kiều Huyền Linh") } });
+  const the = page.locator("#vh-body .bc-ql"), ca = cs => the.locator(".cc-hom-ca", { hasText: cs }); await expect(ca("Bình Phú")).toContainText("Theo lịch còn Nguyễn Đình Bình, chưa vào ca"); await expect(the).toContainText("1 ca chưa ai vào"); await expect(ca("Kim Quan")).toContainText("An dạy thay Bùi Anh Đức"); await ca("Kim Quan").getByRole("button", { name: "Đúng lịch" }).click(); await expect.poll(() => page.evaluate(() => [kho["caday/t"].cong, kho["caday/t"].thay, kho["caday/n"].cong])).toEqual([1, "Bùi Anh Đức", 0]);
+});
+test("thanh mục Vận hành: điện thoại một hàng, mục phụ trong nút Khác; máy tính hiện đủ", async ({ page }) => {
+  await mo(page, "ql"); const b = page.locator("#vh-body"), khac = b.locator(".vh-nut-khac"), hep = page.viewportSize().width <= 760;
+  if (!hep) { await expect(khac).toBeHidden(); await expect(b.locator("[data-vh]:visible")).toHaveCount(9); return; }
+  for (const w of [320, 360, 412]) { await page.setViewportSize({ width: w, height: 800 }); expect((await b.locator(".vh-muc").boundingBox()).height).toBeLessThan(60); }
+  await expect(b.locator("[data-vh]:visible")).toHaveCount(3); await khac.click(); await expect(khac).toHaveAttribute("aria-expanded", "true"); await expect(b.locator("[data-vh]:visible")).toHaveCount(9); await b.locator('[data-vh="tn"]').click(); await expect(khac).toContainText("Trực nhật"); await expect(b.locator("[data-vh]:visible")).toHaveCount(3); await expect(b).toContainText("Trực nhật · Bình Phú");
+  await moMuc(page, "nk"); await expect(khac).toContainText("Nhật ký sửa"); for (const w of [320, 360]) { await page.setViewportSize({ width: w, height: 800 }); expect((await b.locator(".vh-muc").boundingBox()).height).toBeLessThan(60); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0); }
 });

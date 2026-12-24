@@ -4,12 +4,12 @@
 //  Dữ liệu nằm trên Firestore; quyền đọc/ghi kiểm tra ở máy chủ (firestore.rules).
 // =====================================================================
 import { CA_HOC, THOI_GIAN_BIEU, VIEC_CUOI_BUOI, VIEC_VAO_CA, VIEC_RA_CA } from "../../data/noi-dung.js?v=20261206dates";
-import { taoBangCong, laXinNghi } from "./bang-cong.js?v=20261224d";
-import { taoLichDay } from "./lich-day.js?v=20261224d";
-import { taoVaoRa } from "./vao-ra.js?v=20261224d";
+import { taoBangCong, laXinNghi } from "./bang-cong.js?v=20261225a";
+import { taoLichDay } from "./lich-day.js?v=20261225a";
+import { taoVaoRa } from "./vao-ra.js?v=20261225a";
 
 let thangCC = 0, gvCC = "", viewCC = "hom", kyBC = "hom"; // chấm công: tháng đang xem (0 = tháng này), giáo viên đang xem
-let C = null, huy = [], tabVH = "", locSC = "mo", timBG = "", locNK = "";
+let C = null, huy = [], tabVH = "", moKhac = false, locSC = "mo", timBG = "", locNK = "";
 const D = { ca: [], doica: [], bg: [], suco: [], truc: {}, kt: [], vr: [], nk: [], bl: [], dc: [], sua: [], bang: {}, ht: {}, loi: "" };
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -131,17 +131,21 @@ function veVH() {
   const box = $("#vh-body"); if (!box) return;
   if (!C) { box.innerHTML = ""; return; }
   if (D.loi) { box.innerHTML = hopLoi(); C.moHoaCu?.(false); return; }
-  const tabs = C.isTeacher ? [...(C.isAdmin ? [["bc", "📈 Báo cáo"]] : []), ["cc", "🗓 Chấm công"], ["ca", "📅 Lịch dạy"], ["kpi", "📊 KPI"], ["bg", "🔁 Bàn giao"], ["sc", "🧰 Sự cố"], ["tn", "🧹 Trực nhật"], ...(C.isAdmin ? [["hc", "🛒 Hoạ cụ"], ["nk", "🕘 Nhật ký sửa"]] : [])] : [["tn", "🧹 Trực nhật"], ["sc", "🧰 Báo thiếu đồ, sự cố"]];
+  const tabs = C.isTeacher ? [["cc", "🗓 Chấm công"], ["ca", "📅 Lịch dạy"], ...(C.isAdmin ? [["bc", "📈 Báo cáo"], ["kpi", "📊 KPI"], ["bg", "🔁 Bàn giao"]] : [["bg", "🔁 Bàn giao"], ["kpi", "📊 KPI"]]), ["sc", "🧰 Sự cố"], ["tn", "🧹 Trực nhật"], ...(C.isAdmin ? [["hc", "🛒 Hoạ cụ"], ["nk", "🕘 Nhật ký sửa"]] : [])] : [["tn", "🧹 Trực nhật"], ["sc", "🧰 Báo thiếu đồ, sự cố"]];
   if (!tabs.some(t => t[0] === tabVH)) tabVH = C.isTeacher ? "cc" : tabs[0][0];
   const scMoi = C.isAdmin ? D.suco.filter(s => s.trangThai === "moi").length : 0, dcCho = C.isAdmin ? D.doica.filter(d => d.trangThai === "cho" && laXinNghi(d)).length : 0, ccCho = C.isAdmin ? BC.choDuyet().length : 0, kpiCho = VR.choXem();
-  const so = k => { const n = k === "sc" ? scMoi : k === "ca" ? dcCho : k === "cc" ? ccCho : k === "kpi" ? kpiCho : 0; return n ? ` <span class="nbadge num">${n}</span>` : ""; };
+  const dem = k => k === "sc" ? scMoi : k === "ca" ? dcCho : k === "cc" ? ccCho : k === "kpi" ? kpiCho : 0, huyHieu = n => n ? ` <span class="nbadge num">${n}</span>` : "";
+  // Điện thoại: ba mục dùng hằng ngày nằm trên một hàng, các mục còn lại gập trong nút Khác. Máy tính vẫn hiện đủ
+  const nutMuc = ([k, t]) => { const [hinh, ...ten] = t.split(" "); return `<button class="tab" type="button" role="tab" data-vh="${k}" aria-selected="${k === tabVH}"><span class="vh-hinh" aria-hidden="true">${hinh} </span>${ten.join(" ")}${huyHieu(dem(k))}</button>`; };
+  const chinh = tabs.length > 4 ? tabs.slice(0, 3) : tabs, khac = tabs.slice(chinh.length), dangKhac = khac.find(t => t[0] === tabVH);
   // giữ nội dung đang gõ khi dữ liệu mới về: không vẽ lại khi người dùng đang nhập trong khung này
   const dangGo = box.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
   if (dangGo && box.dataset.tab === tabVH) { const l = box.querySelector(".vh-ds-ngoai"); if (l && !l.contains(document.activeElement)) { l.innerHTML = danhSach(); ganDanhSach(); } return; }
   box.dataset.tab = tabVH; C.moHoaCu?.(tabVH === "hc");   // Hoạ cụ là khối riêng nằm ngay dưới thanh thẻ
-  box.innerHTML = `<div class="tabs" role="tablist">${tabs.map(([k, t]) => `<button class="tab" type="button" role="tab" data-vh="${k}" aria-selected="${k === tabVH}">${t}${so(k)}</button>`).join("")}</div>
+  box.innerHTML = `<div class="tabs vh-muc${moKhac ? " mo" : ""}"><div class="vh-chinh" role="tablist" aria-label="Vận hành">${chinh.map(nutMuc).join("")}</div>${khac.length ? `<button type="button" class="tab vh-nut-khac${dangKhac ? " dang" : ""}" aria-expanded="${moKhac}" aria-controls="vh-khac"><span>${dangKhac ? dangKhac[1].split(" ").slice(1).join(" ") : "Khác"}</span>${huyHieu(khac.reduce((a, [k]) => a + (k === tabVH ? 0 : dem(k)), 0))}</button><div class="vh-khac" id="vh-khac" role="tablist" aria-label="Mục khác">${khac.map(nutMuc).join("")}</div>` : ""}</div>
     <div class="vh-pane">${({ bc: () => "", ca: () => "", kpi: () => "", cc: paneCC, bg: paneBG, sc: paneSC, tn: paneTN, nk: paneNK, hc: () => "" })[tabVH]()}<div class="vh-ds-ngoai">${danhSach()}</div></div>`;
-  box.querySelectorAll("[data-vh]").forEach(b => b.onclick = () => { tabVH = b.dataset.vh; veVH(); });
+  box.querySelectorAll("[data-vh]").forEach(b => b.onclick = () => { tabVH = b.dataset.vh; moKhac = false; veVH(); });
+  const nutKhac = box.querySelector(".vh-nut-khac"); if (nutKhac) nutKhac.onclick = () => { moKhac = !moKhac; nutKhac.setAttribute("aria-expanded", moKhac); nutKhac.parentElement.classList.toggle("mo", moKhac); };
   ({ bc: () => {}, ca: () => {}, kpi: () => {}, cc: () => {}, bg: ganBG, sc: ganSC, tn: ganTN, nk: () => {}, hc: () => {} })[tabVH]();
   ganDanhSach();
 }
@@ -288,7 +292,7 @@ function gvTrongThang(thang) {
 }
 const bangThang = thang => gvTrongThang(thang).map(gv => tinhLuong(gv, thang)).sort((a, b) => String(a.ten).localeCompare(String(b.ten), "vi"));
 function paneCC() {
-  return C.isAdmin ? "" : `<p class="muted cc-intro"><span>Tới lớp bấm <b>Vào ca</b>, dọn lớp xong bấm <b>Ra ca</b>. Dạy thay ai thì bấm <b>Dạy thay</b> rồi chọn tên.</span></p>`;
+  return C.isAdmin || viewCC !== "hom" ? "" : `<p class="muted cc-intro"><span>Tới lớp bấm <b>Vào ca</b>, dọn lớp xong bấm <b>Ra ca</b>. Dạy thay ai thì bấm <b>Dạy thay</b> rồi chọn tên.</span></p>`;
 }
 function dsCC() {
   const views = C.isAdmin ? [["hom", "Hôm nay"], ["thang", "Bảng công"], ["luong", "Bảng lương"]] : [["hom", "Hôm nay"], ["thang", "Công của tôi"], ["luong", "Phiếu lương"]];

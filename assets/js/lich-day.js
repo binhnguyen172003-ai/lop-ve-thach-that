@@ -1,7 +1,7 @@
 // LỊCH DẠY CỐ ĐỊNH: ai đứng lớp thứ mấy, ca nào, cơ sở nào. Giữ nguyên tới khi quản lý đổi (thường 1–2 tháng), không xếp lại từng tuần.
 // Lưu ở caday/_bang.lich = [{ thu, ca, coSo, gv, ten, tu, den }], den trống = chưa hẹn ngày đổi.
 // Giáo viên nghỉ một buổi: chỉ ghi riêng buổi đó vào caday (người nghỉ cong 0, người thay nguon "lich"). Code.gs (nguoiTheoLich) đọc cùng dữ liệu này.
-import { thuCua, maCong, laXinNghi, GIO_VAO } from "./bang-cong.js?v=20261224d";
+import { thuCua, maCong, laXinNghi, GIO_VAO } from "./bang-cong.js?v=20261225a";
 export const THU7 = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"], TOI_DA_O = 3;
 const congNgay = (iso, n) => new Date(Date.parse(iso) + n * 864e5).toISOString().slice(0, 10);
 const cungO = (x, o) => x.thu === o.thu && x.ca === o.ca && x.coSo === o.coSo, trongHan = (x, ngay) => x.tu <= ngay && (!x.den || x.den >= ngay);
@@ -165,12 +165,12 @@ export function taoLichDay(k) {
   }
   const dangDay = (gv, b) => CO_SO.filter(cs => cs !== b.coSo).find(cs => nguoiBuoi(lich(), D.ca, b.ngay, b.ca, cs).some(x => x.gv === gv));
   // Bớt ca. Một hôm: một người hoặc cả ca nghỉ, có thể có người dạy thay. Hằng tuần: bỏ hẳn khỏi lịch. o: ô đang mở
-  function moBot(o = null) {
+  function moBot(o = null, doi = false) {   // doi: mở từ Chấm công để đổi người dạy của đúng ca đó
     const gvs = k.dsGV(), kieu = new Set(["hom"]), motHom = () => kieu.has("hom"), tatCa = CO_SO.flatMap(cacO), sapToi = t => { let n = hom(); while (thuCua(n) !== t) n = congNgay(n, 1); return n; };
-    const h = C().moHop(`<h3>Bớt ca</h3>${chip("kieu", [HAI_KIEU[0], ["tuan", "Bỏ hẳn"]], ["hom"])}
+    const h = C().moHop(`<h3>${doi ? "Đổi người dạy" : "Bớt ca"}</h3><div${doi ? " hidden" : ""}>${chip("kieu", [HAI_KIEU[0], ["tuan", "Bỏ hẳn"]], ["hom"])}</div>
       <div class="fgrid" id="lb-hom"><label>Ngày<input type="date" id="lb-ngay" min="${hom()}" value="${o ? sapToi(o.thu) : hom()}"></label><label>Ca<select id="lb-o"></select></label><label>Ai nghỉ<select id="lb-nghi"></select></label><label>Ai dạy thay<select id="lb-day"></select></label></div>
       <div class="fgrid" id="lb-tuan" hidden><label>Ca muốn bỏ<select id="lb-bo">${lua(tatCa.map(x => [[x.thu, x.ca, x.coSo].join("|"), `${TEN_THU[x.thu]} ca ${tenCa(x.ca).toLowerCase()} · ${x.coSo}`]))}</select></label></div>
-      <p class="muted" id="lb-ghi" role="status"></p>${nutHop("Lưu", "lb-luu")}`, "Bớt ca"), q = s => h.el.querySelector(s), nut = q("#lb-luu");
+      <p class="muted" id="lb-ghi" role="status"></p>${nutHop("Lưu", "lb-luu")}`, doi ? "Đổi người dạy" : "Bớt ca"), q = s => h.el.querySelector(s), nut = q("#lb-luu");
     if (o) q("#lb-bo").value = [o.thu, o.ca, o.coSo].join("|");
     const buoi = () => { const [ca, coSo] = q("#lb-o").value.split("|"); return { ngay: q("#lb-ngay").value, ca, coSo }; }, co = b => b.ca ? nguoiBuoi(lich(), D.ca, b.ngay, b.ca, b.coSo) : [];
     const veNguoi = () => { const ds = co(buoi()); q("#lb-nghi").innerHTML = lua(ds.length ? [...ds.map(x => [x.gv, x.ten]), ...(ds.length > 1 ? [["*", "Cả ca nghỉ"]] : [])] : [["", "Ca này chưa có ai dạy"]]); q("#lb-day").innerHTML = lua([["", "Không có người thay"], ...gvs.filter(g => !ds.some(x => x.gv === g.id)).map(g => [g.id, g.ten])]); };
@@ -183,7 +183,7 @@ export function taoLichDay(k) {
       const b = buoi(), v = q("#lb-nghi").value, nghi = co(b).filter(x => v === "*" || x.gv === v).map(x => ({ id: x.gv, ten: x.ten })), day = gvs.find(g => g.id === q("#lb-day").value);
       if (!b.ngay || b.ngay < hom()) return C().toast("Chọn ngày từ hôm nay trở đi. Ngày đã qua thì sửa ở Bảng công.", "err"); if (!nghi.length) return C().toast("Hôm này chưa có ai dạy nên không cần bớt.", "err");
       const cham = nghi.find(x => daCham(x.id, b)); if (cham) return C().toast(`${cham.ten} đã chấm công ca này. Sửa ở Bảng công.`, "err"); const kia = day && dangDay(day.id, b); if (kia) return C().toast(`${day.ten} đang dạy ca này ở ${kia}.`, "err");
-      xong(await guiNut(nut, () => ghiBuoi(b, nghi, day), `Đã bớt ${tenBuoi(b.ngay, b.ca, b.coSo)} ✓`)); };
+      xong(await guiNut(nut, () => ghiBuoi(b, nghi, day), `${day ? "Đã đổi người dạy" : "Đã bớt"} ${tenBuoi(b.ngay, b.ca, b.coSo)} ✓`)); };
   }
   function moXin() {
     const c = C(), sap = []; for (let i = 0; i < 28 && sap.length < 16; i++) { const n = congNgay(hom(), i); lich().filter(x => x.gv === c.mail && x.thu === thuCua(n) && trongHan(x, n)).forEach(x => sap.push({ ngay: n, ca: x.ca, coSo: x.coSo })); }
@@ -197,7 +197,7 @@ export function taoLichDay(k) {
   function lam(loai, id, btn) {
     const c = C(), { db, fs: { doc, setDoc, deleteDoc } } = c;
     if (loai === "ld-xin") return moXin(); if (!c.isAdmin) return;
-    if (loai === "ld-o") return moO(tach(id)); if (loai === "ld-them") return moThem(id); if (loai === "ld-bot") return moBot();
+    if (loai === "ld-o") return moO(tach(id)); if (loai === "ld-them") return moThem(id); if (loai === "ld-bot") return moBot(); if (loai === "ld-doi") { const [ngay, ca, coSo] = id.split("|"); return moBot({ thu: thuCua(ngay), ca, coSo }, true); }
     if (loai === "ld-goi") return guiNut(btn, () => luuLich(goiYLich(D.ca, hom())), "Đã điền. Anh xem lại từng ca nhé ✓").then(ok => ok && k.ve());
     if (loai === "ld-bo") return xacNhan(btn, () => guiNut(btn, async () => { const g = dsRieng().find(x => x.id === id); for (const m of g?.doc || []) await deleteDoc(doc(db, "caday", m)); }, "Đã bỏ, buổi này về lịch cố định ✓").then(ok => ok && k.ve()), "Bấm lần nữa để bỏ");
     const d = D.doica.find(x => x.id === id); if (!d) return; const ok = loai === "ld-ok", b = buoiCua(d), day = k.dsGV().find(g => g.id === document.querySelector(`[data-ld-thay="${CSS.escape(id)}"]`)?.value);
