@@ -301,7 +301,7 @@ function thangDangXem() { const d = new Date(C.homNay() + "T12:00:00"); d.setDat
 // mọi giáo viên có ca hoặc khoản thưởng/khấu trừ trong tháng
 function gvTrongThang(thang) {
   if (!C.isAdmin) return [C.mail];
-  return [...new Set([...D.ca.filter(c => String(c.ngay).startsWith(thang)).map(c => c.gv), ...D.dc.filter(x => x.thang === thang).map(x => x.gv), ...D.bl.filter(b => b.thang === thang).map(b => b.gv)])];
+  return [...new Set([...D.ca.filter(c => String(c.ngay).startsWith(thang)).map(c => c.gv), ...D.dc.filter(x => x.thang === thang).map(x => x.gv), ...D.bl.filter(b => b.thang === thang).map(b => b.gv)])].filter(gv => !BC.laThu(gv));
 }
 const bangThang = thang => gvTrongThang(thang).map(gv => tinhLuong(gv, thang)).sort((a, b) => String(a.ten).localeCompare(String(b.ten), "vi"));
 function paneCC() {

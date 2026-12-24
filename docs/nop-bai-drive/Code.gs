@@ -625,21 +625,23 @@ function ghiDoc(duong, o) {   // chỉ ghi các trường có trong o, trường
     { method: "patch", contentType: "application/json", headers: { Authorization: "Bearer " + ScriptApp.getOAuthToken() }, muteHttpExceptions: true, payload: JSON.stringify({ fields: f }) });
   if (r.getResponseCode() !== 200) throw new Error("Không ghi được " + duong + ": " + r.getResponseCode());
 }
-function canXemCong(y, tkb, nghi, ca) {   // vì sao phải chờ anh Bình xem; rỗng = tự ghi
+// Tài khoản thử của anh Bình (caday/_bang.thu): vào ca, ra ca như thật nhưng không vào trang tính, báo cáo, KPI, không nhận thư nhắc
+const boThu = (ds, thu, truong) => thu && thu.length ? ds.filter(x => thu.indexOf(x[truong || "gv"]) < 0) : ds, dsThu = () => { try { return (docWeb("caday/_bang", ScriptApp.getOAuthToken()) || {}).thu || []; } catch (e) { console.error(e); return []; } };
+function canXemCong(y, tkb, nghi, ca, thu) {   // vì sao phải chờ anh Bình xem; rỗng = tự ghi
   if (y.viec === "khong") return "Xin bỏ công";
   if (ngayBaoCong(y.luc) !== y.ngay) return "Báo khác ngày";
   if (nghi.indexOf(y.ngay) >= 0) return "Ngày lớp nghỉ";
   if (!coLichCong(tkb, y.ngay, y.caMa, y.coSo)) return "Không có trong lịch học";
-  const cung = ca.filter(c => c.ngay === y.ngay && c.ca === y.caMa && c.cong !== 0);
+  const cung = ca.filter(c => c.ngay === y.ngay && c.ca === y.caMa && c.cong !== 0 && (c.gv === y.tu || (thu || []).indexOf(c.gv) < 0));
   if (cung.some(c => c.gv === y.tu && c.coSo !== y.coSo)) return "Trùng giờ ở cơ sở kia";
   return cung.filter(c => c.coSo === y.coSo && c.gv !== y.tu).length >= TOI_DA_CONG ? "Ca đã đủ " + TOI_DA_CONG + " người" : "";
 }
 // Tự ghi các tờ báo công hợp lệ. Trả về { thang: các tháng vừa có công mới, cho: các tờ chờ anh Bình }
 function duyetCong() {
   const to = truyVan("doica", [["trangThai", "EQUAL", "cho"]]).filter(y => y.loai === "cong"), thang = {}, cho = []; if (!to.length) return { thang: [], cho };
-  const tkb = cauHinhTKB(), nghi = cacNgayNghi(), theo = {};
+  const tkb = cauHinhTKB(), nghi = cacNgayNghi(), theo = {}, thu = dsThu();
   to.sort((a, b) => a.luc - b.luc).forEach(y => {
-    const ca = theo[y.ngay] = theo[y.ngay] || truyVan("caday", [["ngay", "EQUAL", y.ngay]]), vi = canXemCong(y, tkb, nghi, ca); if (vi) return cho.push(Object.assign({ vi }, y));
+    const ca = theo[y.ngay] = theo[y.ngay] || truyVan("caday", [["ngay", "EQUAL", y.ngay]]), vi = canXemCong(y, tkb, nghi, ca, thu); if (vi) return thu.indexOf(y.tu) < 0 && cho.push(Object.assign({ vi }, y));
     try {
       const cu = ca.filter(c => c.gv === y.tu && c.ca === y.caMa && c.coSo === y.coSo)[0], id = cu ? cu.id : maCong(y.ngay, y.caMa, y.coSo, y.tu), moi = { ngay: y.ngay, ca: y.caMa, coSo: y.coSo, gv: y.tu, gvTen: y.tuTen || y.tu, cong: 1, thay: y.thay || "" };
       if (!cu) Object.assign(moi, { nguon: "bao", tao: Date.now() });
@@ -689,7 +691,7 @@ function trangCong() {   // mã trang tính, chưa có hoặc đã bị xoá th�
 function ghiTrangCong(thang) {
   const khoa = LockService.getScriptLock(); khoa.waitLock(25000);
   try {
-    const id = trangCong(), cu = Sheets.Spreadsheets.get(id, { fields: "sheets.properties(sheetId,title)" }).sheets.map(s => s.properties.title), bang = docWeb("caday/_bang", ScriptApp.getOAuthToken()) || {}, kh = bang.kh || {}, nghi = cacNgayNghi(), ds = congThang(thang), [y, m] = thang.split("-");
+    const id = trangCong(), cu = Sheets.Spreadsheets.get(id, { fields: "sheets.properties(sheetId,title)" }).sheets.map(s => s.properties.title), bang = docWeb("caday/_bang", ScriptApp.getOAuthToken()) || {}, kh = bang.kh || {}, nghi = cacNgayNghi(), ds = boThu(congThang(thang), bang.thu), [y, m] = thang.split("-");
     const tab = CS2.map(([cs, t]) => ({ cs, ten: t + " " + m + "-" + y })), thieu = tab.filter(t => cu.indexOf(t.ten) < 0);
     if (thieu.length) {
       const them = Sheets.Spreadsheets.batchUpdate({ requests: thieu.map(t => ({ addSheet: { properties: { title: t.ten, index: 0, gridProperties: { rowCount: 40, columnCount: 14, frozenRowCount: 2 } } } })) }, id).replies.map(r => r.addSheet.properties.sheetId);
@@ -726,7 +728,7 @@ function ghiChuCa(v) {   // những điều anh Bình cần biết về một l�
 }
 function baoCaoCong(nay) {
   try {
-    const kq = duyetCong(), nghi = cacNgayNghi(), tkb = cauHinhTKB(), ds = truyVan("caday", [["ngay", "EQUAL", nay]]), bang = docWeb("caday/_bang", ScriptApp.getOAuthToken()) || {}, dk = nguoiTheoLich(ds, bang.lich || [], nay).filter(c => c.theoLich || typeof c.cong !== "number" && !c.vao), P = t => '<p style="font-family:sans-serif;margin:4px 0 8px">' + anChu(t) + "</p>"; let trong = 0, vr = [];
+    const kq = duyetCong(), nghi = cacNgayNghi(), tkb = cauHinhTKB(), bang = docWeb("caday/_bang", ScriptApp.getOAuthToken()) || {}, ds = boThu(truyVan("caday", [["ngay", "EQUAL", nay]]), bang.thu), dk = nguoiTheoLich(ds, bang.lich || [], nay).filter(c => c.theoLich || typeof c.cong !== "number" && !c.vao), P = t => '<p style="font-family:sans-serif;margin:4px 0 8px">' + anChu(t) + "</p>"; let trong = 0, vr = [];
     try { vr = toRaCa(nay); } catch (e) { console.error(e); }
     const hang = nghi.indexOf(nay) >= 0 ? [] : CA3.reduce((a, ma) => a.concat(CS2.map(x => x[0]).filter(cs => coLichCong(tkb, nay, ma, cs) || nguoiDayCong(ds, nay, ma, cs).length).map(cs => { const p = nguoiDayCong(ds, nay, ma, cs), lich = dk.filter(c => c.ca === ma && c.coSo === cs).map(c => c.gvTen || c.gv).join(", "); if (!p.length) trong++;
       const to = p.map(c => vr.filter(v => v.ai === c.gv && v.ca === ma && v.coSo === cs)[0]);
@@ -741,7 +743,7 @@ function baoCaoCong(nay) {
 }
 // Thư sáng: ca hôm qua quên ra ca, về sớm hoặc còn việc (22h nhiều lớp chưa tan nên thư tối chưa đủ)
 function raCaHomQua(qua) {
-  try { const ds = toRaCa(qua).map(v => [v.ten || v.ai, GIO_CA[v.ca][0] + ", " + v.coSo, v.ra ? gioVN(v.vao) + " – " + gioVN(v.ra) : gioVN(v.vao) + ", quên ra ca", !v.ra || phutSomCa(v) || (v.raThieu || []).length || v.vaoThieu ? ghiChuCa(v) || "Chưa xác nhận dọn lớp" : ""]).filter(x => x[3]);
+  try { const ds = boThu(toRaCa(qua), dsThu(), "ai").map(v => [v.ten || v.ai, GIO_CA[v.ca][0] + ", " + v.coSo, v.ra ? gioVN(v.vao) + " – " + gioVN(v.ra) : gioVN(v.vao) + ", quên ra ca", !v.ra || phutSomCa(v) || (v.raThieu || []).length || v.vaoThieu ? ghiChuCa(v) || "Chưa xác nhận dọn lớp" : ""]).filter(x => x[3]);
     return ds.length ? '<h3 style="font-family:sans-serif;margin:22px 0 6px">Ca dạy hôm qua cần xem lại</h3>' + bangMail(["Giáo viên", "Ca", "Vào – ra", "Ghi chú"], ds) : ""; } catch (e) { console.error(e); return ""; }
 }
 
@@ -751,7 +753,7 @@ function raCaHomQua(qua) {
 const hanKPI = (thang, c) => { const y = Number(thang.slice(0, 4)), m = Number(thang.slice(5)), het = new Date(Date.UTC(y, m, 0)).getUTCDate(); return thang + "-" + ("0" + Math.min(Number((c || {}).han) || 31, het)).slice(-2); }, dmKPI = iso => Number(iso.slice(8)) + "/" + Number(iso.slice(5, 7));
 function chuaNopKPI(thang, c) {   // giáo viên phải nộp mà chưa nộp, hoặc bị trả lại chưa nộp lại
   const anh = Session.getEffectiveUser().getEmail().toLowerCase(), moi = {}; truyVan("doica", [["loai", "EQUAL", "kpi"]]).filter(d => d.thang === thang).sort((a, b) => a.luc - b.luc).forEach(d => { moi[d.tu] = d.trangThai; });
-  const can = docBang("giaovien").filter(([m]) => MAIL_DUNG.test(m) && m.toLowerCase() !== anh && ((c || {}).bo || []).indexOf(m) < 0); return { can, chua: can.filter(([m]) => !moi[m] || moi[m] === "tuchoi") };
+  const thu = dsThu(), can = docBang("giaovien").filter(([m]) => MAIL_DUNG.test(m) && thu.indexOf(m) < 0 && m.toLowerCase() !== anh && ((c || {}).bo || []).indexOf(m) < 0); return { can, chua: can.filter(([m]) => !moi[m] || moi[m] === "tuchoi") };
 }
 function loiNhacKPI(ten, thang, han, nay) {
   const t = Number(thang.slice(5)), con = Math.round((Date.parse(han) - Date.parse(nay)) / 864e5), goi = String(ten || "").trim().split(/\s+/).pop() || "Em";
@@ -789,12 +791,12 @@ function nhacDiemDanh() {
   const tkb = cauHinhTKB(), thu = THU_MA[new Date(nay + "T12:00:00+07:00").getUTCDay()];
   const cs = Object.keys(tkb).filter(k => ((tkb[k] || {})[n.ma] || {})[thu]).map(gonCS);
   if (cs.length && !lopNghi(nay)) {
-    const hvs = docBang("hocvien"), dd = {}, ca = caTrongNgay(nay).filter(c => c.ca === n.ma && c.cong !== 0), anh = Session.getEffectiveUser().getEmail(); docBang("diemdanh").forEach(([m, f]) => { dd[m] = f; });
+    const hvs = docBang("hocvien"), dd = {}, thu = dsThu(), ca = boThu(caTrongNgay(nay), thu).filter(c => c.ca === n.ma && c.cong !== 0), anh = Session.getEffectiveUser().getEmail(); docBang("diemdanh").forEach(([m, f]) => { dd[m] = f; });
     const thieu = cs.filter(k => !daDiemDanh(khoa, k, hvs, dd) && !ca.some(c => gonCS(c.coSo) === k && c.ddXong));
     let gvs = null;
     thieu.forEach(k => {
       const day = ca.filter(c => gonCS(c.coSo) === k && /@/.test(c.gv || "")).map(c => String(c.gv).toLowerCase());
-      if (!day.length && n.lan === 1 && !gvs) gvs = docBang("giaovien").map(([m]) => m).filter(m => /@/.test(m));
+      if (!day.length && n.lan === 1 && !gvs) gvs = docBang("giaovien").map(([m]) => m).filter(m => /@/.test(m) && thu.indexOf(m) < 0);
       const toi = (day.length ? day : n.lan === 1 ? gvs : []).concat(n.lan === 2 || (!day.length && !gvs.length) ? [anh] : []).filter((m, i, a) => a.indexOf(m) === i);
       const ten = GIO_CA[n.ma][0].toLowerCase() + " nay, " + k;
       MailApp.sendEmail({ to: toi[0], bcc: toi.slice(1).join(","), name: "Lớp vẽ Thạch Thất", subject: "Chưa điểm danh: ca " + ten,

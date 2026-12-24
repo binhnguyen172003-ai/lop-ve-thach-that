@@ -118,7 +118,7 @@ export function taoVaoRa(k) {
   }
 
   /* ================= KPI THÁNG ================= */
-  const cfgKPI = () => bang().kpi || {}, phaiNop = () => C().giaoVien().filter(g => g.id !== toi()), canNop = () => phaiNop().filter(g => !(cfgKPI().bo || []).includes(g.id)), ttKPI = (thang, gv) => { const d = baoCaoKPI(D.doica, thang, gv); return { d, chu: d ? TT_KPI[d.trangThai] || TT_KPI.cho : ["Chưa nộp", "warn"], xong: !!d && d.trangThai !== "tuchoi" }; };
+  const cfgKPI = () => bang().kpi || {}, phaiNop = () => C().giaoVien().filter(g => g.id !== toi() && !BC.laThu(g.id)), canNop = () => phaiNop().filter(g => !(cfgKPI().bo || []).includes(g.id)), ttKPI = (thang, gv) => { const d = baoCaoKPI(D.doica, thang, gv); return { d, chu: d ? TT_KPI[d.trangThai] || TT_KPI.cho : ["Chưa nộp", "warn"], xong: !!d && d.trangThai !== "tuchoi" }; };
   const tenThang = t => `tháng ${+t.slice(5)}`, soKPI = (thang, gv) => { const L = k.tinhLuong(gv, thang), t = k.thongKe(L); return { cong: L.cong, muon: t.muon, som: t.som, chuaRa: t.chuaRa, thieu: t.thieuViec }; };
   function nhacTrenWeb() {   // dải nhắc ở đầu mục Hôm nay
     const c = C(), x = kpiToiHan(c.homNay(), cfgKPI()); if (!x) return ""; const han = ngayNgan(x.han), nut = t => `<button type="button" class="btn small primary" data-x="kpi-mo" data-id="${x.thang}">${t}</button>`;

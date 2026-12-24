@@ -310,3 +310,10 @@ test("nhắc điểm danh: chưa ai vào ca thì gửi người được phân c
   const kho = { "caday/_bang": { lich: [LICH_(LINH, "Bình Phú")] }, "giaovien/linh@x.vn": { ten: "L" }, "giaovien/duc@x.vn": { ten: "Đ" } }, t = mayCong(kho), f = t.x.Utilities.formatDate; t.x.Utilities.formatDate = (a, b, k) => k === "HH:mm" ? "19:20" : f(a, b, k); t.x.nhacDiemDanh();
   const bp = t.m.thu.find(w => /Bình Phú/.test(w.subject)), kq = t.m.thu.find(w => /Kim Quan/.test(w.subject)); assert.deepEqual([bp.to, bp.bcc], ["linh@x.vn", ""]); assert.equal([kq.to, kq.bcc].join().split(",").sort().join(), "duc@x.vn,linh@x.vn");
 });
+test("tài khoản thử: vào ca vẫn ghi, nhưng không vào trang tính, thư 22h, thư sáng, KPI, nhắc điểm danh, không chiếm chỗ người thật", () => {
+  const THU = { gv: "ga@x.vn", ten: "gà" }, kho = { "caday/_bang": { thu: ["ga@x.vn"] }, "caday/1": congGV(DUC, "Bình Phú"), "giaovien/ga@x.vn": { ten: "gà" }, "giaovien/linh@x.vn": { ten: "Linh" }, "doica/1": to({ tu: "ga@x.vn", tuTen: "gà" }), "doica/2": to({ tu: "linh@x.vn", tuTen: "Linh" }, "2026-12-22", "18:30"), "doica/3": to({ tu: "ga@x.vn", tuTen: "gà", viec: "khong", lyDo: "thử" }, "2026-12-20"), "kiemtra/1": vr(THU, "Bình Phú") };
+  const t = mayCong(kho); t.m.bao(); assert.equal(kho["caday/2026-12-22__toi__binh-phu__ga@x.vn"].cong, 1); assert.equal(kho["caday/2026-12-22__toi__binh-phu__linh@x.vn"].cong, 1); assert.equal(kho["doica/3"].trangThai, "cho");
+  const th = t.m.thu[0]; assert.doesNotMatch(th.subject, /yêu cầu/); assert.doesNotMatch(th.htmlBody, /gà/); assert.match(th.htmlBody, /Bùi Anh Đức, Linh/); assert.doesNotMatch(JSON.stringify(t.trang()), /gà/); assert.equal(t.x.raCaHomQua("2026-12-22"), "");
+  assert.deepEqual([...t.x.chuaNopKPI("2026-12", {}).chua].map(x => x[0]), ["linh@x.vn"]);
+  const n = mayCong({ "caday/_bang": { thu: ["ga@x.vn"] }, "caday/1": congGV(THU, "Bình Phú"), "giaovien/ga@x.vn": { ten: "gà" }, "giaovien/linh@x.vn": { ten: "L" } }), f = n.x.Utilities.formatDate; n.x.Utilities.formatDate = (a, b, k) => k === "HH:mm" ? "19:20" : f(a, b, k); n.x.nhacDiemDanh(); assert.ok(n.m.thu.length); assert.ok(n.m.thu.every(w => !/ga@/.test(w.to + w.bcc)));
+});
