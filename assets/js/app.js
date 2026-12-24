@@ -5,10 +5,10 @@ const ngayThiHV = hv => ngayThiKhoa(hv, (MUC_TIEU.ngayThi[khoiOf(hv)] || MUC_TIE
 import { MAU_DE, veDe, xuatDe } from "./de-thi.js?v=20261221khoa";
 import { DRIVE_BAI_TAP, NOP_DRIVE_URL, NOP_DRIVE_THU_MUC, la2K9, driveURL } from "./drive-bai-tap.js?v=20261021drive";
 import { taoTinhDiem, cachXet, tomTatMucTieu } from "./diem-do.js?v=20261224c";
-import { taoKiemBai, theTienDoEm, gomBai, tinhChoEm, loaiBai, LOAI_BAI as TEN_LOAI_BT, baiMoiNop, ngayVNCua } from "./kiem-bai.js?v=20261224a";
+import { taoKiemBai, theTienDoEm, gomBai, tinhChoEm, loaiBai, LOAI_BAI as TEN_LOAI_BT, baiMoiNop, ngayVNCua } from "./kiem-bai.js?v=20261224b";
 import { buoiCuaLop, buoiHomNay, maBuoi, veRoi, nhacHoc, nhacKipBai, bayNgay, suKienLich, linkGoogleLich, tepLich, tuDonHocThu } from "./nhac-hoc.js?v=20261222kip";
 import { tinhNghi, goiYBai, nhacNghi, meoNgay } from "./dieu-chinh.js?v=20261222loi";
-import { tinhCham } from "./nhac-cham.js?v=20261224a";
+import { tinhCham } from "./nhac-cham.js?v=20261224b";
 import { dangNghi, sapNghi, dotNghi, ngayTrongNghi, datNghi, hocLai, nhanNghi, congNgay } from "./tam-nghi.js?v=20261223";
 import { loiNhanAnh, buoiCua } from "./loi-nhan.js?v=20261222mot";
 import { batDay, trangThaiDay } from "./day-tb.js?v=20261222";

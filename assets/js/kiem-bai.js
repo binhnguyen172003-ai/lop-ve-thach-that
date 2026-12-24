@@ -1,7 +1,7 @@
 import { dangNghi } from "./tam-nghi.js?v=20261223";
 import { tinKipBai } from "./nhac-hoc.js?v=20261222kip";
 import { tinNghi, TEN_GOI_Y } from "./dieu-chinh.js?v=20261222dc";
-import { thuCham } from "./nhac-cham.js?v=20261224a";
+import { thuCham } from "./nhac-cham.js?v=20261224b";
 // KIỂM TRA BÀI & TRỢ LÝ BÁO CÁO: gom bài mới gửi, duyệt nhanh, bạn chậm bài, tiến độ từng em.
 // Phần tính toán không đụng tới trang web nên kiểm thử riêng được.
 export const LOAI_BAI = { lop: "Bài trên lớp", nha: "Bài về nhà" };

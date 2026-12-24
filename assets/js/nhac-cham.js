@@ -10,14 +10,14 @@ export function tinhCham({ hom, tu = "", nop = [], ve = [], vao = "", hocLai = [
 }
 // buoi: { mon, nhan, ten, nha: [] } bài tiếp theo trong giáo trình; noBai: tên bài giao riêng đã quá hạn; diHoc: 7 ngày gần đây có đi học
 export function thuCham({ ten, moc, n = 0, diHoc = false, buoi = null, noBai = [], conNgay = 0 }) {
-  const goi = String(ten || "").trim().split(/\s+/).pop() || "em", lau = n ? n + " ngày rồi" : "Từ lúc vào lớp tới giờ";
+  const goi = String(ten || "").trim().split(/\s+/).pop() || "em", dau = diHoc ? "Em vẫn đi học nhưng " + (n ? n + " ngày rồi chưa nộp bài về nhà lên web." : "chưa nộp bài về nhà nào lên web.") : n ? n + " ngày rồi anh chưa thấy bài mới của em trên web." : "Anh chưa thấy em nộp bài nào trên web.";
   const nha = ((buoi && buoi.nha) || []).filter(Boolean).slice(0, 4), bai = buoi ? buoi.mon + ", " + buoi.nhan.toLowerCase() + ": " + buoi.ten + (nha.length ? "\n" + nha.map(x => "- " + x).join("\n") : "") : "Bài đang học dở trong mục Giáo trình.";
   const no = noBai.length ? "\n\nEm còn thiếu " + noBai.length + " bài đã giao: " + noBai.slice(0, 4).join(", ") + (noBai.length > 4 ? "…" : "") + "." : "", thi = conNgay > 0 && conNgay <= 200 ? "\n\nCòn " + conNgay + " ngày nữa thi." : "";
   if (moc >= 14) return { tieuDe: goi + " ơi, em đang vướng gì không?",
-    noiDung: goi + " ơi.\n\n" + lau + " anh chưa nhận được bài của em. Em bận học ở trường, thấy bài khó hay thiếu hoạ cụ thì trả lời thư này hoặc nhắn anh, anh xếp lại bài cho vừa sức.\n\nMuốn học tiếp thì hôm nay làm trước một bài:\n" + bai + "\n\nNộp xong anh xem rồi chỉ bài tiếp theo." };
+    noiDung: goi + " ơi.\n\n" + dau + " Em bận học ở trường, thấy bài khó hay thiếu hoạ cụ thì trả lời thư này hoặc nhắn anh, anh xếp lại bài cho vừa sức.\n\nMuốn học tiếp thì hôm nay làm trước một bài:\n" + bai + "\n\nNộp xong anh xem rồi chỉ bài tiếp theo. Bài nào em đã nộp ở lớp thì chụp lại gửi lên web giúp anh." };
   if (moc >= 7) return { tieuDe: goi + " ơi, em đang chậm bài 1 tuần",
-    noiDung: goi + " ơi.\n\n" + (diHoc ? "Em vẫn đi học nhưng " + (n ? n + " ngày rồi" : "tới giờ") + " chưa nộp bài về nhà." : lau + " anh chưa nhận được bài của em.") + " Chưa đủ bài về nhà thì chưa lên chuyên đề mới được, để càng lâu càng chậm hơn các bạn." + no
+    noiDung: goi + " ơi.\n\n" + dau + " Chưa đủ bài về nhà thì chưa lên chuyên đề mới được, để càng lâu càng chậm hơn các bạn." + no
       + "\n\nTuần này em làm theo thứ tự:\n1. Hôm nay làm một bài trước, xong nộp luôn.\n2. Từ mai mỗi ngày làm một bài còn thiếu.\n3. Bài nào khó thì mang tới lớp, anh chữa cho.\n\nBài làm hôm nay:\n" + bai + thi };
   return { tieuDe: goi + " ơi, hôm nay làm bài nhé",
-    noiDung: goi + " ơi.\n\n" + (diHoc ? "Em vẫn đi học nhưng " + (n ? n + " ngày rồi" : "tới giờ") + " chưa nộp bài về nhà." : lau + " anh chưa nhận được bài của em.") + " Hôm nay em làm bài này cho kịp tiến độ:\n" + bai + no + "\n\nXong thì chụp ảnh nộp lên web. Chưa xong hẳn cũng nộp, anh xem rồi chỉ tiếp." + thi };
+    noiDung: goi + " ơi.\n\n" + dau + " Hôm nay em làm bài này cho kịp tiến độ:\n" + bai + no + "\n\nXong thì chụp ảnh nộp lên web. Chưa xong hẳn cũng nộp, anh xem rồi chỉ tiếp. Bài nào em đã nộp ở lớp thì chụp lại gửi lên web giúp anh." + thi };
 }
