@@ -41,7 +41,10 @@ jobs:
         run: node scripts/trang-seo.mjs
       # Gắn mã phiên bản mới vào đường dẫn file, để trình duyệt luôn tải bản mới nhất.
       - name: Gắn mã phiên bản
-        run: sed -i -E "s/\?v=[0-9A-Za-z]+/?v=${GITHUB_SHA::8}/g" index.html assets/js/*.js data/*.js
+        # ban.txt cho app đang mở trên điện thoại biết web vừa có bản mới (app.js, xemBan)
+        run: |
+          sed -i -E "s/\?v=[0-9A-Za-z]+/?v=${GITHUB_SHA::8}/g" index.html assets/js/*.js data/*.js
+          echo "${GITHUB_SHA::8}" > ban.txt
       # Nén mã (bỏ khoảng trắng, chú thích) để web tải nhanh hơn ~20%. Chỉ nén bản đưa lên, file trong kho vẫn giữ nguyên dễ đọc.
       # Nén lỗi thì giữ file gốc, web vẫn lên bình thường.
       - name: Nén mã cho web nhẹ hơn

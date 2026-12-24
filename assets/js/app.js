@@ -169,37 +169,50 @@ addEventListener("error", e => {
 });
 /* ---------- Mở tức thì ở lần sau + dùng được khi mạng yếu ---------- */
 if ("serviceWorker" in navigator && (location.protocol === "https:" || ["localhost", "127.0.0.1"].includes(location.hostname)) && !/[?&]khongcache/.test(location.search)) {
-  let swRegistration = null, lastUpdateCheck = 0, editedForm = false, reloading = false;
+  let swRegistration = null, lastUpdateCheck = 0, editedForm = false, reloading = false, coBanMoi = false, chamCuoi = 0;
+  const banTrang = new URL(import.meta.url).searchParams.get("v"), banWorker = () => { const w = navigator.serviceWorker.controller; return w ? new URL(w.scriptURL).searchParams.get("v") : ""; };
+  ["pointerdown", "keydown"].forEach(t => addEventListener(t, () => { chamCuoi = Date.now(); }, { passive: true, capture: true }));
   const hadController = !!navigator.serviceWorker.controller;
   document.addEventListener("input", e => { if (e.target.closest?.("form")) editedForm = true; }, { passive: true });
   const canReload = () => !editedForm && !document.activeElement?.matches("input,textarea,select,[contenteditable=true]")
-    && !document.querySelector('form button[type="submit"]:disabled, form button:not([type]):disabled');
+    && !document.querySelector('.hop-ov, form button[type="submit"]:disabled, form button:not([type]):disabled');
+  // Tự tải lại khi vừa mở, khi không ai bấm gì 20 giây, hoặc khi app đang ở nền. Đang bấm dở thì chỉ hiện dòng báo
+  const ranh = () => canReload() && (performance.now() < 15000 || document.hidden || Date.now() - chamCuoi > 20000);
+  // Bản đang chạy trên web nằm ở ban.txt (pages.yml ghi lúc đưa lên). Khác bản đang mở thì cài bản đó rồi tải lại: app cài trên màn hình chính luôn mở bản đã lưu nên không tự biết có bản mới
+  const xemBan = async () => {
+    const r = await fetch("ban.txt?t=" + Date.now(), { cache: "no-store" }), ban = r.ok ? (await r.text()).trim() : "";
+    if (!/^[0-9a-f]{8}$/.test(ban) || ban === banTrang) return;
+    let cu = {}; try { cu = JSON.parse(sessionStorage.getItem("lvkv-ban") || "{}"); } catch (e) {}
+    if (cu.ban === ban && Date.now() - cu.luc < 18e4) return;   // vừa thử bản này rồi: chờ 3 phút, tránh tải lại vòng tròn
+    try { sessionStorage.setItem("lvkv-ban", JSON.stringify({ ban, luc: Date.now() })); } catch (e) { return; }
+    coBanMoi = true;
+    if (banWorker() === ban) return taiBanMoi();
+    swRegistration = await navigator.serviceWorker.register("sw.js?v=" + ban, { updateViaCache: "none" });
+  };
   const checkUpdate = () => {
     if (!swRegistration || !navigator.onLine || document.hidden || Date.now() - lastUpdateCheck < 60000) return;
     lastUpdateCheck = Date.now();
-    swRegistration.update().catch(() => {});
+    swRegistration.update().catch(() => {}); xemBan().catch(() => {});
   };
-  navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (!hadController || reloading) return;
-    const controllerVersion = new URL(navigator.serviceWorker.controller.scriptURL).searchParams.get("v");
-    const pageVersion = new URL(import.meta.url).searchParams.get("v");
-    if (controllerVersion === pageVersion) return;
-    const reload = () => { if (reloading) return; reloading = true; location.reload(); };
-    if (canReload()) { reload(); return; }
+  const reload = () => { if (reloading) return; reloading = true; location.reload(); };
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if ((hadController || coBanMoi) && !reloading && banWorker() !== banTrang) taiBanMoi(); });
+  function taiBanMoi() {
+    coBanMoi = true; if (ranh()) return reload();
     let banner = document.getElementById("app-update");
     if (!banner) {
       banner = document.createElement("div"); banner.id = "app-update"; banner.className = "slow-bar"; banner.setAttribute("role", "status");
-      const message = document.createElement("span"); message.textContent = "Có bản mới. Lưu nội dung đang sửa rồi tải lại. ";
+      const message = document.createElement("span"); message.textContent = "Có bản mới. Xong việc đang làm thì bấm tải lại. ";
       const button = document.createElement("button"); button.type = "button"; button.className = "btn small"; button.textContent = "Tải bản mới"; button.onclick = reload;
       banner.append(message, button); document.body.prepend(banner);
     }
-  });
+  }
   const register = () => navigator.serviceWorker.register("sw.js?v=20261222day", { updateViaCache: "none" })
     .then(reg => { swRegistration = reg; checkUpdate(); }).catch(() => {});
   sauKhungDau(register); // Kiểm tra bản mới sau khung hình đầu, không chờ ảnh/video.
   addEventListener("online", checkUpdate);
   addEventListener("pageshow", checkUpdate);
-  document.addEventListener("visibilitychange", checkUpdate);
+  document.addEventListener("visibilitychange", () => { if (document.hidden && coBanMoi && banWorker() !== banTrang && canReload()) return reload(); checkUpdate(); });
+  setInterval(checkUpdate, 6e5);   // máy tính để mở cả buổi
 }
 
 /* ---------- Đo tốc độ: mở web kèm ?chandoan=1 để xem từng bước mất bao lâu ---------- */

@@ -56,6 +56,7 @@ self.addEventListener("fetch", e => {
   const req = e.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
+  if (url.pathname.endsWith("/ban.txt")) return;   // mã bản mới nhất: luôn hỏi thẳng mạng
 
   // Trang riêng (Khối H, V, hai cơ sở): lấy thẳng từ mạng, không được lưu đè lên trang chủ.
   if (req.mode === "navigate" && url.origin === self.location.origin && /\/(luyen-thi-khoi|lop-ve)-(h|v|binh-phu|kim-quan)\//.test(url.pathname)) {
