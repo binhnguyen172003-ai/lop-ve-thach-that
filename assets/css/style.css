@@ -1961,6 +1961,7 @@ body.tl-dang-keo{-webkit-user-select:none;user-select:none}
 .bai-bang table{border-collapse:collapse;width:100%;min-width:420px;font-size:.9rem}
 .bai-bang th,.bai-bang td{border:1px solid var(--rule);padding:7px 9px;text-align:left;vertical-align:top}
 .bai-bang th{background:var(--accent-soft);font-weight:700}
+@media(max-width:600px){.bai-bang table{min-width:0;font-size:.86rem}.bai-bang th,.bai-bang td{padding:6px 7px}}
 /* Tiêu đề trang chủ: tách dòng "Không" khỏi chữ "p", gạch chéo dốc hơn (2026-10-09) */
 .hero.cine .cine-h1{line-height:1.08}
 .hero.cine .cine-h1 .strike::after{left:-4%;right:-4%;top:50%;height:.065em;border-radius:.05em;transform:rotate(-11deg);transform-origin:center}
@@ -2772,7 +2773,7 @@ button:disabled:not(.btn){opacity:.45}
 .gtb-ve{justify-self:start;border:0;background:none;color:var(--accent);font:600 .92rem var(--f-body);padding:8px 0;min-height:44px;cursor:pointer}
 .gtb-dau{display:grid;gap:6px}.gtb-dau h2{margin:0;font-size:clamp(1.35rem,5vw,1.8rem);line-height:1.25}.gtb-dau .eyebrow{margin:0}
 .gtb-dau .gt-chip,.gtb-dau .chip{justify-self:start}
-.gtb-phan{border-top:1px solid var(--rule);padding-top:12px;display:grid;gap:8px;min-width:0}
+.gtb-phan{border-top:1px solid var(--rule);padding-top:12px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0}   /* có bảng rộng thì bảng tự cuộn, không đẩy cả bài ra ngoài màn hình */
 .gtb-phan h3{margin:0;font-size:1.05rem;display:flex;align-items:center;gap:8px}
 .gtb-phan .bai-md{margin-top:0}
 .gtb-phan img{max-width:100%;height:auto}

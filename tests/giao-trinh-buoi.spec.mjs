@@ -15,7 +15,8 @@ async function moTrang(page, json) {
       window.gtMo = () => { myFeedback = { _mo: { "hhn-mui": 1 } }; renderTheoBuoi(); };
       window.gtNap = j => { window.gtGhi = []; window.gtJson = j; db = {}; mail ||= "fixture@example.com"; approved = true; doc = (d, ...p) => p.join("/"); setDoc = async (p, d) => { gtGhi.push([p, d]); if (p === "giaotrinh/_lotrinh") gtJson = d.json; };
         getDoc = async p => ({ data: () => p === "giaotrinh/_lotrinh" && gtJson ? { json: gtJson } : undefined }); noiDungCua = "";
-        lessons = [{id:"x1",khoa:"Hình hoạ cơ bản",ten:"Vẽ quả lê",loai:"noi-dung",buoc:["x"]}]; course=null; renderLessons(); };` }); });
+        lessons = [{id:"x1",khoa:"Hình hoạ cơ bản",ten:"Vẽ quả lê",loai:"noi-dung",buoc:["x"]}]; course=null; renderLessons(); };
+      window.gtBai = b => { lessons = b; renderLessons(); };` }); });
   await page.goto("/#giao-trinh"); await page.waitForFunction(() => window.gtNap); await page.evaluate(j => gtNap(j), json);
   await expect(page.locator(".tbuoi-bai h2")).toContainText("Buổi 1");
   return loi;
@@ -47,4 +48,10 @@ test("Chưa nạp nội dung: vẫn thấy khung buổi; quản lý nạp tệp 
   await nap("{}"); await expect(page.locator("#nd-buoi-st")).toHaveText(/không phải tệp/); expect(await page.evaluate(() => gtGhi.length)).toBe(0);
   await nap(DAY_DU); await expect(page.locator("#nd-buoi-st")).toHaveText(/Đã nạp xong/);
   await expect(page.locator(".tbuoi-bai .tbuoi-kt")).toBeVisible(); expect(loi).toEqual([]);
+});
+test("bài đọc thêm có bảng: chữ không bị đẩy ra ngoài màn hình", async ({ page }) => {
+  await moTrang(page, DAY_DU); const cot = n => "| " + Array.from({ length: n }, (_, i) => "cột thử nghiệm " + i).join(" | ") + " |";
+  await page.evaluate(nd => gtBai([{ id: "b1", khoa: "Hình hoạ cơ bản", ten: "Khối kép: bài thử", loai: "noi-dung", buoc: [], noidung: nd }]), `### Bảng\n\n${cot(4)}\n|---|---|---|---|\n${cot(4)}\n\n- ${"chữ dài để thử xuống dòng ".repeat(6)}`);
+  await page.evaluate(() => document.querySelector('[data-tbuoi-kt="1"]').click()); const d = page.locator(".tbuoi-bai details"); await expect(d).toContainText("Khối kép: bài thử"); await d.evaluate(x => { x.open = true; });
+  expect(await d.evaluate(x => { const r = x.getBoundingClientRect().right + 1; return [...x.querySelectorAll("li, p, .bai-bang")].filter(e => e.getBoundingClientRect().right > r).length; })).toBe(0);
 });
