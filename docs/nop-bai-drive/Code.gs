@@ -573,7 +573,7 @@ function cacNgayNghi() { try { return (docWeb("giaotrinh/_nghi", ScriptApp.getOA
 function lopNghi(nay) { return cacNgayNghi().indexOf(nay) >= 0; }
 const NHAC_SAU = 60, NHAC_CUOI = 15, THU_MA = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
 // Dùng khi quản lý chưa lưu thời gian biểu trên web (cauhinh/thoigianbieu). Giống data/noi-dung.js.
-const TKB_GOC = { "Cơ sở Bình Phú": { sang: { CN: 1 }, chieu: { CN: 1 }, toi: { T2: 1, T3: 1, T4: 1, T5: 1, T6: 1, T7: 1, CN: 1 } },
+const TKB_GOC = { "Cơ sở Bình Phú": { sang: { CN: 1 }, chieu: { CN: 1 }, toi: { T2: 1, T3: 1, T4: 1, T5: 1, T6: 1, T7: 1 } },
   "Cơ sở Kim Quan": { sang: { CN: 1 }, chieu: { CN: 1 }, toi: { T3: 1, T5: 1, T6: 1, T7: 1, CN: 1 } } };
 const gonCS = t => String(t || "").replace(/^Cơ sở\s*/, "").trim();
 function lanNhac(phut) {   // ca nào đang tới giờ nhắc, lần mấy
