@@ -2105,6 +2105,7 @@ const gradeOpen = new Set(), gradeDraft = {};
 let needRedraw = false;
 // Khi giáo viên gõ xong (rời ô nhập), vẽ lại nếu trong lúc gõ có dữ liệu mới.
 document.addEventListener("focusout", () => setTimeout(() => { if (needRedraw) renderHomework(); }, 0));
+let khoMau = [];   // link Kho ảnh mẫu
 let lessons = [], homework = [], roster = [], requests = [], progressAll = {};
 let myProgress = { bai: {}, baitap: {} };
 let course = null, lessonId = null, hwView = "open";
@@ -2468,6 +2469,13 @@ async function ghiDaXoa(id) {
 
 /* ---------- Giáo trình ---------- */
 function courses() { return [...new Set(lessons.map(l => l.khoa))]; }
+// Kho ảnh mẫu: chỉ là link sang Drive, lưu ở "giaotrinh" với phan = "kho" nên chỉ người đã duyệt mới thấy.
+function veKhoMau() {
+  const o = $("#kho-mau"); if (!o) return;
+  o.hidden = !khoMau.length && !isAdmin; $("#kho-them").hidden = !isAdmin;
+  $("#kho-ds").innerHTML = khoMau.map(k => { const u = driveURL(k.link); return u ? `<li><a href="${esc(u)}" target="_blank" rel="noopener noreferrer"><span><b>${esc(k.ten)}</b>${k.moTa ? `<small>${esc(k.moTa)}</small>` : ""}</span><span aria-hidden="true">↗</span></a>${isAdmin ? `<button type="button" class="linkish" data-kho-xoa="${esc(k.id)}" aria-label="Xoá link ${esc(k.ten)}">Xoá</button>` : ""}</li>` : ""; }).join("");
+  $$("#kho-ds [data-kho-xoa]").forEach(b => b.onclick = () => { if (!b.dataset.chac) { b.dataset.chac = "1"; b.textContent = "Bấm lại để xoá"; return; } deleteDoc(doc(db, "giaotrinh", b.dataset.khoXoa)).catch(() => toast("Chưa xoá được, thử lại sau.", "err")); });
+}
 function renderLessons() {
   const csAll = courses();
   $("#khoa-list").innerHTML = csAll.map(c => `<option value="${esc(c)}">`).join("");
@@ -5303,7 +5311,7 @@ function saveData() {
 }
 function loadData(m) {
   const d = store.get(DATA_KEY + m, null) || {};
-  lessons = d.lessons || []; homework = d.homework || [];
+  lessons = d.lessons || []; homework = d.homework || []; khoMau = store.get("lvkv-kho-" + m, []) || []; veKhoMau();
   myProgress = d.myProgress || { bai: {}, baitap: {} }; myFeedback = d.myFeedback || {};
   return !!(d.lessons || d.homework);
 }
@@ -5555,7 +5563,8 @@ async function onUser(u) {
     if (isAdmin && gtDaTai) { clearTimeout(gtHen); gtHen = setTimeout(() => { if (user === u && isAdmin) setDoc(doc(db, "giaotrinh", "_meta"), { luc: Date.now() }, { merge: true }).catch(() => {}); }, 1500); }
     gtDaTai = true;
     const all = snap.docs.filter(d => !d.id.startsWith("_")).map(d => ({ id: d.id, ...d.data() }));
-    lessons = all.filter(row => !["nang-cao", "ebook"].includes(row.phan));
+    lessons = all.filter(row => !["nang-cao", "ebook", "kho"].includes(row.phan));
+    khoMau = all.filter(row => row.phan === "kho"); store.set("lvkv-kho-" + mail, khoMau); veKhoMau();
     resourceCacheRevision++;
     resourceDocs = all.filter(row => ["nang-cao", "ebook"].includes(row.phan));
     resourceCache.write(mail, resourceDocs);
@@ -6012,6 +6021,10 @@ function guiEmailThongBao(d, canhBao) {
     })
   }).catch(() => {});
 }
+submitTo($("#f-kho"), $("#kho-status"), "Đang thêm…", "Đã thêm link.", () => {
+  const link = driveURL($("#kho-link").value); if (!link) throw new Error("Link phải là thư mục hoặc tệp trên drive.google.com.");
+  return addDoc(collection(db, "giaotrinh"), { phan: "kho", khoa: "Kho ảnh mẫu", loai: "link", ten: $("#kho-ten").value.trim(), moTa: $("#kho-mota").value.trim(), link, thutu: khoMau.reduce((m, k) => Math.max(m, Number(k.thutu) || 0), 0) + 1 });
+});
 submitTo($("#f-gt"), $("#gt-status"), "Đang thêm…", "Đã thêm vào giáo trình.", () => addDoc(collection(db, "giaotrinh"), {
   khoa: $("#gt-khoa").value.trim(), ten: $("#gt-ten").value.trim(), loai: $("#gt-loai").value,
   buoc: $("#gt-buoc").value.split("\n").map(s => s.trim()).filter(Boolean), ghichu: $("#gt-ghichu").value.trim(),
