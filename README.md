@@ -16,6 +16,7 @@ Cài đặt lần đầu: xem [`HUONG-DAN.md`](HUONG-DAN.md).
 | Ảnh bài vẽ trên trang chủ | ảnh vào `assets/img/bai-ve/`, khai báo ở `data/noi-dung.js` → mục 4 | Để trống thì mục ảnh tự ẩn |
 | Chữ giới thiệu, khoá học, quyền lợi, câu hỏi phụ huynh | `index.html` | Tìm đúng câu chữ cũ rồi thay |
 | Bài tập theo buổi: phần mở đầu, thêm/bớt/đổi thứ tự buổi | `data/bai-tap-buoi.js` | Số buổi tự đánh lại; không đổi `id` buổi đã có |
+| Trang riêng Khối H, Khối V, Bình Phú, Kim Quan | `scripts/trang-seo.mjs` | Chữ giới thiệu sửa ở đây; số điện thoại, lịch học, lịch thi tự lấy từ `data/noi-dung.js` |
 | Màu sắc, cỡ chữ, khoảng cách | `assets/css/style.css` | Màu ở đầu file (`:root`) |
 | Giáo trình, bài tập, duyệt học viên | **Làm ngay trên web** khi đăng nhập Gmail giáo viên | Không sửa file |
 | Kết nối Firebase | `config/firebase-config.js` | Chỉ một lần khi cài đặt |

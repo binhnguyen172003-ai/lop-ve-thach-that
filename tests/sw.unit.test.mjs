@@ -68,3 +68,8 @@ test('worker kích hoạt được khi preload hỗ trợ, không hỗ trợ ho�
     assert.equal(claimed, 1);
   }
 });
+
+test('trang riêng hiện đúng nội dung và không ghi đè trang chủ đã lưu', async () => {
+  const run = worker(async () => new Response('trang khối H'), undefined, 'lop-ve-thach-that/luyen-thi-khoi-h/');
+  assert.deepEqual(await run(), { text: 'trang khối H', saved: 'old page' });
+});

@@ -5279,3 +5279,10 @@ main:not(#v-home) .dtn-to h2{margin:26px 0 2px;text-align:center;text-transform:
 @media (max-width:640px){.dtn-nd.co-khung{grid-template-columns:minmax(0,1fr);gap:18px;justify-items:center}.dtn-nd.co-khung>div{width:100%}.dtn-dong{padding:12px 14px}}
 #v-lam-viec .lv-pane{padding-block:0 32px;border:0}
 .chat-back{white-space:nowrap;flex:none}.chat-head .muted{line-height:1.4}
+
+/* Dòng phụ trong tiêu đề lớn và thông tin lớp ở chân trang */
+.cine-h1 .h1-phu{display:block;margin-top:18px;text-align:center;font:700 clamp(1.05rem,3.6vw,1.45rem)/1.4 var(--f-body);letter-spacing:0}
+.chan-lop{display:grid;gap:6px;margin:10px 0 16px}
+.chan-link{display:flex;flex-wrap:wrap;gap:4px 18px}
+.chan-link a{padding-block:8px}
+.chan-lop .so{white-space:nowrap}

@@ -57,6 +57,15 @@ self.addEventListener("fetch", e => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
 
+  // Trang riêng (Khối H, V, hai cơ sở): lấy thẳng từ mạng, không được lưu đè lên trang chủ.
+  if (req.mode === "navigate" && url.origin === self.location.origin && /\/(luyen-thi-khoi|lop-ve)-(h|v|binh-phu|kim-quan)\//.test(url.pathname)) {
+    e.respondWith((async () => {
+      const preloaded = await e.preloadResponse?.catch(() => undefined);
+      return preloaded || fetch(req).catch(() => caches.match("./offline.html"));
+    })());
+    return;
+  }
+
   // Trang chính: lấy bản mới nhất; mất mạng thì mở bản đã lưu.
   if (req.mode === "navigate" && url.origin === self.location.origin) {
     e.respondWith((async () => {

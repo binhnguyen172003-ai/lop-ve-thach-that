@@ -1,0 +1,49 @@
+/* Các trang riêng: Khối H, Khối V, Bình Phú, Kim Quan. Màu theo đúng bộ màu ở đầu style.css. */
+:root{--paper:#f4f5f2;--sheet:#fff;--ink:#1f2226;--graphite:#5b6068;--rule:#d9dcd6;--accent:#2c43b0;--art-stage:#101319;
+  --f-display:"Bricolage Grotesque","Be Vietnam Pro",system-ui,sans-serif;--f-body:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:light}
+:root[data-theme="dark"]{--paper:#15171b;--sheet:#1d2025;--ink:#eceef1;--graphite:#a3a8b1;--rule:#30343b;--accent:#93a5ff;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.65 var(--f-body)}
+.dau,main,footer{max-width:860px;margin:0 auto;padding-inline:20px}
+h1,h2,h3{font-family:var(--f-display);line-height:1.25;margin:0;text-wrap:balance}
+h1{font-size:clamp(2rem,7vw,3.2rem);font-weight:800;letter-spacing:-.01em}
+h2{font-size:clamp(1.35rem,4vw,1.75rem);font-weight:800;margin-bottom:18px}
+h3{font-size:1.1rem;font-weight:700}
+p{margin:0 0 12px}
+a{color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.dau{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:14px}
+.ten{display:flex;align-items:center;gap:10px;min-height:44px;font:800 1.05rem var(--f-display);color:var(--ink);text-decoration:none}
+.mo{padding-block:40px 48px}
+.mo p{font-size:1.08rem;max-width:62ch;margin:18px 0 26px}
+.nuts{display:flex;flex-wrap:wrap;gap:12px}
+.nut{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:10px 20px;border:1px solid var(--ink);border-radius:999px;color:var(--ink);font-weight:600;text-decoration:none}
+.nut:hover{border-color:var(--accent)}
+.nut.chinh{background:var(--ink);color:var(--paper)}
+section{padding-block:40px;border-top:1px solid var(--rule)}
+section ul{margin:0 0 16px;padding-left:20px}
+section li{margin-bottom:8px}
+.the{background:var(--sheet);border:1px solid var(--rule);border-radius:12px;padding:20px}
+.the p:last-child{margin:0}
+.hai,.ba{display:grid;gap:16px}
+.ba{gap:24px}
+.ba h3,.the h3{margin-bottom:6px}
+.ba p{color:var(--graphite)}
+.anh{display:flex;gap:12px;margin-top:24px;overflow-x:auto}
+.anh img{height:300px;width:auto;max-width:none;border-radius:12px;background:var(--art-stage)}
+table{width:100%;border-collapse:collapse;font-size:.95rem}
+th,td{text-align:left;vertical-align:top;padding:11px 10px 11px 0;border-bottom:1px solid var(--rule);overflow-wrap:anywhere}
+thead th{color:var(--graphite);font-size:.85rem}
+tbody th{font-weight:600}
+th small{display:block;font-weight:400}
+.ngay{white-space:nowrap;font-weight:700}
+.nho{color:var(--graphite);font-size:.9rem;margin-top:14px}
+.gv{list-style:none;padding:0!important;display:grid;gap:12px}
+.gv li{margin:0}
+.gv span{display:block;color:var(--graphite);font-size:.92rem}
+footer{border-top:1px solid var(--rule);padding-block:28px 48px;color:var(--graphite);font-size:.9rem}
+.chan-lop{display:grid;gap:6px;margin-top:10px}
+.chan-link{display:flex;flex-wrap:wrap;gap:4px 18px}
+.chan-link a{padding-block:8px}
+@media(min-width:680px){.hai{grid-template-columns:1fr 1fr}.ba{grid-template-columns:repeat(3,1fr)}.mo{padding-block:64px 56px}}
+.so{white-space:nowrap}

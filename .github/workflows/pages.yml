@@ -35,6 +35,10 @@ jobs:
       - name: Danh sách buổi học
         continue-on-error: true
         run: node scripts/buoi-json.mjs
+      # Trang riêng cho Google (Khối H, V, hai cơ sở) theo số liệu mới trong data/noi-dung.js. Lỗi thì dùng bản có sẵn.
+      - name: Dựng trang riêng và sitemap
+        continue-on-error: true
+        run: node scripts/trang-seo.mjs
       # Gắn mã phiên bản mới vào đường dẫn file, để trình duyệt luôn tải bản mới nhất.
       - name: Gắn mã phiên bản
         run: sed -i -E "s/\?v=[0-9A-Za-z]+/?v=${GITHUB_SHA::8}/g" index.html assets/js/*.js
