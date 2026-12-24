@@ -5412,6 +5412,6 @@ main:not(#v-home) .dtn-to h2{margin:26px 0 2px;text-align:center;text-transform:
 .tbuoi-nho-o{padding:2px 14px 14px;outline:0}.tbuoi-nho-o p{margin:8px 0}
 .tbuoi-dap{display:grid;gap:8px;margin:10px 0}
 .tbuoi-dap button{min-height:48px;padding:10px 14px;border:1px solid var(--rule);border-radius:10px;background:var(--paper);color:var(--ink);font:inherit;line-height:1.45;text-align:left;cursor:pointer}
-.tbuoi-dap button:disabled{cursor:default;color:var(--graphite)}
-.tbuoi-dap button.dung{border-color:#3ecf8e;color:var(--ink)}.tbuoi-dap button.sai{border-color:#e2565e;color:var(--ink)}
+.tbuoi-dap button:disabled{cursor:default;color:var(--graphite);opacity:1}
+.tbuoi-dap button.dung{font-weight:600;border-color:#3ecf8e;color:var(--ink)}.tbuoi-dap button.sai{border-color:#e2565e;color:var(--ink)}
 .tbuoi-nho-nut{display:flex;flex-wrap:wrap;gap:8px}
