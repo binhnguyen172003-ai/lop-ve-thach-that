@@ -47,11 +47,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- Phông chữ tải sau, không bắt người xem chờ trắng màn hình -->
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@1,600;1,700;1,800&display=swap" media="print" onload="this.media='all'">
-<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@1,600;1,700;1,800&display=swap"></noscript>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@48,700;48,800&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@1,600;1,700;1,800&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@48,700;48,800&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@1,600;1,700;1,800&display=swap"></noscript>
 <link rel="stylesheet" href="assets/css/style.css?v=20261130navfix">
 <link rel="stylesheet" href="assets/css/art-corner.css?v=20261013artLabels">
-<link rel="modulepreload" href="assets/js/app.js?v=20261224tb">
+<link rel="modulepreload" href="assets/js/app.js?v=20261224nhe">
 
 <!-- Tải song song các phần của app.js (cùng ?v= với dòng import trong app.js), khỏi phải chờ nối đuôi nhau -->
 <link rel="modulepreload" href="assets/js/session-data.js?v=20261014audit1">
@@ -175,7 +175,10 @@
 </div>
 
 <!-- ============ TRANG CHỦ ============ -->
+<p class="wrap" id="dang-mo" role="status" hidden>Đang mở lớp học…</p>
 <main class="wrap" id="v-home">
+<!-- Người trong lớp mở thẳng mục của mình: ẩn trang giới thiệu ngay từ đầu, máy khỏi phải dựng cả trang rồi bỏ -->
+<script>if(/^#(tong-quan|khoa-hoc|ebook|giao-trinh|bai-tap|theo-buoi|tai-khoan|duyet|diem-danh|lam-viec|de-thi|van-hanh|nop-bai|hoa-cu)$/.test(location.hash)){document.getElementById("v-home").hidden=true;document.getElementById("dang-mo").hidden=false}</script>
   <header class="hero cine" id="gioi-thieu">
     <div class="cine-bg" aria-hidden="true">
       <picture>
@@ -1223,7 +1226,7 @@
   }catch(e){}
 })();
 </script>
-<script type="module" src="assets/js/app.js?v=20261224tb"></script>
+<script type="module" src="assets/js/app.js?v=20261224nhe"></script>
 <script type="module" src="assets/js/morph-icons.js?v=20261011a"></script>
 </body>
 </html>

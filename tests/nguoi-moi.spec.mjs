@@ -33,3 +33,9 @@ test("Bài tập: bài quá hạn chưa nộp nằm trong Cần làm; vừa nộ
   await page.evaluate(() => { hv({ cu: Date.now() - 864e5 }); }); await expect(page.locator("#hw-list .hw h3")).toHaveText(["Bài còn hạn"]);
   await page.evaluate(() => { location.hash = "#tong-quan"; }); await expect(page.locator(".dash-mt .tb-chung")).toContainText("7,1"); await expect(page.locator(".dash-mt .tb-chung")).toContainText("28,40/40"); await expect(page.locator(".dash-mt .tb-nhom")).toHaveCount(2); expect(loi).toEqual([]);
 });
+test("mở thẳng mục trong lớp: không dựng trang giới thiệu trước; về trang chủ vẫn tính điểm được", async ({ page }) => {
+  await page.route("https://**/*", r => r.abort()); await page.route("**/assets/js/app.js?*", async r => { await new Promise(x => setTimeout(x, 900)); await r.continue(); });
+  page.goto("/#tong-quan").catch(() => {}); await expect(page.locator("#dang-mo")).toBeVisible(); await expect(page.locator("#v-home")).toBeHidden();
+  await expect(page.locator("#v-tong-quan")).toBeVisible(); await expect(page.locator("#dang-mo")).toHaveCount(0);
+  await page.evaluate(() => { location.hash = "#tinh-diem"; }); await expect(page.locator("#dd-box [data-dt-truong]").first()).toBeVisible();
+});

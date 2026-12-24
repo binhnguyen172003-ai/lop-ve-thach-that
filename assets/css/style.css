@@ -5406,3 +5406,4 @@ main:not(#v-home) .dtn-to h2{margin:26px 0 2px;text-align:center;text-transform:
 .dash-mt .tb-ghi,.tb-ghi{margin:8px 0 0;font-size:.88rem;line-height:1.5;color:var(--graphite)}.tb-ghi b{color:var(--ink)}.dn-o .linkish{justify-self:start;min-height:32px;font-size:.8rem;font-weight:500;text-align:left}
 @media(min-width:760px){.dn-tb{max-width:640px}}
 .dn-o label{grid-row:span 3;grid-template-rows:subgrid;row-gap:4px;align-items:end;align-content:stretch}.dn-o label>.linkish{align-self:start}
+#dang-mo{min-height:80vh;padding-top:120px;color:var(--graphite)}#dang-mo[hidden]{display:none}

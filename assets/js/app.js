@@ -464,6 +464,7 @@ function route() {
     }
   }
   const page = PAGES.includes(h) ? h : "home";
+  $("#dang-mo")?.remove();
   $("#v-home").hidden = page !== "home";
   PAGES.forEach(p => $("#v-" + p).hidden = page !== p);
   if (yCu !== undefined || !daMo) veNot(page); else sauKhiVe(() => { if (!$("#v-" + page).hidden) veNot(page); });
@@ -477,7 +478,7 @@ function route() {
   viTriTab();
   $$("#acc-nav [data-acc]").forEach(a => { if (a.dataset.acc === page || (a.dataset.gom || "").split(" ").includes(page)) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   // Thanh tài khoản cuộn ngang: luôn kéo mục đang mở vào giữa, không để bị cắt nửa chữ
-  { const on = $("#acc-nav [aria-current='page']"), w = $("#acc-nav .wrap"); if (on && w) requestAnimationFrame(() => w.scrollTo({ left: on.offsetLeft - (w.clientWidth - on.offsetWidth) / 2, behavior: "smooth" })); }
+  { const on = $("#acc-nav [aria-current='page']"), w = $("#acc-nav .wrap"); if (on && w) requestAnimationFrame(() => (matchMedia("(max-width:760px)").matches && document.body.classList.contains("co-tab")) || w.scrollTo({ left: on.offsetLeft - (w.clientWidth - on.offsetWidth) / 2, behavior: "smooth" })); }
   if (page === "home") $("#nav-acct").removeAttribute("aria-current"); else $("#nav-acct").setAttribute("aria-current", "page");
   if (window.__lvReady) { renderAccNav(); if (page === "lam-viec") lvOnShow(); }
   if (yCu !== undefined) requestAnimationFrame(() => window.scrollTo(0, yCu));
@@ -3407,6 +3408,7 @@ function alertStatus(t) { toast(t, "err"); }
 /* ---------- Tính điểm đỗ (#tinh-diem): học viên lưu vào tiến độ, khách lưu trên máy ---------- */
 let tinhDiemM = null;
 function veTinhDiem() {
+  if (deSau("home", veTinhDiem)) return;   // đang ở mục khác: mở trang chủ mới dựng
   const box = document.getElementById("dd-box"); if (!box) return;
   const hv = () => typeof myHv !== "undefined" && myHv && !isTeacher, khoa = "lvkv-diem-do";
   let hen = 0;
@@ -4628,7 +4630,11 @@ function renderDash(show) {
       return Math.max(0, Math.min(n - 1, (e.clientX - r.left - 4) / w - .5)); };
     const theo = e => { const v = viTri(e); t.classList.add("luot"); t.style.setProperty("--i", v.toFixed(3));
       t.querySelectorAll("a").forEach((a, i) => a.classList.toggle("gan", i === Math.round(v))); };
-    new ResizeObserver(() => viTriTab()).observe(t);   // xoay máy hoặc hiện thanh: đo lại bề rộng nút
+    // Bề rộng một nút, chỉ đo khi thanh hiện ra, đổi cỡ hoặc đổi số nút. Đọc clientWidth trong viTriTab thì máy phải xếp lại cả trang lúc khởi động
+    let rongThanh = 0;   // bề rộng phần trong của thanh, trình duyệt báo sẵn nên không phải hỏi lại
+    const doRong = () => { const w = rongThanh / (t.querySelectorAll("a").length || 1); if (w > 0) t.style.setProperty("--w", w.toFixed(2) + "px"); };
+    new ResizeObserver(es => { rongThanh = es[0].contentRect.width; doRong(); }).observe(t);
+    new MutationObserver(doRong).observe(t, { childList: true });
     const traVe = () => { t.classList.remove("luot"); t.querySelectorAll("a.gan").forEach(a => a.classList.remove("gan")); viTriTab(); };
     t.addEventListener("pointerdown", e => { keo = true; dx = 0; x0 = e.clientX; });
     t.addEventListener("pointermove", e => { if (e.pointerType === "mouse" || keo) { dx = Math.max(dx, Math.abs(e.clientX - x0)); theo(e); } }, { passive: true });
@@ -4652,7 +4658,6 @@ function viTriTab() {
   const t = $("#tab-duoi"); if (!t) return;
   const ds = [...t.querySelectorAll("a")], i = ds.findIndex(x => x.hasAttribute("aria-current"));
   t.style.setProperty("--n", ds.length || 1); t.classList.toggle("co-chon", i >= 0);
-  const w = (t.clientWidth - 8) / (ds.length || 1); if (w > 0) t.style.setProperty("--w", w.toFixed(2) + "px");
   if (i >= 0) t.style.setProperty("--i", i);
 }
 function renderTiles() {
