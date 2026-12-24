@@ -22,3 +22,14 @@ test("học viên đã vào lớp mở web là vào thẳng Tổng quan; khách 
   await mo({ mail: "a@x", ten: "A", approved: true, isTeacher: true }); await expect(page).not.toHaveURL(/tong-quan/);
   await mo({ mail: "a@x", ten: "A", approved: true, hv: { ten: "A" } }); await expect(page).toHaveURL(/#tong-quan$/); await page.locator("nav .brand").first().click(); await expect(page.locator("#v-home")).toBeVisible();
 });
+test("Bài tập: bài quá hạn chưa nộp nằm trong Cần làm; vừa nộp thì còn ở lại, số đếm giảm; bảng trung bình cộng đúng tổng", async ({ page }) => {
+  const loi = []; page.on("pageerror", e => loi.push(e.message)); await page.route("https://**/*", r => r.abort());
+  await page.route("**/assets/js/app.js?*", async r => r.fulfill({ contentType: "text/javascript", body: await readFile(new URL("../assets/js/app.js", import.meta.url), "utf8") + `
+    window.hv = nop => { db = {}; doc = (_, ...p) => p.join("/"); collection = (_, c) => c; query = c => c; where = orderBy = limit = () => 0; onSnapshot = () => () => {}; getDoc = async () => ({ exists: () => false, data: () => ({}) }); setDoc = async () => {}; user = { displayName: "Em Thử", email: "e@x" }; mail = "e@x"; approved = true; isTeacher = isAdmin = needVerify = false; myHv = { ten: "Nguyễn Em Thử", coso: "Bình Phú", khoi: "Khối V", truongThi: "HAU" };
+      homework = [{ id: "cu", ten: "Bài quá hạn", khoa: "Hình hoạ cơ bản", han: "2020-01-01" }, { id: "moi", ten: "Bài còn hạn", khoa: "Hình hoạ cơ bản", han: "2099-01-01" }]; myFeedback = {}; myProgress = { bai: {}, baitap: nop || {}, xem: {}, buoi: {}, mucTieu: { cach: "HAU-V", nganh: "Kiến trúc", toan: "8", m2: "7", mt1: "3", mt2: "3,5" } }; renderLocks("ok"); renderAccNav(); renderTiles(); renderHomework(); };` }));
+  await page.goto("/#bai-tap"); await page.waitForFunction(() => window.hv); await page.evaluate(() => hv());
+  await expect(page.locator("#hw-list .hw h3")).toHaveText(["Bài còn hạn", "Bài quá hạn"]); await expect(page.locator("#hw-count-open")).toHaveText("2"); await expect(page.locator('#hw-filter [data-h="past"]')).toBeHidden();
+  await page.evaluate(() => hv({ cu: Date.now() })); await expect(page.locator("#hw-list .hw")).toHaveCount(2); await expect(page.locator("#hw-count-open")).toHaveText("1");
+  await page.evaluate(() => { hv({ cu: Date.now() - 864e5 }); }); await expect(page.locator("#hw-list .hw h3")).toHaveText(["Bài còn hạn"]);
+  await page.evaluate(() => { location.hash = "#tong-quan"; }); await expect(page.locator(".dash-mt .tb-chung")).toContainText("7,1"); await expect(page.locator(".dash-mt .tb-chung")).toContainText("28,40/40"); await expect(page.locator(".dash-mt .tb-nhom")).toHaveCount(2); expect(loi).toEqual([]);
+});

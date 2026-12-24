@@ -85,7 +85,7 @@ export function theTienDoEm(dong, esc) {
   const t = tienDoEm(dong), chua = t.thieu.filter(d => d.tt !== "cho");
   return `<section class="kb kb-em" aria-label="Tiến độ bài tập"><div class="kb-dau"><h2>Tiến độ bài của em</h2><span class="chip ${t.du ? "ok" : t.no.length ? "bad" : "warn"}">${t.du ? "Đủ bài" : "Chưa đủ bài"}</span></div>
     <div class="kb-2">${thanh("Trên lớp", t.lop)}${thanh("Về nhà", t.nha)}</div>
-    ${t.cho ? `<p class="muted">${t.cho} bài đang chờ anh chị duyệt.</p>` : ""}${chua.length ? `<p><b>Còn phải làm:</b> ${chua.map(d => `${esc(d.h.ten)} (${TT_BAI[d.tt].toLowerCase()})`).join(", ")}</p>` : ""}
+    ${t.cho ? `<p class="muted">${t.cho} bài đang chờ anh chị duyệt.</p>` : ""}${chua.length ? `<p><b>Còn ${chua.length} bài phải làm</b>, xem ở mục Cần làm.</p>` : ""}
     <p class="muted">Bài chỉ được tính khi anh chị duyệt Đạt.</p></section>`;
 }
 

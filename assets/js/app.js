@@ -4,8 +4,8 @@ import { giaoCho, khoaCua, tenKhoa, nhanKhoa, KHOA_CHINH, namThiCua, ngayThiKhoa
 const ngayThiHV = hv => ngayThiKhoa(hv, (MUC_TIEU.ngayThi[khoiOf(hv)] || MUC_TIEU.ngayThi["Khối H"]).slice(5), NAM_THI);
 import { MAU_DE, veDe, xuatDe } from "./de-thi.js?v=20261221khoa";
 import { DRIVE_BAI_TAP, NOP_DRIVE_URL, NOP_DRIVE_THU_MUC, la2K9, driveURL } from "./drive-bai-tap.js?v=20261021drive";
-import { taoTinhDiem, cachXet, chuyenKhoi, taoDiemNhanh } from "./diem-do.js?v=20261224e";
-import { taoKiemBai, theTienDoEm, gomBai, tinhChoEm, loaiBai, LOAI_BAI as TEN_LOAI_BT, baiMoiNop, ngayVNCua } from "./kiem-bai.js?v=20261224d";
+import { taoTinhDiem, cachXet, chuyenKhoi, taoDiemNhanh } from "./diem-do.js?v=20261224f";
+import { taoKiemBai, theTienDoEm, gomBai, tinhChoEm, loaiBai, LOAI_BAI as TEN_LOAI_BT, baiMoiNop, ngayVNCua } from "./kiem-bai.js?v=20261224f";
 import { buoiCuaLop, buoiHomNay, maBuoi, veRoi, nhacHoc, nhacKipBai, bayNgay, suKienLich, linkGoogleLich, tepLich, tuDonHocThu } from "./nhac-hoc.js?v=20261222kip";
 import { tinhNghi, goiYBai, nhacNghi, meoNgay } from "./dieu-chinh.js?v=20261222loi";
 import { tinhCham } from "./nhac-cham.js?v=20261224b";
@@ -2784,6 +2784,8 @@ async function ghiNopDrive(hid, url) {
   baoNop(lanDau);
 }
 /* ---------- Nộp nhanh: chụp → chọn bài → gửi, mở được từ Tổng quan, thanh nhắc và biểu tượng app ---------- */
+// Thứ tự nên làm của học viên: bài phải vẽ lại → bài còn hạn (gần trước) → bài quá hạn (mới trước)
+const thuTuLam = (a, b) => { const hom = todayVN(), nhom = h => canLamLai(myFeedback[h.id], myProgress.baitap[h.id]) ? 0 : !h.han || h.han >= hom ? 1 : 2, na = nhom(a), nb = nhom(b), ha = String(a.han || "9999"), hb = String(b.han || "9999"); return na - nb || (na === 2 ? hb.localeCompare(ha) : ha.localeCompare(hb)); };
 const baiCanNop = () => { const hom = todayVN(); return homework.filter(h => canLamLai(myFeedback[h.id], myProgress.baitap[h.id]) || (!myProgress.baitap[h.id] && (!h.han || h.han >= hom)))
   .sort((a, b) => String(a.han || "9999").localeCompare(String(b.han || "9999"))); };
 function moNopNhanh(hid = "") {
@@ -2879,16 +2881,20 @@ function renderHomework() {
   $("#hw-workspace").classList.toggle("staff", isTeacher);
   $("#hw-intro").textContent = isTeacher ? "Giao đề, chia sẻ tài liệu và theo dõi bài nộp của học viên trong một không gian." : nopDrive() ? "Đọc đề, tải tài liệu rồi chụp bài gửi ngay tại đây. Gửi ảnh xong là bài được tính đã nộp." : "Đọc đề, tải tài liệu và theo dõi hạn nộp tại đây. Bài vẽ nộp trên lớp hoặc qua nhóm lớp.";
   const phaiLai = h => !isTeacher && canLamLai(myFeedback[h.id], myProgress.baitap[h.id]);
-  const conMo = h => !h.han || ngayConLai(h.han) >= 0 || phaiLai(h);   // bài phải làm lại luôn nằm trong "Đang làm", kể cả đã quá hạn
+  // Anh chị: bài còn hạn. Học viên: mọi bài còn phải nộp, gồm bài phải làm lại và bài quá hạn (vẫn nộp được)
+  const conMo = h => isTeacher ? !h.han || ngayConLai(h.han) >= 0 : phaiLai(h) || !myProgress.baitap[h.id];
+  const vuaNop = h => !isTeacher && nopLuc(myProgress.baitap[h.id]) > Date.now() - 30 * 60e3;   // vừa nộp: còn nằm lại để em thấy "Đã nộp ✓"
   const open = homework.filter(conMo);
   const soon = open.filter(h => h.han && ngayConLai(h.han) <= 3);
   const done = isTeacher ? homework.filter(h => roster.some(r => giaoCho(h, r) && (progressAll[r.id]?.baitap?.[h.id] && !feedbackAll[r.id]?.[h.id]) || daNopLai(feedbackAll[r.id]?.[h.id], progressAll[r.id]?.baitap?.[h.id]))).length : homework.filter(h => myProgress.baitap[h.id]).length;
   // Đã nộp / Đã chấm chỉ có nghĩa với học viên
   if (isTeacher && (hwView === "nop" || hwView === "cham")) { hwView = "open"; $$("#hw-filter .tab").forEach(x => x.setAttribute("aria-selected", x.dataset.h === "open")); }
-  $$("#hw-filter [data-hv]").forEach(b => b.hidden = isTeacher);
-  const hop = h => hwView === "tat" ? true : hwView === "open" ? conMo(h) : hwView === "past" ? !conMo(h)
-    : hwView === "nop" ? !!myProgress.baitap[h.id] && !myFeedback[h.id] : !!myFeedback[h.id];
-  const dem = v => { const cu = hwView; hwView = v; const n = homework.filter(hop).length; hwView = cu; return n; };
+  $$("#hw-filter [data-hv]").forEach(b => b.hidden = isTeacher); $('#hw-filter [data-h="past"]').hidden = !isTeacher;
+  if (!isTeacher && hwView === "past") { hwView = "open"; $$("#hw-filter .tab").forEach(x => x.setAttribute("aria-selected", x.dataset.h === "open")); }
+  $('#hw-filter [data-h="open"]').firstChild.textContent = isTeacher ? "Đang làm " : "Cần làm ";
+  const hop = h => hwView === "tat" ? true : hwView === "open" ? conMo(h) || vuaNop(h) : hwView === "past" ? !conMo(h)
+    : hwView === "nop" ? !!myProgress.baitap[h.id] && (!myFeedback[h.id] || daNopLai(myFeedback[h.id], myProgress.baitap[h.id])) : !!myFeedback[h.id];
+  const dem = v => { const cu = hwView; hwView = v; const n = homework.filter(v === "open" ? conMo : hop).length; hwView = cu; return n; };
   ["tat", "open", "nop", "cham", "past"].forEach(v => $("#hw-count-" + v).textContent = dem(v));
   $("#hw-overview").innerHTML = `<article><span>Đang làm</span><b class="num">${open.length}</b><small>Bài còn thời gian</small></article><article><span>Sắp đến hạn</span><b class="num">${soon.length}</b><small>Trong 3 ngày tới</small></article><article><span>${isTeacher ? "Cần chấm" : "Đã nộp"}</span><b class="num">${done}</b><small>${isTeacher ? "Bài có học viên chờ chấm" : "Bài đã đánh dấu nộp"}</small></article>`;
   veKiemBai();
@@ -2897,14 +2903,14 @@ function renderHomework() {
   courseSelect.innerHTML = '<option value="">Tất cả khóa học</option>' + courses.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
   courseSelect.value = courses.includes(selected) ? selected : "";
   const q = timTen($("#hw-search").value), khoa = courseSelect.value;
-  const xong = h => myProgress.baitap[h.id] && !phaiLai(h) ? 1 : 0;     // học viên: bài còn phải nộp đứng trước
-  $("#bt-body").classList.toggle("hv-it", !isTeacher && homework.length < 8);
+  const xong = h => myProgress.baitap[h.id] && !phaiLai(h) && !vuaNop(h) ? 1 : 0;     // học viên: bài còn phải nộp đứng trước
+  $("#bt-body").classList.toggle("hv-it", !isTeacher && homework.length < 15);
   const list = homework.filter(h => hop(h)
     && (!khoa || h.khoa === khoa) && (!q || timTen(`${h.ten} ${h.mota || ""} ${h.lop || ""}`).includes(q)))
-    .sort((a,b) => (isTeacher ? 0 : xong(a) - xong(b)) || (hwView !== "past" ? String(a.han || "9999").localeCompare(String(b.han || "9999")) : String(b.han).localeCompare(String(a.han))));
-  $("#hw-results").textContent = `${list.length} bài tập · ${hwView !== "past" ? "Hạn gần nhất trước" : "Hết hạn gần nhất trước"}`;
+    .sort((a,b) => (isTeacher ? 0 : xong(a) - xong(b) || thuTuLam(a, b)) || (hwView !== "past" ? String(a.han || "9999").localeCompare(String(b.han || "9999")) : String(b.han).localeCompare(String(a.han))));
+  $("#hw-results").textContent = !isTeacher ? list.length ? `${list.length} bài${hwView === "open" ? ", làm từ trên xuống" : ""}` : "" : `${list.length} bài tập · ${hwView !== "past" ? "Hạn gần nhất trước" : "Hết hạn gần nhất trước"}`;
   if (!list.length) {
-    $("#hw-list").innerHTML = `<div class="hw-empty"><b>${q || khoa ? "Không tìm thấy bài phù hợp" : ({ tat: "Chưa có bài tập nào", open: "Chưa có bài tập đang làm", nop: "Chưa có bài chờ chấm", cham: "Chưa có bài được chấm", past: "Chưa có bài hết hạn" })[hwView]}</b><p>${q || khoa ? "Thử đổi từ khóa hoặc chọn lại khóa học." : isTeacher ? "Bắt đầu bằng một đề bài và tài liệu hướng dẫn." : "Bài anh chị giao sẽ xuất hiện tại đây."}</p>${q || khoa ? '<button class="btn small" type="button" id="hw-clear">Xóa bộ lọc</button>' : ""}</div>`;
+    $("#hw-list").innerHTML = `<div class="hw-empty"><b>${q || khoa ? "Không tìm thấy bài phù hợp" : ({ tat: "Chưa có bài tập nào", open: isTeacher || !homework.length ? "Chưa có bài tập đang làm" : "Em đã nộp hết bài", nop: "Chưa có bài chờ chấm", cham: "Chưa có bài được chấm", past: "Chưa có bài hết hạn" })[hwView]}</b><p>${q || khoa ? "Thử đổi từ khóa hoặc chọn lại khóa học." : isTeacher ? "Bắt đầu bằng một đề bài và tài liệu hướng dẫn." : homework.length && hwView === "open" ? "Bài mới anh chị giao sẽ hiện ở đây." : "Bài anh chị giao sẽ xuất hiện tại đây."}</p>${q || khoa ? '<button class="btn small" type="button" id="hw-clear">Xóa bộ lọc</button>' : ""}</div>`;
     if ($("#hw-clear")) $("#hw-clear").onclick = () => { $("#hw-search").value = ""; courseSelect.value = ""; renderHomework(); };
     return;
   }
@@ -3405,7 +3411,7 @@ function veTinhDiem() {
   const hv = () => typeof myHv !== "undefined" && myHv && !isTeacher, khoa = "lvkv-diem-do";
   let hen = 0;
   const luu = d => { store.set(khoa, d); if (hv() && mail) { myProgress.mucTieu = d; clearTimeout(hen); hen = setTimeout(() => { luuTienDo({ mucTieu: d }).catch(() => {}); renderTiles(); }, 1200); } };
-  if (!tinhDiemM) tinhDiemM = taoTinhDiem(box, { lay: () => (hv() && myProgress.mucTieu) || store.get(khoa, null), luu, goiY: () => hv() ? { truong: myHv.truongThi, khoi: myHv.khoi } : {}, diemCham: () => hv() ? diemChamTheoLoai() : {}, moMon: monNenHoc });
+  if (!tinhDiemM) tinhDiemM = taoTinhDiem(box, { lay: () => (hv() && myProgress.mucTieu) || store.get(khoa, null), luu, goiY: () => hv() ? { truong: myHv.truongThi, khoi: myHv.khoi } : {}, diemCham: () => hv() ? diemChamTheoLoai() : {}, lan: () => hv() ? myProgress.diemLuu || [] : [], moMon: monNenHoc });
   else if (hv() && myProgress.mucTieu) tinhDiemM.ve(myProgress.mucTieu);
 }
 
@@ -3420,7 +3426,7 @@ function ganDiemNhanh(cho, dangGo) {
   if (!cho) return;
   const khoa = "lvkv-diem-do", ghiLan = ds => { const cu = myProgress.diemLuu || []; myProgress.diemLuu = ds; saveData();
     luuTienDo({ diemLuu: ds }).then(() => toast(ds.length > cu.length ? "Đã lưu điểm" : "Đã xoá")).catch(() => { myProgress.diemLuu = cu; diemNhanh.ve(); alertStatus("Chưa lưu được điểm. Kiểm tra mạng rồi thử lại."); }); };
-  if (!diemNhanh) diemNhanh = taoDiemNhanh({ lay: () => myProgress.mucTieu || store.get(khoa, null), goiY: () => ({ truong: myHv && myHv.truongThi, khoi: myHv && myHv.khoi }), lan: () => myProgress.diemLuu || [], luuLan: ghiLan,
+  if (!diemNhanh) diemNhanh = taoDiemNhanh({ lay: () => myProgress.mucTieu || store.get(khoa, null), goiY: () => ({ truong: myHv && myHv.truongThi, khoi: myHv && myHv.khoi }), lan: () => myProgress.diemLuu || [], diemCham: diemChamTheoLoai, luuLan: ghiLan,
     luu: d => { store.set(khoa, d); myProgress.mucTieu = d; saveData(); clearTimeout(diemNhanhHen); diemNhanhHen = setTimeout(() => { luuTienDo({ mucTieu: d }).catch(() => {}); veTinhDiem(); }, 1200); } });
   cho.replaceWith(diemNhanh.el); diemNhanh.ve(!!dangGo);
   if (dangGo) { dangGo[0].focus({ preventScroll: true }); try { dangGo[0].setSelectionRange(dangGo[1], dangGo[1]); } catch (e) {} }
@@ -4363,13 +4369,14 @@ function batDau(bai, dang) {
     [false, "Vẽ xong thì chụp và nộp", "Anh chị chữa rồi trả nhận xét ngay trên web.", bai ? `<button type="button" class="btn small" data-nop-nhanh="${esc(bai.id)}">Nộp</button>` : ""]], toi = buoc.findIndex(x => !x[0]);
   return `<section class="dash-o dash-moi"><h2>Bắt đầu với 3 bước</h2><ol>${buoc.map(([xong, ten, nd, nut], i) => `<li class="${xong ? "xong" : i === toi ? "toi" : ""}"><i aria-hidden="true">${xong ? "✓" : i + 1}</i><span><b>${ten}</b><small>${esc(nd)}</small></span>${xong ? "" : nut.replace("btn small", i === toi ? "btn small primary" : "btn small")}</li>`).join("")}</ol></section>`;
 }
-// Em đang học: chỉ ra đúng một việc nên làm trước. Thứ tự: bài bị trả → bài sắp hết hạn (2 ngày) → bài đang học dở → bài còn lại
+// Em đang học: chỉ ra đúng một việc nên làm trước. Thứ tự: bài bị trả → bài sắp hết hạn (2 ngày) → bài quá hạn trong 2 tuần → bài đang học dở → bài còn lại
 function lamTruoc(can, dang, b) {
   if (dangNghi(myHv, todayVN())) return "";
-  const lai = can.find(h => canLamLai(myFeedback[h.id], myProgress.baitap[h.id])), con = h => h.han ? ngayConLai(h.han) : 99, gap = can.find(h => con(h) <= 2);
+  const lai = can.find(h => canLamLai(myFeedback[h.id], myProgress.baitap[h.id])), con = h => h.han ? ngayConLai(h.han) : 99, gap = can.find(h => con(h) >= 0 && con(h) <= 2), tre = can.find(h => con(h) < 0 && con(h) >= -14);
   const nop = (h, chu) => `<button type="button" class="btn primary" data-nop-nhanh="${esc(h.id)}">${chu}</button>`, hoc = dang && dang.tiep;
   const [ten, nd, nut] = lai ? [`Vẽ lại: ${lai.ten}`, "Anh chị đã chữa. Em xem nhận xét, sửa đúng chỗ rồi nộp lại.", `<a class="btn primary" href="#bai-tap">Xem nhận xét</a>${nop(lai, "Nộp lại").replace("btn primary", "btn")}`]
     : gap ? [`Nộp bài: ${gap.ten}`, con(gap) === 0 ? "Hôm nay là hạn cuối." : `Còn ${con(gap)} ngày là hết hạn.`, nop(gap, "Nộp bài")]
+    : tre ? [`Nộp bù: ${tre.ten}`, `Quá hạn ${-con(tre)} ngày, vẫn nộp được.`, nop(tre, "Nộp bài")]
     : hoc ? [`Học tiếp: ${hoc.ten}`, dang.ten, hoc.buoi ? `<button type="button" class="btn primary" data-dmon="${esc(dang.ten)}">Mở bài</button>` : `<button type="button" class="btn primary" data-dtiep="${esc(hoc.id)}">Mở bài</button>`]
     : can[0] ? [`Nộp bài: ${can[0].ten}`, "Vẽ xong thì chụp rồi nộp.", nop(can[0], "Nộp bài")] : ["Em đã làm hết việc", b ? "Chuẩn bị đồ cho buổi học tiếp theo ở ngay dưới." : "Vẽ thêm một bài em thích để giữ tay.", ""];
   return `<section class="dash-o dash-truoc"><h2>Làm việc này trước</h2><p><b>${esc(ten)}</b><span class="muted">${esc(nd)}</span></p>${nut ? `<div class="dash-truoc-nut">${nut}</div>` : ""}</section>`;
@@ -4552,10 +4559,9 @@ function renderDash(show) {
   } else {
     // ---- Học viên: hôm nay em cần làm gì
     const ten = (myHv && myHv.ten) || (user && user.displayName) || "";
-    const can = homework.filter(h => canLamLai(myFeedback[h.id], myProgress.baitap[h.id]) || (!myProgress.baitap[h.id] && (!h.han || h.han >= today)))
-      .sort((a, b) => String(a.han || "9999").localeCompare(String(b.han || "9999")));
+    const can = homework.filter(h => canLamLai(myFeedback[h.id], myProgress.baitap[h.id]) || !myProgress.baitap[h.id]).sort(thuTuLam);
     const bai = can.slice(0, 3).map(h => { const n = h.han ? ngayConLai(h.han) : null, [, m, d] = String(h.han || "").split("-"), ll = canLamLai(myFeedback[h.id], myProgress.baitap[h.id]);
-      return `<li><div><b>${esc(h.ten)}</b><span class="dash-meta"><i class="chip">${esc(goc(h.khoa) || "Bài tập")}</i>${h.han ? `<span class="num">Hạn ${+d}/${+m}</span>` : ""}${ll ? `<i class="chip dash-ll">Cần làm lại</i>` : n !== null && n <= 2 ? `<i class="chip dash-gap">${n === 0 ? "Hạn hôm nay" : `Còn ${n} ngày`}</i>` : ""}</span></div>
+      return `<li><div><b>${esc(h.ten)}</b><span class="dash-meta"><i class="chip">${esc(goc(h.khoa) || "Bài tập")}</i>${h.han ? `<span class="num">Hạn ${+d}/${+m}</span>` : ""}${ll ? `<i class="chip dash-ll">Cần làm lại</i>` : n !== null && n < 0 ? `<i class="chip dash-gap">Quá hạn, vẫn nộp được</i>` : n !== null && n <= 2 ? `<i class="chip dash-gap">${n === 0 ? "Hạn hôm nay" : `Còn ${n} ngày`}</i>` : ""}</span></div>
         <button class="btn small ${n !== null && n <= 2 || ll ? "primary" : ""}" type="button" data-nop-nhanh="${esc(h.id)}">${ll ? "Nộp lại" : "Nộp bài"}</button></li>`; }).join("");
     // Nhận xét mới nhất
     const nx = Object.entries(myFeedback || {}).filter(([, f]) => f && f.nhanXet).sort((a, b) => (b[1].luc || 0) - (a[1].luc || 0))[0];

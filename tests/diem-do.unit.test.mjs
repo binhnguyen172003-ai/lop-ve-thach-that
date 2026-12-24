@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CACH_XET, LOI_VE, MOC_VE, TRUONG_THI, cachXet, chuyenKhoi, goiYCachXet, keHoach, lanDiem, loiKhuyen, tomTatMucTieu, truongKhac, uuTien, TRUONG_THPT, timTHPT, KHU_VUC } from "../assets/js/diem-do.js";
+import { CACH_XET, LOI_VE, MOC_VE, TRUONG_THI, cachXet, chiTietTB, chuyenKhoi, goiYCachXet, keHoach, lanDiem, loiKhuyen, tomTatMucTieu, truongKhac, uuTien, TRUONG_THPT, timTHPT, KHU_VUC } from "../assets/js/diem-do.js";
 const tron = x => Math.round(x * 100) / 100;
 test("công thức từng trường cho điểm tối đa đúng thang; đủ khối, tổ hợp, lời khuyên và thông tin trường", () => {
   for (const c of CACH_XET) {
@@ -84,4 +84,14 @@ test("lưu một lần thi thử: đủ môn mới lưu, ghi đúng tổng, gõ 
   const d = { cach: "HAU-V", nganh: "Kiến trúc", toan: "8", m2: "7", mt1: "3", mt2: "3,5", kv: "2" }, l = lanDiem(d, 5);
   assert.deepEqual(l, { luc: 5, cach: "HAU-V", nganh: "Kiến trúc", kv: "2", tong: 28.73, thang: 40, diem: { toan: 8, m2: 7, mt1: 3, mt2: 3.5 } });
   assert.equal(lanDiem({ ...d, mt2: "" }, 5), null); assert.equal(lanDiem({ ...d, mt2: "7" }, 5), null); assert.equal(lanDiem(null, 5), null); assert.equal(lanDiem({ ...d, nganh: "Thiết kế nội thất" }, 5).tong, 28.73);
+});
+
+test("trung bình chi tiết: tính theo hệ số, cộng các phần bằng tổng, có trung bình các lần đã lưu", () => {
+  const c = cachXet("HAU-V"), d = { toan: "8", m2: "7", mt1: "3", mt2: "3,5", kv: "2" }, t = chiTietTB(c, d);
+  assert.deepEqual(t.mon.map(m => [m.k, m.gop, m.toi]), [["toan", 11.2, 14], ["m2", 4.2, 6], ["mt1", 6, 10], ["mt2", 7, 10]]);
+  assert.deepEqual([tron(t.nay.vh), tron(t.nay.ve), tron(t.nay.chung)], [7.7, 6.5, 7.1]);   // 15,4/20 · 13/20 · 28,4/40
+  const lan = [{ cach: "HAU-V", tong: 30, diem: { toan: 9, m2: 7, mt1: 4, mt2: 3 } }, { cach: "HAU-V", tong: 28, diem: { toan: 7, m2: 7, mt1: 3, mt2: 3 } }, { cach: "MTCN", tong: 20, diem: { m1: 5 } }], u = chiTietTB(c, d, lan);
+  assert.equal(u.soLan, 2); assert.equal(u.tongLan, 29); assert.deepEqual(u.mon.map(m => m.tbLan), [8, 7, 7, 6]); assert.equal(tron(u.lan.ve), 6.5);
+  const n = chiTietTB(c, { toan: 8, mt1: 3, mt2: 9 }); assert.equal(n.nay.vh, null); assert.equal(n.nay.ve, null); assert.equal(n.mon[3].co, null);
+  for (const x of CACH_XET) { const day = Object.fromEntries([...x.vh.map(([k]) => [k, 7]), ...x.ve.map(([k, , max]) => [k, .7 * max])]); const r = chiTietTB(x, day); assert.equal(tron(r.nay.chung), 7, x.id); assert.ok(Math.abs(r.mon.reduce((a, m) => a + m.gop, 0) - x.tinh(day)) < .03, x.id); assert.ok(Math.abs(r.mon.reduce((a, m) => a + m.toi, 0) - x.thang) < .03, x.id); }
 });
