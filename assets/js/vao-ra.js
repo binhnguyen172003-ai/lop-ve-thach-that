@@ -2,7 +2,7 @@
 // Vào ca, ra ca nằm trong kiemtra/ca__<mã công>: giờ vào, giờ ra, việc còn thiếu, ai vệ sinh, lý do về sớm. Công vẫn ghi ở bang-cong.js.
 // Danh sách việc (viecVao, viecRa) và cài đặt KPI (kpi) nằm trong caday/_bang.
 // Báo cáo KPI là tờ doica loai "kpi", chỉ người nộp và quản lý đọc được. Máy chủ (Code.gs nhacKPI) nhắc người chưa nộp qua Gmail.
-import { CA3, GIO_VAO, SOM, maCong, nguoiDay, thuCua } from "./bang-cong.js?v=20261224c";
+import { CA3, GIO_VAO, SOM, maCong, nguoiDay, thuCua } from "./bang-cong.js?v=20261224d";
 const pad = n => String(n).padStart(2, "0");
 export const GIO_HET = { sang: 750, chieu: 1050, toi: 1260 };   // phút trong ngày
 export const maVR = (ngay, ca, coSo, gv) => "ca__" + maCong(ngay, ca, coSo, gv);

@@ -5204,7 +5204,7 @@ main:not(#v-home) section h2{background:none;-webkit-text-fill-color:currentColo
 .ld-thu{display:grid;gap:2px}.ld-thu small{color:var(--graphite);font-size:.84rem}.ld-ten{display:grid;gap:2px;font-weight:600;overflow-wrap:anywhere}.ld-ten .toi{color:var(--accent)}.ld-ten em{font-style:normal;font-weight:500;color:var(--warn)}
 .ld-cs li.hom .ld-thu b::after{content:"Hôm nay";margin-left:8px;font-size:.76rem;font-weight:600;color:var(--accent)}
 .ld-ds li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--rule)}.ld-ds li:first-child{border-top:0}.ld-ds small{grid-column:1;color:var(--graphite);font-size:.88rem}.ld-ds .linkish{grid-column:2;grid-row:1/span 2;min-height:44px}.ld-toi .btn{margin-top:10px}
-.ld-goi{margin:14px 0 0}.ld-mon{margin-top:20px}.ld-mon .lpc-bang{min-width:480px}.ld-mon .lpc-bang td{height:auto}
+.ld-goi{margin:14px 0 0}.ld-bo-ca{margin:12px 0 0}.ld-bo-ca .linkish{min-height:44px}.hop .fgrid[hidden],.hop label[hidden]{display:none}.ld-chon .btn:disabled{opacity:.4}
 .ld-chon{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}.ld-chon [aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}.ld-xin{padding:12px 0;border-top:1px solid var(--rule)}.ld-xin p{margin:6px 0 10px}.bc-cua{color:var(--accent);font-weight:600}
 /* Lộ trình học dựng từ giáo trình */
 .lt-nhip{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0 6px}.lt-nhip>span{margin-right:4px;font-weight:600;font-size:.94rem}.lt-toi{margin:8px 0}

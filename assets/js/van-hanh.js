@@ -3,12 +3,12 @@
 //  app.js gọi batDau(ctx) sau khi đăng nhập, dung() khi đăng xuất.
 //  Dữ liệu nằm trên Firestore; quyền đọc/ghi kiểm tra ở máy chủ (firestore.rules).
 // =====================================================================
-import { CA_HOC, THOI_GIAN_BIEU, VIEC_CUOI_BUOI, VIEC_VAO_CA, VIEC_RA_CA } from "../../data/noi-dung.js?v=20261010bh";
-import { taoBangCong, laXinNghi } from "./bang-cong.js?v=20261224c";
-import { taoLichDay } from "./lich-day.js?v=20261224c";
-import { taoVaoRa } from "./vao-ra.js?v=20261224c";
+import { CA_HOC, THOI_GIAN_BIEU, VIEC_CUOI_BUOI, VIEC_VAO_CA, VIEC_RA_CA } from "../../data/noi-dung.js?v=20261206dates";
+import { taoBangCong, laXinNghi } from "./bang-cong.js?v=20261224d";
+import { taoLichDay } from "./lich-day.js?v=20261224d";
+import { taoVaoRa } from "./vao-ra.js?v=20261224d";
 
-let thangCC = 0, gvCC = "", viewCC = "hom", tkbSeq = 0; // chấm công: tháng đang xem (0 = tháng này), giáo viên đang xem
+let thangCC = 0, gvCC = "", viewCC = "hom"; // chấm công: tháng đang xem (0 = tháng này), giáo viên đang xem
 let C = null, huy = [], tabVH = "", locSC = "mo", timBG = "", locNK = "";
 const D = { ca: [], doica: [], bg: [], suco: [], truc: {}, kt: [], vr: [], nk: [], bl: [], dc: [], sua: [], bang: {}, ht: {}, loi: "" };
 
@@ -31,8 +31,8 @@ const chonCS = (id, cur) => chon(id, CO_SO.map(c => [c, c]), cur);
 const chonCa = (id, cur) => chon(id, CA_HOC.map(c => [c.ma, `Ca ${c.ten.toLowerCase()} · ${c.gio}`]), cur);
 const val = id => ($("#" + id)?.value || "").trim();
 // Chấm công không cần xếp ca trước (bang-cong.js)
-const BC = taoBangCong({ C: () => C, D, esc, tenCa, gioCa, ngayVN, TEN_THU, CO_SO, tkb: () => THOI_GIAN_BIEU, guiNut: (...a) => guiNut(...a), xacNhan: (...a) => xacNhan(...a), ve: () => { ve(); C?.doiCa?.(); }, thang: () => thangDangXem(), lich: (...a) => LD.nguoi(...a), lichNay: (...a) => LD.nay(...a), vr: () => VR });
-const LD = taoLichDay({ C: () => C, D, esc, CO_SO, CA_HOC, TEN_THU, tenCa, gioCa, ngayVN, tkb: () => THOI_GIAN_BIEU, guiNut: (...a) => guiNut(...a), xacNhan: (...a) => xacNhan(...a), ve: () => { ve(); C?.doiCa?.(); }, chonMon: (...a) => chonMon(...a), dsGV: () => BC.dsGV() });
+const BC = taoBangCong({ C: () => C, D, esc, tenCa, gioCa, ngayVN, TEN_THU, CO_SO, tkb: () => THOI_GIAN_BIEU, guiNut: (...a) => guiNut(...a), xacNhan: (...a) => xacNhan(...a), ve: () => { ve(); C?.doiCa?.(); }, thang: () => thangDangXem(), lich: (...a) => LD.nguoi(...a), lichNay: (...a) => LD.nay(...a), vr: () => VR, themCa: id => LD.lam("ld-them", id) });
+const LD = taoLichDay({ C: () => C, D, esc, CO_SO, CA_HOC, TEN_THU, tenCa, gioCa, ngayVN, tkb: () => THOI_GIAN_BIEU, guiNut: (...a) => guiNut(...a), xacNhan: (...a) => xacNhan(...a), ve: () => { ve(); C?.doiCa?.(); }, ghiCong: (...a) => BC.ghiCong(...a), dsMon: () => dsMon(), dsGV: () => BC.dsGV() });
 const VR = taoVaoRa({ C: () => C, D, BC, VIEC: { vao: VIEC_VAO_CA, ra: VIEC_RA_CA }, esc, tenCa, gioCa, ngayVN, TEN_THU, maCS, tkb: () => THOI_GIAN_BIEU, guiNut: (...a) => guiNut(...a), xacNhan: (...a) => xacNhan(...a), ve: () => { ve(); C?.doiCa?.(); },
   tinhLuong: (...a) => tinhLuong(...a), thongKe: L => thongKeCC(L), moTab: (tab, thang) => { tabVH = tab; if (thang) { const [y, m] = thang.split("-").map(Number), [y0, m0] = C.homNay().split("-").map(Number); thangCC = (y - y0) * 12 + m - m0; } veVH(); } });
 export const theChamCong = ca => C && C.isTeacher && D.caReady && !D.loi ? VR.theCa(ca) : "";
@@ -155,7 +155,6 @@ function ganDanhSach() {
   const box = $("#vh-body .vh-ds-ngoai"); if (!box) return;
   nhanCot(box);
   $$("#vh-body [data-x]").forEach(b => b.onclick = () => hanhDongVH(b.dataset.x, b.dataset.id, b));
-  $$("#vh-body [data-tkb]").forEach(sel => sel.onchange = () => luuTKBO(sel));
   $$("#vh-body [data-kpi]").forEach(el => el.onchange = () => VR.luuKPI(el));
   const tim = box.querySelector("#bg-tim"); if (tim) tim.oninput = () => { timBG = tim.value; const l = box.querySelector("#bg-kq"); if (l) { l.innerHTML = dsBGKetQua(); l.querySelectorAll("[data-x]").forEach(b => b.onclick = () => hanhDongVH(b.dataset.x, b.dataset.id, b)); } };
   box.querySelectorAll("[data-loc]").forEach(b => b.onclick = () => { locSC = b.dataset.loc; veVH(); });
@@ -199,25 +198,6 @@ function hanhDongVH(loai, id, btn) {
 // Môn của từng buổi trong thời gian biểu: áp dụng mọi tuần, đổi luôn lịch học của học viên. "Trống" = bỏ buổi đó.
 const MON_MAC_DINH = ["Hình hoạ", "Màu", "Mỹ thuật 2", "Mỹ thuật 2 – Hình hoạ", "Bố cục"];
 const dsMon = () => [...new Set([...MON_MAC_DINH, ...Object.values(THOI_GIAN_BIEU).flatMap(x => CA_HOC.flatMap(c => Object.values(x[c.ma] || {})))])].filter(Boolean);
-const chonMon = (d, ca, mon, cs) => `<select class="lpc-mon-sua${mon ? "" : " trong"}" data-tkb="${d}|${ca}|${esc(cs)}" aria-label="Môn học ${esc(TEN_THU[d] || d)} ca ${esc(tenCa(ca).toLowerCase())}, ${esc(cs)}">
-  <option value="">${mon ? "Trống (bỏ buổi này)" : "–"}</option>${dsMon().map(m => `<option${m === mon ? " selected" : ""}>${esc(m)}</option>`).join("")}<option value="__moi">+ Môn khác…</option></select>`;
-async function luuTKBO(sel) {
-  const [d, ca, ten] = sel.dataset.tkb.split("|"), cs = "Cơ sở " + ten;
-  let v = sel.value;
-  if (v === "__moi") { v = (prompt("Tên môn mới:") || "").trim().slice(0, 30); if (!v) return ve(); }
-  const cu = ((THOI_GIAN_BIEU[cs] || {})[ca] || {})[d] || "";
-  if (v === cu) return;
-  const truoc = Object.fromEntries(Object.entries(THOI_GIAN_BIEU).map(([k, x]) => [k, Object.fromEntries(CA_HOC.map(c => [c.ma, { ...(x[c.ma] || {}) }]))]));
-  const tatCa = structuredClone(truoc);
-  if (v) tatCa[cs][ca][d] = v; else delete tatCa[cs][ca][d];
-  const { db, fs: { doc, setDoc } } = C; sel.disabled = true;
-  const lan = ++tkbSeq;
-  C.apTKB(tatCa, true);
-  try { await setDoc(doc(db, "cauhinh", "thoigianbieu"), { tkb: tatCa, luc: Date.now(), nguoi: C.mail });
-    C.toast(`${TEN_THU[d]} · ca ${tenCa(ca).toLowerCase()} · ${ten}: ${v ? (cu ? cu + " → " : "thêm ") + v : "đã bỏ " + cu} (áp dụng mọi tuần).`); }
-  catch (e) { if (lan === tkbSeq) C.apTKB(truoc, true); C.toast(e && e.code === "permission-denied" ? "Máy chủ chưa cho lưu: cần đưa luật bảo mật mới (firestore.rules) lên Firebase." : "Chưa lưu được, kiểm tra mạng rồi thử lại.", "err"); ve(); }
-  finally { sel.disabled = false; }
-}
 /* ================= CHẤM CÔNG · LƯƠNG · TRỢ CẤP · HẠCH TOÁN THEO CƠ SỞ =================
    Mỗi ca đã xếp (caday) là một buổi. Giáo viên tự Vô ca / Kết ca; máy chủ khoá giờ nên không tự sửa được,
    muốn sửa thì gửi "Báo sai giờ" để quản lý duyệt. Ca tối: vào sau 19:00 là muộn, ra trước 21:00 là về sớm;
