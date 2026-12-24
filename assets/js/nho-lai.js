@@ -10,7 +10,8 @@ export function taoCauHoi(ds, i, { xong = {}, sai = [], loi = null, LOI = [], rn
     const vt = ds.indexOf(b), dap = lap(loiCua(b), ds.map((x, k) => [Math.abs(k - vt), loiCua(x)]).filter(x => x[1]).sort((x, y) => x[0] - y[0]).slice(0, 7).map(x => x[1]), rnd);
     if (dap) cau.push({ hoi: `Vẽ ${b.ten.charAt(0).toLowerCase() + b.ten.slice(1)}, anh chị dặn tránh lỗi nào?`, dap, dung: loiCua(b), buoi: b.id, nhan: b.nhan }); };
   if (gan) hoi(gan);
-  const daSai = cu.filter(b => sai.includes(b.id)), xa = daSai.length ? daSai : daHoc.length ? daHoc : cu;   // câu từng trả lời sai được hỏi lại trước if (xa.length) hoi(xa[Math.floor(rnd() * xa.length)]);
+  const daSai = cu.filter(b => sai.includes(b.id)), xa = daSai.length ? daSai : daHoc.length ? daHoc : cu;   // câu từng trả lời sai được hỏi lại trước
+  if (xa.length) hoi(xa[Math.floor(rnd() * xa.length)]);
   if (loi) { const dap = lap(loi.sua, LOI.map(l => l.sua), rnd); if (dap) cau.push({ hoi: `Em hay mắc lỗi "${loi.ten.toLowerCase()}". Sửa thế nào?`, dap, dung: loi.sua }); }
   return cau;
 }
