@@ -1,7 +1,7 @@
 // LỊCH DẠY CỐ ĐỊNH: ai đứng lớp thứ mấy, ca nào, cơ sở nào. Giữ nguyên tới khi quản lý đổi (thường 1–2 tháng), không xếp lại từng tuần.
 // Lưu ở caday/_bang.lich = [{ thu, ca, coSo, gv, ten, tu, den }], den trống = chưa hẹn ngày đổi.
 // Giáo viên nghỉ một buổi: chỉ ghi riêng buổi đó vào caday (người nghỉ cong 0, người thay nguon "lich"). Code.gs (nguoiTheoLich) đọc cùng dữ liệu này.
-import { thuCua, maCong, laCong } from "./bang-cong.js?v=20261224b";
+import { thuCua, maCong, laXinNghi } from "./bang-cong.js?v=20261224c";
 export const THU7 = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"], TOI_DA_O = 3;
 const congNgay = (iso, n) => new Date(Date.parse(iso) + n * 864e5).toISOString().slice(0, 10);
 const cungO = (x, o) => x.thu === o.thu && x.ca === o.ca && x.coSo === o.coSo, trongHan = (x, ngay) => x.tu <= ngay && (!x.den || x.den >= ngay);
@@ -50,7 +50,7 @@ export function taoLichDay(k) {
   const mon = (o) => ((k.tkb()["Cơ sở " + o.coSo] || {})[o.ca] || {})[o.thu] || "", ma = o => esc([o.thu, o.ca, o.coSo].join("|")), tach = id => { const [thu, ca, coSo] = id.split("|"); return { thu, ca, coSo }; };
   const ngan = iso => `${+iso.slice(8)}/${+iso.slice(5, 7)}`, tenBuoi = (ngay, ca, cs) => `${TEN_THU[thuCua(ngay)]} ${ngan(ngay)} · ca ${tenCa(ca).toLowerCase()} · ${cs}`, dsThu = t => t.map(x => TEN_THU[x]).join(", ");
   const cacO = coSo => THU7.flatMap(thu => CA_HOC.map(c => ({ thu, ca: c.ma, coSo }))).filter(o => mon(o) || oNgay(lich(), o, hom()).length);
-  const xin = d => d.loai === "nghi", choXin = () => D.doica.filter(d => d.trangThai === "cho" && !laCong(d));
+  const xin = d => d.loai === "nghi", choXin = () => D.doica.filter(d => d.trangThai === "cho" && laXinNghi(d));
   let suaMon = false;
 
   function khung() {
@@ -82,7 +82,7 @@ export function taoLichDay(k) {
       return `<li><b>${nghi.length ? `${esc(nghi.join(", "))} nghỉ${day ? `, ${esc(day)} dạy thay` : ", chưa có người thay"}` : `${esc(day)} dạy thêm`}</b><small>${esc(tenBuoi(g.ngay, g.ca, g.coSo))}</small>${C().isAdmin ? `<button type="button" class="linkish" data-x="ld-bo" data-id="${esc(g.id)}">Bỏ</button>` : ""}</li>`; }).join("")}</ul></section>`;
   }
   function yeuCau() {
-    const c = C(), ds = D.doica.filter(d => d.loai !== "cong" && (!c.isAdmin || d.trangThai === "cho")).slice(0, 20); if (!ds.length) return "";
+    const c = C(), ds = D.doica.filter(d => laXinNghi(d) && (!c.isAdmin || d.trangThai === "cho")).slice(0, 20); if (!ds.length) return "";
     const tt = { cho: '<span class="chip warn">Chờ duyệt</span>', dongy: '<span class="chip ok">Đã đồng ý</span>', tuchoi: '<span class="chip bad">Không đồng ý</span>' };
     return `<section class="card" aria-label="Xin nghỉ"><h3>${c.isAdmin ? "Giáo viên xin nghỉ" : "Yêu cầu của tôi"}</h3>${ds.map(d => { const b = buoiCua(d);
       return `<div class="ld-xin"><div class="vh-dong"><b>${esc(d.tuTen || d.tu)} · ${b ? esc(tenBuoi(b.ngay, b.ca, b.coSo)) : "(ca đã xoá)"}</b>${tt[d.trangThai] || ""}</div><p>${esc(d.lyDo)}${d.thay ? ` · Đã hỏi được <b>${esc(d.thay)}</b>` : ""}</p>

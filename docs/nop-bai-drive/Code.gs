@@ -22,6 +22,7 @@ function doPost(e) {
     if (d.viec === "anh") return layAnh(d);
     if (d.viec === "luu-chua") return luuChua(d);
     if (d.viec === "ghi-cong") return ghiCongTuWeb(d);
+    if (d.viec === "nhac-kpi") return nhacKPITuWeb(d);
     const hid = String(d.hid || ""), anh = Array.isArray(d.anh) ? d.anh : [];
     if (!/^[\w-]{1,128}$/.test(hid)) return loi("Không rõ bài tập.");
     if (!anh.length || anh.length > TOI_DA_MOI_LAN) return loi("Mỗi lần gửi từ 1 đến " + TOI_DA_MOI_LAN + " ảnh.");
@@ -299,7 +300,7 @@ function guiBaoCaoSang() {
       + (r.vang.length ? H("Vắng hôm qua") + bangMail(["Học viên", "Loại"], r.vang) : "")
       + (r.choCham.length ? H("Bài chờ chấm (30 ngày gần đây)") + bangMail(["Học viên", "Bài"], r.choCham) : "")
       + (r.nop.length ? H("Nộp bài hôm qua") + bangMail(["Học viên", "Bài"], r.nop) : "")
-      + P('<a href="' + WEB + '#tong-quan">Mở web lớp</a>') + P("Cần chú ý: vắng không phép từ 2 buổi liền, nợ từ 2 bài quá hạn, hoặc điểm gần đây dưới " + String(DIEM_DAT).replace(".", ",") + ".", "#777");
+      + raCaHomQua(congHC(nay, -1)) + P('<a href="' + WEB + '#tong-quan">Mở web lớp</a>') + P("Cần chú ý: vắng không phép từ 2 buổi liền, nợ từ 2 bài quá hạn, hoặc điểm gần đây dưới " + String(DIEM_DAT).replace(".", ",") + ".", "#777");
   } catch (e) { console.error(e); tieuDe = "Tình hình lớp sáng " + dm + ": chưa đọc được dữ liệu";
     html = /: 429 /.test(e.message) ? P("Web đã dùng hết lượt đọc miễn phí của Google hôm nay nên chưa lấy được danh sách học viên." + (henGuiLai(nay) ? " Google mở lượt mới lúc 15h, báo cáo sẽ tự gửi lại ngay sau đó." : ""), "#b00") : P(anChu(e.message || e), "#b00"); }
   MailApp.sendEmail({ to: Session.getEffectiveUser().getEmail(), subject: tieuDe, htmlBody: html });
@@ -501,7 +502,7 @@ function chamCuaEm(h, t, d, nay, tu, nghi) {   // tình trạng một bạn, dù
 function thuThuNhacBai() {
   const ds = dsBuoiNB(), buoi = buoiTiepNB(ds, ["hhcb"], {}); [3, 7, 14].forEach(moc => { const l = thuCham({ ten: "Nguyễn An", moc, n: moc, buoi, noBai: moc === 7 ? ["Bài giao mẫu"] : [], conNgay: 150 }); MailApp.sendEmail({ to: Session.getEffectiveUser().getEmail(), subject: "[Thử] " + l.tieuDe, body: l.noiDung + "\n\nVào web lớp: " + WEB + "#giao-trinh", name: "Lớp vẽ Thạch Thất" }); });
 }
-function nhacSang() { guiNhacHocVien("sang"); }
+function nhacSang() { try { nhacKPI(); } catch (e) { console.error(e); } guiNhacHocVien("sang"); }
 function nhacToi() { guiNhacHocVien("toi"); }
 function guiNhacHocVien(buoi) {
   const nay = homNayVN(), homNay = Date.parse(nay + "T00:00:00+07:00"), truoc30 = new Date(homNay - 30 * 864e5 + 7 * 36e5).toISOString().slice(0, 10);
@@ -666,6 +667,19 @@ function bangCongTab(thang, cs, ds, kh, nghi) {
   return [["CHẤM CÔNG " + cs.toUpperCase() + " THÁNG " + m + "/" + y].concat(rong(9), ["Sửa công trên web lớp"], rong(3)), ["THỨ", "NGÀY", "SÁNG", "", "CHIỀU", "", "TỐI", "", "DẠY THAY, GHI CHÚ", "", "GIÁO VIÊN", "KÍ HIỆU", "SỐ BUỔI", "DẠY THAY"]]
     .concat(hang.map((h, i) => h.concat([""], gv[i] ? [gv[i].ten, gv[i].kh, gv[i].n, gv[i].thay] : rong(4))));
 }
+// Màu giống file hạch toán của lớp (MAU_GOC, mauCua trong assets/js/bang-cong.js); mở trang này chép C3:H33 dán sang N3 là đúng cả màu
+const MAU_GOC = { HL: "#b6d7a8", NT: "#ffe599", C: "#ffe599", NB: "#f9cb9c", DC: "#ea9999", DT: "#b4a7d6", DB: "#a4c2f4", HA: "#a4c2f4" }, MAU_KHAC = ["#a2c4c9", "#d5a6bd", "#b7b7b7", "#9fc5e8", "#c9daf8", "#d9ead3"];
+const mauCua = (kh, dat) => /^#[0-9a-f]{6}$/i.test(dat || "") ? dat.toLowerCase() : MAU_GOC[kh] || MAU_KHAC[String(kh).split("").reduce((a, c) => a + c.charCodeAt(0), 0) % MAU_KHAC.length], rgb = m => ({ red: parseInt(m.slice(1, 3), 16) / 255, green: parseInt(m.slice(3, 5), 16) / 255, blue: parseInt(m.slice(5, 7), 16) / 255 });
+function mauCongTab(thang, cs, ds, kh, mau) {   // 31 dòng × 6 ô, cùng cách xếp với bangCongTab; ô trống là ""
+  const [y, m] = thang.split("-").map(Number), so = new Date(Date.UTC(y, m, 0)).getUTCDate(), M = c => mauCua(kh[c.gv] || kyHieuGV(c.gvTen || c.gv), mau[c.gv]);
+  return Array.from({ length: 31 }, (_, i) => CA3.reduce((a, ma) => { const p = i < so ? nguoiDayCong(ds, thang + "-" + ("0" + (i + 1)).slice(-2), ma, cs) : []; return a.concat([p[0] ? M(p[0]) : "", p[1] ? M(p[1]) : ""]); }, []));
+}
+function toMau(id, tab, thang, ds, kh, mau) {
+  const ma = {}; Sheets.Spreadsheets.get(id, { fields: "sheets.properties(sheetId,title)" }).sheets.forEach(s => { ma[s.properties.title] = s.properties.sheetId; });
+  const o = (sheetId, r1, r2, c1, c2) => ({ sheetId, startRowIndex: r1, endRowIndex: r2, startColumnIndex: c1, endColumnIndex: c2 }), nen = (r, m) => ({ repeatCell: { range: r, cell: { userEnteredFormat: { backgroundColor: rgb(m) } }, fields: "userEnteredFormat.backgroundColor" } });
+  Sheets.Spreadsheets.batchUpdate({ requests: tab.reduce((a, t) => { const s = ma[t.ten]; return a.concat([nen(o(s, 0, 1, 0, 14), "#b7e1cd"), nen(o(s, 1, 2, 0, 14), "#d8f0e4"), nen(o(s, 2, 33, 0, 2), "#d8f0e4")], [2, 9, 16, 23, 30].map(r => nen(o(s, r, r + 1, 0, 1), "#fbbc04")),
+    [{ updateCells: { range: o(s, 2, 33, 2, 8), fields: "userEnteredFormat(backgroundColor,textFormat,horizontalAlignment)", rows: mauCongTab(thang, t.cs, ds, kh, mau).map(h => ({ values: h.map(m => ({ userEnteredFormat: Object.assign({ horizontalAlignment: "CENTER", textFormat: { bold: !!m, fontSize: 10, fontFamily: "Arial" } }, m ? { backgroundColor: rgb(m) } : {}) })) })) } }]); }, []) }, id);
+}
 function trangCong() {   // mã trang tính, chưa có hoặc đã bị xoá thì tạo mới
   const p = PropertiesService.getScriptProperties(), id = p.getProperty("TRANG-CONG");
   if (id) { try { if (!Drive.Files.get(id, { fields: "id,trashed" }).trashed) return id; } catch (e) { console.error(e); } }
@@ -675,7 +689,7 @@ function trangCong() {   // mã trang tính, chưa có hoặc đã bị xoá th�
 function ghiTrangCong(thang) {
   const khoa = LockService.getScriptLock(); khoa.waitLock(25000);
   try {
-    const id = trangCong(), cu = Sheets.Spreadsheets.get(id, { fields: "sheets.properties(sheetId,title)" }).sheets.map(s => s.properties.title), kh = (docWeb("caday/_bang", ScriptApp.getOAuthToken()) || {}).kh || {}, nghi = cacNgayNghi(), ds = congThang(thang), [y, m] = thang.split("-");
+    const id = trangCong(), cu = Sheets.Spreadsheets.get(id, { fields: "sheets.properties(sheetId,title)" }).sheets.map(s => s.properties.title), bang = docWeb("caday/_bang", ScriptApp.getOAuthToken()) || {}, kh = bang.kh || {}, nghi = cacNgayNghi(), ds = congThang(thang), [y, m] = thang.split("-");
     const tab = CS2.map(([cs, t]) => ({ cs, ten: t + " " + m + "-" + y })), thieu = tab.filter(t => cu.indexOf(t.ten) < 0);
     if (thieu.length) {
       const them = Sheets.Spreadsheets.batchUpdate({ requests: thieu.map(t => ({ addSheet: { properties: { title: t.ten, index: 0, gridProperties: { rowCount: 40, columnCount: 14, frozenRowCount: 2 } } } })) }, id).replies.map(r => r.addSheet.properties.sheetId);
@@ -691,6 +705,7 @@ function ghiTrangCong(thang) {
     const thay = truyVan("caday", [["thay", "GREATER_THAN", ""]]).filter(congThat).sort((a, b) => b.ngay.localeCompare(a.ngay) || CA3.indexOf(a.ca) - CA3.indexOf(b.ca)).slice(0, 498).map(c => [c.ngay.split("-").reverse().join("/"), (GIO_CA[c.ca] || [c.ca])[0], c.coSo, c.gvTen || c.gv, c.thay]);
     Sheets.Spreadsheets.Values.batchClear({ ranges: ["'Dạy thay'!A1:E500"] }, id);
     Sheets.Spreadsheets.Values.batchUpdate({ valueInputOption: "RAW", data: tab.map(t => ({ range: "'" + t.ten + "'!A1:N33", values: bangCongTab(thang, t.cs, ds, kh, nghi) })).concat([{ range: "'Dạy thay'!A1:E" + (thay.length + 1), values: [["NGÀY", "CA", "CƠ SỞ", "NGƯỜI DẠY", "DẠY THAY CHO"]].concat(thay) }]) }, id);
+    try { toMau(id, tab, thang, ds, kh, bang.mau || {}); } catch (e) { console.error(e); }   // tô màu hỏng thì số vẫn đúng
     return "https://docs.google.com/spreadsheets/d/" + id + "/edit";
   } finally { khoa.releaseLock(); }
 }
@@ -700,19 +715,69 @@ function ghiCongTuWeb(d) {   // quản lý vừa sửa bảng công trên web
   if (!/^20\d\d-(0[1-9]|1[0-2])$/.test(String(d.thang || ""))) return loi("Tháng chưa đúng.");
   duyetCong(); return tra({ ok: true, url: ghiTrangCong(d.thang) });
 }
-// Ghép đầu thư báo cáo 22h: hôm nay ai dạy, ai dạy thay, ca nào trống, yêu cầu nào chờ duyệt. Hôm nay không có ca, không có yêu cầu thì null
+// Ghép đầu thư báo cáo 22h: hôm nay ai dạy, giờ vào ra, về sớm, việc chưa xong, ca nào trống, yêu cầu nào chờ duyệt. Hôm nay không có ca, không có yêu cầu thì null
+// Vào ca, ra ca: cùng quy tắc với assets/js/vao-ra.js (phutSom)
+const gioVN = t => Utilities.formatDate(new Date(t), "Asia/Ho_Chi_Minh", "HH:mm");
+const phutSomCa = v => v.ra ? Math.max(0, Math.ceil((Date.parse(v.ngay + "T00:00:00+07:00") + GIO_CA[v.ca][2] * 6e4 - v.ra) / 6e4)) : 0;
+const toRaCa = (ngay) => truyVan("kiemtra", [["ngay", "EQUAL", ngay]]).filter(v => v.loai === "ca" && !v.huy && v.vao);
+function ghiChuCa(v) {   // những điều anh Bình cần biết về một lượt dạy
+  const s = phutSomCa(v), thieu = v.raThieu || [], r = []; if (v.vaoThieu) r.push("Lúc vào: " + v.vaoThieu); if (s) r.push("Về sớm " + s + " phút" + (v.lyDo ? ": " + v.lyDo : "")); if (thieu.length) r.push("Chưa xong: " + thieu.join(", ") + (!s && v.lyDo ? ". " + v.lyDo : ""));
+  if (v.oLai) r.push(v.oLai + " ở lại dọn nốt"); if (v.vs) r.push("Vệ sinh: " + v.vs); return r.join(". ");
+}
 function baoCaoCong(nay) {
   try {
-    const kq = duyetCong(), nghi = cacNgayNghi(), tkb = cauHinhTKB(), ds = truyVan("caday", [["ngay", "EQUAL", nay]]), dk = nguoiTheoLich(ds, lichDay(), nay).filter(c => c.theoLich), P = t => '<p style="font-family:sans-serif;margin:4px 0 8px">' + anChu(t) + "</p>"; let trong = 0;
-    const hang = nghi.indexOf(nay) >= 0 ? [] : CA3.reduce((a, ma) => a.concat(CS2.map(x => x[0]).filter(cs => coLichCong(tkb, nay, ma, cs) || nguoiDayCong(ds, nay, ma, cs).length).map(cs => { const p = nguoiDayCong(ds, nay, ma, cs); if (!p.length) trong++;
-      return [GIO_CA[ma][0], cs, p.map(c => c.gvTen || c.gv).join(", ") || "Chưa ai chấm công" + (x => x ? " (theo lịch: " + x + ")" : "")(dk.filter(c => c.ca === ma && c.coSo === cs).map(c => c.gvTen).join(", ")), p.filter(c => c.thay).map(c => (c.gvTen || c.gv) + " thay " + c.thay).join(", ")]; })), []);
+    const kq = duyetCong(), nghi = cacNgayNghi(), tkb = cauHinhTKB(), ds = truyVan("caday", [["ngay", "EQUAL", nay]]), bang = docWeb("caday/_bang", ScriptApp.getOAuthToken()) || {}, dk = nguoiTheoLich(ds, bang.lich || [], nay).filter(c => c.theoLich || typeof c.cong !== "number" && !c.vao), P = t => '<p style="font-family:sans-serif;margin:4px 0 8px">' + anChu(t) + "</p>"; let trong = 0, vr = [];
+    try { vr = toRaCa(nay); } catch (e) { console.error(e); }
+    const hang = nghi.indexOf(nay) >= 0 ? [] : CA3.reduce((a, ma) => a.concat(CS2.map(x => x[0]).filter(cs => coLichCong(tkb, nay, ma, cs) || nguoiDayCong(ds, nay, ma, cs).length).map(cs => { const p = nguoiDayCong(ds, nay, ma, cs), lich = dk.filter(c => c.ca === ma && c.coSo === cs).map(c => c.gvTen || c.gv).join(", "); if (!p.length) trong++;
+      const to = p.map(c => vr.filter(v => v.ai === c.gv && v.ca === ma && v.coSo === cs)[0]);
+      return [GIO_CA[ma][0], cs, p.map(c => (c.gvTen || c.gv) + (c.thay ? " (thay " + c.thay + ")" : "")).join(", ") || (lich ? "Theo lịch " + lich + ", chưa vào ca" : "Chưa ai chấm công"), to.map(v => v ? gioVN(v.vao) + (v.ra ? " – " + gioVN(v.ra) : ", chưa ra") : "").filter(Boolean).join("; "), to.map((v, i) => { const t = v ? ghiChuCa(v) : ""; return t && p.length > 1 ? (p[i].gvTen || p[i].gv) + ": " + t : t; }).filter(Boolean).join("; ")]; })), []);
     try { [nay.slice(0, 7)].concat(kq.thang.filter(t => t !== nay.slice(0, 7))).forEach(ghiTrangCong); } catch (e) { console.error(e); }
-    if (!hang.length && !kq.cho.length) return null;
-    return { tieuDe: trong || kq.cho.length ? "Chấm công: " + [trong ? trong + " ca chưa ai chấm" : "", kq.cho.length ? kq.cho.length + " yêu cầu chờ duyệt" : ""].filter(Boolean).join(", ") : "",
-      html: '<h3 style="font-family:sans-serif;margin:0 0 6px">Chấm công giáo viên hôm nay</h3>' + (hang.length ? bangMail(["Ca", "Cơ sở", "Người dạy", "Dạy thay"], hang) : P("Hôm nay không có ca."))
+    const kpi = baoCaoKPI(nay, bang); if (!hang.length && !kq.cho.length && !kpi) return null;
+    return { tieuDe: trong || kq.cho.length ? "Chấm công: " + [trong ? trong + " ca chưa ai vào" : "", kq.cho.length ? kq.cho.length + " yêu cầu chờ duyệt" : ""].filter(Boolean).join(", ") : "",
+      html: '<h3 style="font-family:sans-serif;margin:0 0 6px">Chấm công giáo viên hôm nay</h3>' + (hang.length ? bangMail(["Ca", "Cơ sở", "Người dạy", "Vào – ra", "Ghi chú"], hang) : P("Hôm nay không có ca."))
         + (kq.cho.length ? P("Yêu cầu sửa công chờ anh duyệt:") + bangMail(["Giáo viên", "Ca", "Xin", "Lý do"], kq.cho.map(y => [y.tuTen || y.tu, GIO_CA[y.caMa][0] + " " + y.ngay.split("-").reverse().slice(0, 2).join("/") + ", " + y.coSo, y.viec === "khong" ? "Bỏ công" : y.thay ? "Dạy thay " + y.thay : "Tính công", y.lyDo || y.vi])) : "")
-        + '<p style="font-family:sans-serif;margin:4px 0 18px"><a href="' + WEB + '#cham-cong">Mở bảng công</a></p>' };
+        + kpi + '<p style="font-family:sans-serif;margin:4px 0 18px"><a href="' + WEB + '#cham-cong">Mở bảng công</a></p>' };
   } catch (e) { console.error(e); return null; }
+}
+// Thư sáng: ca hôm qua quên ra ca, về sớm hoặc còn việc (22h nhiều lớp chưa tan nên thư tối chưa đủ)
+function raCaHomQua(qua) {
+  try { const ds = toRaCa(qua).map(v => [v.ten || v.ai, GIO_CA[v.ca][0] + ", " + v.coSo, v.ra ? gioVN(v.vao) + " – " + gioVN(v.ra) : gioVN(v.vao) + ", quên ra ca", !v.ra || phutSomCa(v) || (v.raThieu || []).length || v.vaoThieu ? ghiChuCa(v) || "Chưa xác nhận dọn lớp" : ""]).filter(x => x[3]);
+    return ds.length ? '<h3 style="font-family:sans-serif;margin:22px 0 6px">Ca dạy hôm qua cần xem lại</h3>' + bangMail(["Giáo viên", "Ca", "Vào – ra", "Ghi chú"], ds) : ""; } catch (e) { console.error(e); return ""; }
+}
+
+/* ---------- KPI tháng của giáo viên ----------
+   Giáo viên nộp trên web (Vận hành → KPI), tờ nộp nằm trong doica loai "kpi". Thư nhắc đi cùng nhắc 6h sáng: trước hạn 3 ngày và đúng ngày hạn, mỗi người một thư riêng,
+   chỉ gửi người chưa nộp. Cài đặt ở caday/_bang.kpi: tat (tắt tự nhắc), han (ngày trong tháng), bo (Gmail được miễn nộp). */
+const hanKPI = (thang, c) => { const y = Number(thang.slice(0, 4)), m = Number(thang.slice(5)), het = new Date(Date.UTC(y, m, 0)).getUTCDate(); return thang + "-" + ("0" + Math.min(Number((c || {}).han) || 31, het)).slice(-2); }, dmKPI = iso => Number(iso.slice(8)) + "/" + Number(iso.slice(5, 7));
+function chuaNopKPI(thang, c) {   // giáo viên phải nộp mà chưa nộp, hoặc bị trả lại chưa nộp lại
+  const anh = Session.getEffectiveUser().getEmail().toLowerCase(), moi = {}; truyVan("doica", [["loai", "EQUAL", "kpi"]]).filter(d => d.thang === thang).sort((a, b) => a.luc - b.luc).forEach(d => { moi[d.tu] = d.trangThai; });
+  const can = docBang("giaovien").filter(([m]) => MAIL_DUNG.test(m) && m.toLowerCase() !== anh && ((c || {}).bo || []).indexOf(m) < 0); return { can, chua: can.filter(([m]) => !moi[m] || moi[m] === "tuchoi") };
+}
+function loiNhacKPI(ten, thang, han, nay) {
+  const t = Number(thang.slice(5)), con = Math.round((Date.parse(han) - Date.parse(nay)) / 864e5), goi = String(ten || "").trim().split(/\s+/).pop() || "Em";
+  return { tieuDe: "Nộp báo cáo KPI tháng " + t + ", hạn " + dmKPI(han), noiDung: goi + " ơi, " + (con > 1 ? "còn " + con + " ngày nữa là hết hạn nộp báo cáo KPI tháng " + t + " (" + dmKPI(han) + ")." : con === 1 ? "mai là hết hạn nộp báo cáo KPI tháng " + t + "." : con === 0 ? "hôm nay là hạn nộp báo cáo KPI tháng " + t + "." : "báo cáo KPI tháng " + t + " quá hạn từ " + dmKPI(han) + ", em nộp sớm giúp anh nhé.")
+    + "\n\nEm vào web lớp, mục Vận hành, thẻ KPI. Công và giờ vào ra web đã tính sẵn, em chỉ cần viết:\n- Học viên tiến bộ rõ, tiến bộ ở đâu\n- Học viên cần chú ý, vì sao\n- Lỗi chung của lớp tháng này\n- Link bài KPI, bài mẫu nếu có\n\nTháng này em không dạy buổi nào thì nhắn lại anh.\n\n" + WEB + "#kpi" };
+}
+function guiThuKPI(ds, thang, han, nay) { let so = 0; ds.forEach(([m, g]) => { const l = loiNhacKPI(g.ten, thang, han, nay); try { MailApp.sendEmail({ to: m, subject: l.tieuDe, body: l.noiDung, name: "Lớp vẽ Thạch Thất" }); so++; } catch (e) { console.error("KPI: không gửi được " + m, e); } }); return so; }
+const ngayNhacKPI = (nay, c) => { const han = hanKPI(nay.slice(0, 7), c); return nay === han || congHC(nay, 3) === han; };
+function nhacKPI() {
+  const nay = homNayVN(), thang = nay.slice(0, 7), c = (docWeb("caday/_bang", ScriptApp.getOAuthToken()) || {}).kpi || {}; if (c.tat || !ngayNhacKPI(nay, c)) return;
+  const p = PropertiesService.getScriptProperties(); if (p.getProperty("KPI-NHAC") === nay) return; p.setProperty("KPI-NHAC", nay);
+  console.log("KPI: gửi " + guiThuKPI(chuaNopKPI(thang, c).chua, thang, hanKPI(thang, c), nay) + " thư");
+}
+function nhacKPITuWeb(d) {   // quản lý bấm nút trên web
+  const mail = nguoiGui(String(d.token || "")); if (!mail) return loi("Phiên đăng nhập hết hạn. Tải lại trang rồi thử lại.");
+  if (mail !== "binhnguyen172003@gmail.com" && !docWeb("admins/" + encodeURIComponent(mail), d.token)) return loi("Chỉ quản lý được gửi thư nhắc.");
+  const thang = String(d.thang || ""); if (!/^20\d\d-(0[1-9]|1[0-2])$/.test(thang)) return loi("Tháng chưa đúng.");
+  const p = PropertiesService.getScriptProperties(), truoc = Number(p.getProperty("KPI-TAY") || 0); if (Date.now() - truoc < 36e5) return loi("Vừa gửi trong vòng 1 tiếng, để lát nữa hãy gửi lại.");
+  const c = (docWeb("caday/_bang", ScriptApp.getOAuthToken()) || {}).kpi || {}, ds = chuaNopKPI(thang, c).chua; if (!ds.length) return loi("Ai cũng nộp rồi, không có thư nào cần gửi.");
+  p.setProperty("KPI-TAY", String(Date.now())); return tra({ ok: true, so: guiThuKPI(ds, thang, hanKPI(thang, c), homNayVN()) });
+}
+// Ghép vào thư 22h: từ 3 ngày trước hạn tới 5 ngày sau hạn, còn ai chưa nộp thì báo tên
+function baoCaoKPI(nay, bang) {
+  try { const c = (bang || {}).kpi || {}, thang = [congHC(nay.slice(0, 7) + "-01", -1).slice(0, 7), nay.slice(0, 7)].filter(t => { const h = hanKPI(t, c); return nay >= congHC(h, -3) && nay <= congHC(h, 5); })[0]; if (!thang) return "";
+    const r = chuaNopKPI(thang, c); if (!r.chua.length) return ""; return '<p style="font-family:sans-serif;margin:4px 0 8px"><b>KPI tháng ' + Number(thang.slice(5)) + ":</b> " + (r.can.length - r.chua.length) + "/" + r.can.length + " người đã nộp, hạn " + dmKPI(hanKPI(thang, c)) + ". Chưa nộp: " + anChu(r.chua.map(([m, g]) => g.ten || m).join(", ")) + '. <a href="' + WEB + '#kpi">Mở KPI</a></p>';
+  } catch (e) { console.error(e); return ""; }
 }
 function nhacDiemDanh() {
   const gio = Utilities.formatDate(new Date(), "Asia/Ho_Chi_Minh", "HH:mm").split(":").map(Number), n = lanNhac(gio[0] * 60 + gio[1]);

@@ -123,7 +123,7 @@ const troLyPromise = new Promise(resolve => sauKhungDau(() => resolve(import("./
 let vanHanhP = null, vanHanhM = null;
 let tacVuP = null, tacVuM = null;
 const taiTacVu = () => tacVuP ||= import("./tac-vu.js?v=20261014audit1").then(m => tacVuM = m).catch(e => { tacVuP = null; console.warn("Chưa tải được phần tác vụ", e); });
-const taiVanHanh = () => vanHanhP ||= import("./van-hanh.js?v=20261224b").then(m => vanHanhM = m).catch(e => { vanHanhP = null; console.warn("Chưa tải được phần vận hành", e); });
+const taiVanHanh = () => vanHanhP ||= import("./van-hanh.js?v=20261224c").then(m => vanHanhM = m).catch(e => { vanHanhP = null; console.warn("Chưa tải được phần vận hành", e); });
 window.__appOk = true;
 document.querySelectorAll(".slow-bar").forEach(el => el.remove());
 
@@ -443,7 +443,7 @@ function route() {
   if (h === "nop-bai") { window.__nopNhanh = true; history.replaceState(history.state, "", "#tong-quan"); return route(); }   // biểu tượng app "Nộp bài"
   // Đặt hoạ cụ: học viên mở hộp đặt ở Tổng quan, quản lý mở thẻ Hoạ cụ trong Vận hành (link trong thư nhắc)
   if (h === "hoa-cu" && !isAdmin) { window.__moHoaCu = true; history.replaceState(history.state, "", "#tong-quan"); return route(); }
-  if (h === "cham-cong") { try { sessionStorage.setItem("vh-mo", "cc"); } catch (e) {} if (vanHanhM) vanHanhM.moThe(); history.replaceState(history.state, "", "#van-hanh"); return route(); }
+  if (h === "cham-cong" || h === "kpi") { try { sessionStorage.setItem("vh-mo", h === "kpi" ? "kpi" : "cc"); } catch (e) {} if (vanHanhM) vanHanhM.moThe(); history.replaceState(history.state, "", "#van-hanh"); return route(); }
   if (h === "hoa-cu" || h === "kho") { try { sessionStorage.setItem("vh-mo", "hc"); } catch (e) {} if (vanHanhM) vanHanhM.moThe(); history.replaceState(history.state, "", "#van-hanh"); return route(); }
   if (h === "theo-buoi") { window.__gtChe = "buoi"; window.__gtMoBuoi = true; history.replaceState(history.state, "", "#giao-trinh"); return route(); }
   if (h && !PAGES.includes(h)) {
@@ -4020,7 +4020,7 @@ function renderAttend() {
   $("#dd-sum").innerHTML = tongDD(ds, key, cs);
   { const tam = khoa ? [] : roster.filter(r => thuocCS(r, cs, key) && nghiCa(r, key)).sort(soSanhTenHocVien);
     if (tam.length) $("#dd-sum").insertAdjacentHTML("beforeend", `<details class="dd-tam"><summary>${tam.length} bạn tạm nghỉ</summary><ul>${tam.map(r => `<li><b>${esc(r.ten)}</b> <span class="muted">${esc(nhanNghi(nghiCa(r, key)))}</span></li>`).join("")}</ul></details>`); }
-  $("#dd-phan").querySelectorAll("[data-x^=bc-]").forEach(b => b.onclick = () => vanHanhM.lamChamCong(b.dataset.x, b.dataset.id, b));
+  $("#dd-phan").querySelectorAll(".bc-bao [data-x]").forEach(b => b.onclick = () => vanHanhM.lamChamCong(b.dataset.x, b.dataset.id, b));
   if ($("#dd-nghi")) $("#dd-nghi").onclick = e => doiNgayNghi(ngay, e.currentTarget);
   const empty = khoa ? "Ca này anh/chị không được phân công dạy." : roster.length ? "Không tìm thấy học viên phù hợp. Thử đổi tên tìm kiếm hoặc cơ sở." : "Chưa có học viên nào được duyệt.";
   $("#dd-list").classList.toggle("dd-doc", rows.length > 20);   // điện thoại: đông quá 20 em thì xếp dọc cho nhanh, ít thì vuốt từng em

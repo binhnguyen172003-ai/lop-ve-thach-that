@@ -135,6 +135,10 @@ export const VIEC_CUOI_BUOI = [
   "Tắt điện, quạt, điều hoà; đóng cửa sổ, khoá cửa",
 ];
 
+// Việc giáo viên xác nhận khi bấm Vào ca, Ra ca. Quản lý sửa trên web (Vận hành → Chấm công) thì web dùng bản đó.
+export const VIEC_VAO_CA = ["Đã bày mẫu, tượng và chỉnh đèn", "Đã kê đủ ghế, giá vẽ, dụng cụ", "Không hút thuốc, không dùng điện thoại việc riêng trong ca"];
+export const VIEC_RA_CA = ["Học viên đã về hết", "Đã xếp ghế, giá vẽ, mẫu về chỗ", "Đã quét lớp, đổ rác", "Đã tắt điện, quạt, điều hoà, khoá cửa"];
+
 // Phiếu chấm mặc định khi tạo đề thi thử (mỗi dòng: [tiêu chí, điểm tối đa]). Giáo viên sửa được khi tạo đề.
 export const TIEU_CHI_THI = {
   "Hình hoạ":   [["Bố cục", 2], ["Dựng hình, tỷ lệ", 3], ["Sắc độ, khối", 3], ["Tổng thể, chất cảm", 2]],

@@ -1,5 +1,5 @@
 import test from "node:test"; import assert from "node:assert/strict"; import vm from "node:vm"; import { readFile } from "node:fs/promises";
-import { canXem, coLich, dayThay, kyHieu, luoi, maCong, nguoiDay, taoBangCong, thuCua, tongHop } from "../assets/js/bang-cong.js";
+import { canXem, chuDan, coLich, dayThay, htmlDan, kyHieu, luoi, luoiHachToan, mauCua, maCong, nguoiDay, taoBangCong, thuCua, tongHop } from "../assets/js/bang-cong.js";
 const tkb = { "Cơ sở Bình Phú": { sang: { CN: "Hình hoạ" }, chieu: {}, toi: { T3: "Màu", T4: "Màu" } }, "Cơ sở Kim Quan": { sang: {}, chieu: {}, toi: { T3: "Màu" } } }, CS = ["Bình Phú", "Kim Quan"], luc = (n, g) => Date.parse(`${n}T${g}:00+07:00`);
 const c = (ngay, ca, coSo, gv, them = {}) => ({ id: ngay + ca + gv, ngay, ca, coSo, gv, gvTen: gv.toUpperCase(), cong: 1, ...them }), y = o => ({ id: "y", loai: "cong", trangThai: "cho", viec: "co", ngay: "2026-12-22", caMa: "toi", coSo: "Bình Phú", tu: "a", tuTen: "A", luc: luc("2026-12-22", "18:10"), ...o });
 test("ký hiệu, mã ca, thứ trong tuần", () => { assert.deepEqual(["Kiều Huyền Linh", "Nguyễn Ngân Thương", "BÙI ANH ĐỨC", "An", ""].map(kyHieu), ["HL", "NT", "DB", "A", "?"]); assert.equal(maCong("2026-12-22", "toi", "Bình Phú", "a@x"), "2026-12-22__toi__binh-phu__a@x"); assert.equal(thuCua("2026-12-20"), "CN"); assert.equal(coLich(tkb, "2026-12-22", "toi", "Kim Quan"), true); assert.equal(coLich(tkb, "2026-12-24", "toi", "Kim Quan"), false); });
@@ -41,4 +41,12 @@ test("100 tháng ngẫu nhiên: web và máy chủ ra cùng bảng công, không
     assert.ok(B.bangThang(thang, "").includes("bc-bang")); assert.ok(B.baoCaoHomNay().includes("Ai dạy"));
   }
   assert.ok(tongTo === 16000 && tongCho > 3000);
+});
+test("bảng dán sang file hạch toán: 31 dòng 6 cột, đúng chỗ, đúng màu; máy chủ tô trang tính y như vậy", async () => {
+  const x = vm.createContext({ console }); vm.runInContext(await readFile(new URL("../docs/nop-bai-drive/Code.gs", import.meta.url), "utf8"), x);
+  const KH = { a: "HL", b: "NB", d: "XY" }, MAU = { d: "#123456" }, ca = [c("2027-02-01", "toi", "Bình Phú", "a"), c("2027-02-01", "toi", "Bình Phú", "b"), c("2027-02-01", "toi", "Bình Phú", "d"), c("2027-02-07", "sang", "Bình Phú", "d"), c("2027-02-28", "chieu", "Bình Phú", "b"), c("2027-02-03", "toi", "Bình Phú", "a", { cong: 0 }), c("2027-02-04", "toi", "Bình Phú", "a", { cong: undefined }), c("2027-02-05", "toi", "Kim Quan", "a")];
+  const l = luoiHachToan("2027-02", "Bình Phú", { tkb, ca, hom: "2027-03-01" }, p => KH[p.gv], p => mauCua(KH[p.gv], MAU[p.gv])); assert.equal(l.length, 31); assert.ok(l.every(h => h.length === 6)); assert.deepEqual(l[0].map(o => o.chu), ["", "", "", "", "HL", "NB, XY"]); assert.deepEqual([l[0][4].mau, l[0][5].mau, l[6][0].mau, l[27][2].chu], ["#b6d7a8", "#f9cb9c", "#123456", "NB"]); assert.equal(l.flat().filter(o => o.chu).length, 4); assert.ok(l[30].every(o => !o.chu));
+  assert.equal(chuDan(l).split("\n").length, 31); assert.equal(htmlDan(l).match(/<td/g).length, 186); assert.match(htmlDan(l), /background-color:#b6d7a8[^>]*font-weight:bold[^>]*text-align:center">HL</);
+  const may = vm.runInContext("mauCongTab", x)("2027-02", "Bình Phú", ca, KH, MAU), bang = vm.runInContext("bangCongTab", x)("2027-02", "Bình Phú", ca, KH, []); assert.deepEqual(JSON.parse(JSON.stringify(may)), l.map(h => h.map(o => o.mau))); assert.deepEqual(JSON.parse(JSON.stringify(bang.slice(2).map(h => h.slice(2, 8)))), l.map(h => h.map(o => o.chu)));
+  for (const k of ["HL", "NT", "C", "NB", "DC", "DT", "DB", "HA", "QV", "?", ""]) assert.equal(mauCua(k), vm.runInContext("mauCua", x)(k));
 });
