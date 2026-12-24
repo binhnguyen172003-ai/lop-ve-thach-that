@@ -5404,3 +5404,14 @@ main:not(#v-home) .dtn-to h2{margin:26px 0 2px;text-align:center;text-transform:
 .dash-bd-dau{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.dash-bd-dau h2{margin:0}.dash-bd-dau .muted{font-size:.8rem}
 .dash-cot-ve.n14 .dash-cot-o:nth-child(8){margin-left:5px}@media(min-width:1024px){.dash-cot-ve.n7{gap:4px}.dash-cot-ve.n7 b{font-size:.7rem}}
 @media(max-width:359px){.dash-cot-ve.n7{gap:4px}.dash-cot-ve.n7 b{font-size:.7rem}}
+
+/* Giáo trình → Nhớ lại nhanh đầu buổi */
+.tbuoi-nho{margin:12px 0 18px;border:1px solid var(--rule);border-radius:12px}
+.tbuoi-nho summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:0 14px;cursor:pointer;font-weight:600;list-style:none}
+.tbuoi-nho summary::-webkit-details-marker{display:none}.tbuoi-nho small{color:var(--graphite);font-weight:400}
+.tbuoi-nho-o{padding:2px 14px 14px;outline:0}.tbuoi-nho-o p{margin:8px 0}
+.tbuoi-dap{display:grid;gap:8px;margin:10px 0}
+.tbuoi-dap button{min-height:48px;padding:10px 14px;border:1px solid var(--rule);border-radius:10px;background:var(--paper);color:var(--ink);font:inherit;line-height:1.45;text-align:left;cursor:pointer}
+.tbuoi-dap button:disabled{cursor:default;color:var(--graphite)}
+.tbuoi-dap button.dung{border-color:#3ecf8e;color:var(--ink)}.tbuoi-dap button.sai{border-color:#e2565e;color:var(--ink)}
+.tbuoi-nho-nut{display:flex;flex-wrap:wrap;gap:8px}

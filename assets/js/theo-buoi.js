@@ -3,6 +3,7 @@
 //   buoi = { id: thời điểm } (chung mọi môn), dangMon = { mã môn: id buổi đang học }, soLoi = { id buổi: { mã lỗi: true } }.
 import { MO_DAU, PHAN_BUOI } from "../../data/bai-tap-buoi.js?v=20261224a";
 import { BUOI_MON, LOI } from "../../data/buoi-mon.js?v=20261224b";
+import { taoCauHoi } from "./nho-lai.js?v=20261225a";
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 // Trải các phần thành danh sách có số: buổi chính "1, 2…", khối mở rộng (tự chọn) "MR1, MR2…"
@@ -98,6 +99,17 @@ export function taoTheoBuoi(box, { nutNop, nop, ghiNop, nutChua, moChuyenDe, dan
   const docThem = p => tt.lt.filter(l => phanCuaLT(l) === p);
   const baiDoc = (l, _, ds) => `<details class="tbuoi-doc"${ds?.length === 1 ? " open" : ""}><summary>📘 ${esc(l.ten)}</summary><div class="tbuoi-ltnd">${veLT(l.id)}</div>${tt.quanLy ? `<button type="button" class="btn small" data-tbuoi-sua="${esc(l.id)}">Sửa bài này</button>` : ""}</details>`;
 
+  // Nhớ lại nhanh: giữ câu đang làm khi trang vẽ lại vì có dữ liệu mới
+  let nho = null;
+  const veNho = (b, i, dl, xong) => {
+    if (nho?.id !== b.id) nho = { id: b.id, cau: taoCauHoi(ds, i, { xong, loi: dl[0] || null, LOI }), i: 0, chon: "", dung: 0, mo: false };
+    const { cau } = nho, c = cau[nho.i], hoa1 = t => esc(hoa(t)); if (!cau.length) return "";
+    return `<details class="tbuoi-nho"${nho.mo ? " open" : ""}><summary><span>🧠 Nhớ lại nhanh trước khi vẽ</span><small class="num">${c ? `${cau.length} câu` : `đúng ${nho.dung}/${cau.length}`}</small></summary><div class="tbuoi-nho-o" tabindex="-1">${c
+      ? `<p><b>${esc(c.hoi)}</b></p><div class="tbuoi-dap">${c.dap.map((d, k) => `<button type="button" data-tbuoi-dap="${k}"${nho.chon ? ` disabled class="${d === c.dung ? "dung" : d === nho.chon ? "sai" : ""}"` : ""}>${nho.chon ? (d === c.dung ? "✓ " : d === nho.chon ? "✕ " : "") : ""}${hoa1(d)}</button>`).join("")}</div>
+        ${nho.chon ? `<p role="status">${nho.chon === c.dung ? "Đúng rồi." : `Chưa đúng. Đáp án: ${esc(c.dung)}`}</p><div class="tbuoi-nho-nut"><button type="button" class="btn small primary" data-tbuoi-cau>${nho.i + 1 < cau.length ? "Câu tiếp" : "Xong"}</button>${c.buoi && nho.chon !== c.dung ? `<button type="button" class="btn small" data-tbuoi="${esc(c.buoi)}">Xem lại ${esc(c.nhan.toLowerCase())}</button>` : ""}</div>` : ""}`
+      : `<p role="status">Đúng <b class="num">${nho.dung}/${cau.length}</b> câu. ${nho.dung === cau.length ? "Nhớ tốt, vào vẽ thôi." : "Câu sai thì để ý kỹ lúc vẽ hôm nay."}</p>`}</div></details>`;
+  };
+
   function khung() {
     const md = mon.moDau || MO_DAU;
     box.innerHTML = `<details class="card tbuoi-mo"><summary><span><span class="eyebrow">Cách học</span><strong>${esc(md.tieuDe)}</strong></span><i aria-hidden="true">+</i></summary>
@@ -164,6 +176,7 @@ export function taoTheoBuoi(box, { nutNop, nop, ghiNop, nutChua, moChuyenDe, dan
     else {
       const nP = mon.phan.findIndex(p => p.phan === b.phan), ktB = b.kienThuc || [], loiB = soLoi[b.id] || {};
       $(".tbuoi-bai").innerHTML = `<p class="eyebrow">${esc(b.phan)}${b.ghiChu ? ` · ${esc(b.ghiChu)}` : ""}</p><h2>${esc(b.nhan)}: ${esc(b.ten)}</h2>
+        ${veNho(b, i, dl, xong)}
         ${phanKT[nP] ? `<p><button class="btn small" type="button" data-tbuoi-kt="${nP}">📘 Kiến thức: ${esc(b.phan)}</button></p>` : ""}
         ${ktB.length ? `<div class="tbuoi-khoi tbuoi-kt"><h3>Kiến thức cần nắm</h3><ul>${ktB.map(dongY).join("")}</ul></div>` : ""}
         ${b.lop ? `<div class="tbuoi-khoi"><h3>Bài trên lớp</h3>${Array.isArray(b.lop) ? `<ul>${b.lop.filter(x => x[1]).map(dongY).join("")}</ul>` : `<p>${esc(b.lop)}</p>`}</div>
@@ -192,7 +205,9 @@ export function taoTheoBuoi(box, { nutNop, nop, ghiNop, nutChua, moChuyenDe, dan
   box.addEventListener("change", e => { const i = e.target.closest("[data-nd]"); if (i && i.files.length) guiNop(i.dataset.nd, i.files); });
   box.addEventListener("click", e => {
     const n = e.target.closest("button"); if (!n || !box.contains(n)) return;
-    if (n.dataset.tbuoi) { mo = n.dataset.tbuoi; xemSo = false; xemKT = -1; xemChiTiet(); }
+    if (n.dataset.tbuoiDap) { const c = nho.cau[nho.i]; nho.mo = true; nho.chon = c.dap[+n.dataset.tbuoiDap]; if (nho.chon === c.dung) nho.dung++; ve(); $("[data-tbuoi-cau]")?.focus({ preventScroll: true }); }
+    else if ("tbuoiCau" in n.dataset) { nho.i++; nho.chon = ""; ve(); $(".tbuoi-nho-o")?.focus({ preventScroll: true }); }
+    else if (n.dataset.tbuoi) { mo = n.dataset.tbuoi; xemSo = false; xemKT = -1; xemChiTiet(); }
     else if (n.dataset.tbuoiKt) { xemKT = +n.dataset.tbuoiKt; xemSo = false; xemChiTiet(); }
     else if ("tbuoiSo" in n.dataset) { xemSo = !xemSo; xemChiTiet(); }
     else if (n.dataset.tbuoiLoi) { const k = n.dataset.tbuoiLoi; ghiLoi(mo, k, !((tt.tienDo.soLoi || {})[mo] || {})[k]); box.querySelector(`[data-tbuoi-loi="${k}"]`)?.focus({ preventScroll: true }); }
@@ -202,6 +217,7 @@ export function taoTheoBuoi(box, { nutNop, nop, ghiNop, nutChua, moChuyenDe, dan
     else if (n.dataset.tbuoiMo) { n.disabled = true; moChuyenDe(...n.dataset.tbuoiMo.split("|")).catch(() => { n.disabled = false; }); }
     else if ("tbuoiDang" in n.dataset) { danhDauDang(ma, dangCua(tt.tienDo, ma) === mo ? "" : mo); box.querySelector("[data-tbuoi-dang]")?.focus({ preventScroll: true }); }
   });
+  box.addEventListener("toggle", e => { if (nho && e.target.classList?.contains("tbuoi-nho")) nho.mo = e.target.open; }, true);
   return {
     capNhat(moi) {
       if (moi.ma && BUOI_MON[moi.ma] && (moi.ma !== ma || mon !== monCua(ma))) { if (moi.ma !== ma) { mo = null; xemSo = false; xemKT = -1; } ma = moi.ma; mon = monCua(ma); ds = danhSachBuoi(mon.phan);
@@ -210,6 +226,6 @@ export function taoTheoBuoi(box, { nutNop, nop, ghiNop, nutChua, moChuyenDe, dan
         box.style.minHeight = box.offsetHeight + "px"; khung(); requestAnimationFrame(() => requestAnimationFrame(() => { box.style.minHeight = ""; })); }
       const { ma: _m, ...con } = moi; tt = { ...tt, ...con }; ve();
     },
-    quen() { mo = null; xemSo = false; xemKT = -1; },
+    quen() { nho = null; mo = null; xemSo = false; xemKT = -1; },
   };
 }

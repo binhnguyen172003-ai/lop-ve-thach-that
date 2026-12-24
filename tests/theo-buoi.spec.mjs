@@ -44,3 +44,19 @@ test("học viên đánh dấu buổi, giáo viên xem cả lớp", async ({ pag
   await page.screenshot({ path: test.info().outputPath("gv.png"), fullPage: true });
   expect(loi).toEqual([]);
 });
+
+test("nhớ lại nhanh: trả lời, sang câu, giữ nguyên khi có dữ liệu mới, hết thì báo số câu đúng", async ({ page }) => {
+  await page.route("https://**/*", r => r.abort());
+  await page.addInitScript(() => localStorage.setItem("lvkv-phien", JSON.stringify({ mail: "fixture@example.com", ten: "Thử", approved: true, hv: { ten: "Thử", namSinh: 2011 } })));
+  await page.route("**/assets/js/app.js?*", async r => r.fulfill({ contentType: "text/javascript", body: await readFile(new URL("../assets/js/app.js", import.meta.url), "utf8") + ";window.veLai = () => renderTheoBuoi();" }));
+  await page.goto("/#theo-buoi"); await page.waitForFunction(() => window.veLai); const bai = page.locator(".tbuoi-bai"), o = bai.locator(".tbuoi-nho");
+  await expect(bai.locator("h2")).toHaveText("Buổi 1: Kéo nét, đan nét"); await expect(o).toHaveCount(0);
+  for (let i = 0; i < 3; i++) await bai.locator(".tbuoi-chuyen button").last().click();
+  await o.locator("summary").click(); await expect(o).toContainText("anh chị dặn tránh lỗi nào"); await expect(o.locator("[data-tbuoi-dap]")).toHaveCount(3);
+  await o.locator("[data-tbuoi-dap]").first().click(); await expect(o.locator(".dung")).toHaveCount(1); const chu = await o.innerText();
+  await page.evaluate(() => veLai()); expect(await o.innerText()).toBe(chu); await expect(o).toHaveAttribute("open", "");
+  if (process.env.CHUP) await page.screenshot({ path: `${process.env.CHUP}/nho-${page.viewportSize().width}.png` });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  while (await o.locator("[data-tbuoi-cau]").count()) { await o.locator("[data-tbuoi-cau]").click(); if (await o.locator("[data-tbuoi-dap]").count()) await o.locator("[data-tbuoi-dap]").first().click(); }
+  await expect(o).toContainText(/Đúng \d\/\d câu/);
+});
