@@ -306,3 +306,51 @@ export function taoTinhDiem(box, o) {
   return { khoi(k) { const c = cachXet(d.cach); if (c.khoi === "Khối " + k) return; d.cach = (CACH_XET.find(x => x.truong === c.truong && x.khoi === "Khối " + k) || CACH_XET.find(x => x.khoi === "Khối " + k)).id; doi("[data-dt-truong]"); },
     ve(moi) { if (moi) d = { ...d, ...chuyenKhoi(moi) }; if (!box.contains(document.activeElement) || !document.activeElement.matches("input")) ve(); } };
 }
+
+/* ---------- Tổng quan học viên: tính điểm nhanh và lưu từng lần thi thử ---------- */
+export const LAN_TOI_DA = 20;
+// Một lần lưu: giữ đủ điểm từng môn để sau này xem lại. Chưa đủ môn hoặc gõ quá thang thì trả null
+export function lanDiem(d, luc) {
+  d = chuyenKhoi(d); const c = cachXet(d && d.cach), n = c && timNganh(c, d.nganh); if (!n) return null;
+  const r = keHoach(c, d, n[1]); if (r.trong.length) return null;
+  return { luc, cach: c.id, nganh: n[0], kv: d.kv || "", tong: r.hienTai, thang: c.thang, diem: Object.fromEntries([...c.vh, ...c.ve].map(([k]) => [k, so(d[k])])) };
+}
+// o: { lay() → mục tiêu đang có, luu(d), lan() → các lần đã lưu (mới nhất trước), luuLan(ds), goiY(), bao(chữ, hoàn tác) }
+export function taoDiemNhanh(o) {
+  const el = document.createElement("div"); el.className = "dn"; let d = {};
+  const mon = c => [...c.vh.map(([k, ten]) => [k, ten, 10]), ...c.ve.map(([k, ten, max]) => [k, ten, max])];
+  const ngay = t => new Date(t).toLocaleDateString("vi-VN", { day: "numeric", month: "numeric", year: "2-digit" });
+  function ketQua() {
+    const c = cachXet(d.cach), kq = el.querySelector(".dn-kq"), nut = el.querySelector("[data-dn-luu]"); if (!c || !kq) return;
+    const m = tomTatMucTieu(d), qua = mon(c).filter(([k, , max]) => so(d[k]) > max); nut.disabled = !!qua.length || m.hienTai == null;
+    kq.innerHTML = qua.length ? `${esc(qua[0][1])} chấm thang ${qua[0][2]}. Em xem lại điểm vừa gõ.`
+      : m.hienTai == null ? m.chuan == null ? "Ngành mới chuyển khối từ 2027, chưa có điểm chuẩn. Nhập đủ điểm để biết tổng." : `Điểm chuẩn ${vn2(m.chuan)}/${m.thang}, mỗi môn cần trung bình <b class="num">${vn1(len1(m.tbCan))}</b>. Nhập đủ điểm để biết còn thiếu bao nhiêu.`
+      : `<b class="num to">${vn2(m.hienTai)}</b>/${m.thang} · ${m.chuan == null ? "chưa có điểm chuẩn Khối V để so" : m.du ? `dư <b class="num">${vn2(m.duThem)}</b> điểm` : m.con ? `còn thiếu <b class="num">${vn2(m.con)}</b> điểm` : "bài vẽ chưa qua điểm sàn"}.${m.yeu ? ` Nâng trước: <b>${esc(m.yeu.ten)}</b> lên ${m.yeu.can}.` : ""}`;
+  }
+  function veLan() {
+    const ds = o.lan(), ul = el.querySelector(".dn-lan");
+    ul.innerHTML = ds.slice(0, 5).map((x, i) => { const cu = ds.slice(i + 1).find(y => y.cach === x.cach), lech = cu ? lam2(x.tong - cu.tong) : 0;
+      return `<li><span><b>${esc(x.nganh)}</b><small>${ngay(x.luc)}</small></span><span><b class="num">${vn2(x.tong)}/${x.thang}</b>${lech ? `<em class="num ${lech > 0 ? "len" : "xuong"}">${lech > 0 ? "tăng" : "giảm"} ${vn2(Math.abs(lech))}</em>` : ""}</span><button type="button" data-dn-xoa="${x.luc}" aria-label="Xoá lần ${ngay(x.luc)}">✕</button></li>`; }).join("");
+    ul.hidden = !ds.length;
+  }
+  function ve(dangGo) {
+    if (dangGo) return veLan();   // đang gõ thì không vẽ lại ô
+    d = { ...(chuyenKhoi(o.lay()) || {}) }; const c = cachXet(d.cach), n = c && timNganh(c, d.nganh), g = o.goiY ? goiYCachXet(o.goiY().truong, o.goiY().khoi) : "";
+    const cac = g ? [...CACH_XET].sort((a, b) => (b.id === g) - (a.id === g)) : CACH_XET;   // trường trong hồ sơ của em lên đầu
+    el.innerHTML = `<select data-dn-nganh aria-label="Trường, ngành em muốn vào"><option value="">Chọn trường, ngành</option>${cac.map(x => `<optgroup label="${esc(x.ten)}">${x.nganh.map(y => `<option value="${x.id}|${esc(y[0])}"${x === c && y === n ? " selected" : ""}>${esc(y[0])} · ${x.truong}${y[1] == null ? "" : ` · ${vn2(y[1])}`}</option>`).join("")}</optgroup>`).join("")}</select>
+      ${n ? `<div class="dn-o">${mon(c).map(([k, ten, max]) => `<label>${esc(ten)}<span><input data-dn="${k}" inputmode="decimal" maxlength="5" autocomplete="off" placeholder="–" value="${esc(d[k] ?? "")}"><small>/${max}</small></span></label>`).join("")}</div><p class="dn-kq" role="status"></p><button type="button" class="btn primary" data-dn-luu>Lưu điểm lần này</button>` : `<p class="muted">Chọn ngành rồi nhập điểm thi thử, web tính tổng và cho biết còn thiếu bao nhiêu.</p>`}<ul class="dn-lan" aria-label="Các lần đã lưu"></ul>`;
+    ketQua(); veLan();
+  }
+  el.addEventListener("change", e => { if (!e.target.matches("[data-dn-nganh]")) return; const [cach, nganh] = e.target.value.split("|"); if (!cach) return ve();
+    const cu = cachXet(d.cach), c = cachXet(cach), giu = { kv: d.kv, thpt: d.thpt }, ten = Object.fromEntries(cu ? mon(cu).map(x => [x[0], x]) : []);
+    // cùng môn thì giữ điểm, bài vẽ khác thang thì đổi theo thang mới; môn khác tên thì để trống
+    d = { ...Object.fromEntries(mon(c).map(([k, t, max]) => { const v = so(d[k]), x = ten[k]; return [k, x && v != null && (cu === c || c.ve.some(y => y[0] === k && cu.ve.some(z => z[0] === k && z[3] === y[3])) || x[1] === t) ? String(lam2(v / x[2] * max)).replace(".", ",") : ""]; })), kv: giu.kv || "", thpt: giu.thpt || "", cach, nganh };
+    o.luu(d); ve(); });
+  el.addEventListener("input", e => { const k = e.target.dataset.dn; if (!k) return; const v = e.target.value.replace(/[^\d.,]/g, ""); if (v !== e.target.value) e.target.value = v; d[k] = v;
+    const max = mon(cachXet(d.cach)).find(x => x[0] === k)[2]; so(v) > max ? e.target.setAttribute("aria-invalid", "true") : e.target.removeAttribute("aria-invalid"); o.luu({ ...d }); ketQua(); });
+  el.addEventListener("click", e => { const x = e.target.closest("[data-dn-xoa]"), cu = o.lan();
+    if (x) { o.luuLan(cu.filter(y => String(y.luc) !== x.dataset.dnXoa)); veLan(); return; }
+    if (!e.target.closest("[data-dn-luu]")) return; const l = lanDiem(d, Date.now()); if (!l) return;
+    o.luuLan([l, ...cu].slice(0, LAN_TOI_DA)); veLan(); });
+  return { el, ve };
+}

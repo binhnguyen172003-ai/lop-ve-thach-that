@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CACH_XET, LOI_VE, MOC_VE, TRUONG_THI, cachXet, chuyenKhoi, goiYCachXet, keHoach, loiKhuyen, tomTatMucTieu, truongKhac, uuTien, TRUONG_THPT, timTHPT, KHU_VUC } from "../assets/js/diem-do.js";
+import { CACH_XET, LOI_VE, MOC_VE, TRUONG_THI, cachXet, chuyenKhoi, goiYCachXet, keHoach, lanDiem, loiKhuyen, tomTatMucTieu, truongKhac, uuTien, TRUONG_THPT, timTHPT, KHU_VUC } from "../assets/js/diem-do.js";
 const tron = x => Math.round(x * 100) / 100;
 test("công thức từng trường cho điểm tối đa đúng thang; đủ khối, tổ hợp, lời khuyên và thông tin trường", () => {
   for (const c of CACH_XET) {
@@ -78,4 +78,10 @@ test("Thiết kế nội thất của Kiến trúc: từ 2027 xét Khối V, ch�
   const gd = { cach: "HAU-H", nganh: "Thiết kế đồ hoạ" }; assert.equal(chuyenKhoi(gd), gd); assert.equal(chuyenKhoi(undefined), undefined);
   const k = keHoach(v, { toan: 8, m2: 7, mt1: 3, mt2: 3.5 }, null); assert.ok(k.chuaCo && !k.du && k.con === null && k.hienTai === 28.4); assert.equal(k.nang[0].k, "mt1");
   const t = tomTatMucTieu({ cach: "HAU-H", nganh: "Thiết kế nội thất", mt1: 6 }); assert.equal(t.chuan, null); assert.equal(t.hienTai, null); assert.equal(t.truong, "Kiến trúc Hà Nội");
+});
+
+test("lưu một lần thi thử: đủ môn mới lưu, ghi đúng tổng, gõ quá thang thì không lưu", () => {
+  const d = { cach: "HAU-V", nganh: "Kiến trúc", toan: "8", m2: "7", mt1: "3", mt2: "3,5", kv: "2" }, l = lanDiem(d, 5);
+  assert.deepEqual(l, { luc: 5, cach: "HAU-V", nganh: "Kiến trúc", kv: "2", tong: 28.73, thang: 40, diem: { toan: 8, m2: 7, mt1: 3, mt2: 3.5 } });
+  assert.equal(lanDiem({ ...d, mt2: "" }, 5), null); assert.equal(lanDiem({ ...d, mt2: "7" }, 5), null); assert.equal(lanDiem(null, 5), null); assert.equal(lanDiem({ ...d, nganh: "Thiết kế nội thất" }, 5).tong, 28.73);
 });

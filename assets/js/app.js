@@ -4,7 +4,7 @@ import { giaoCho, khoaCua, tenKhoa, nhanKhoa, KHOA_CHINH, namThiCua, ngayThiKhoa
 const ngayThiHV = hv => ngayThiKhoa(hv, (MUC_TIEU.ngayThi[khoiOf(hv)] || MUC_TIEU.ngayThi["Khối H"]).slice(5), NAM_THI);
 import { MAU_DE, veDe, xuatDe } from "./de-thi.js?v=20261221khoa";
 import { DRIVE_BAI_TAP, NOP_DRIVE_URL, NOP_DRIVE_THU_MUC, la2K9, driveURL } from "./drive-bai-tap.js?v=20261021drive";
-import { taoTinhDiem, cachXet, tomTatMucTieu, chuyenKhoi } from "./diem-do.js?v=20261224d";
+import { taoTinhDiem, cachXet, chuyenKhoi, taoDiemNhanh } from "./diem-do.js?v=20261224e";
 import { taoKiemBai, theTienDoEm, gomBai, tinhChoEm, loaiBai, LOAI_BAI as TEN_LOAI_BT, baiMoiNop, ngayVNCua } from "./kiem-bai.js?v=20261224d";
 import { buoiCuaLop, buoiHomNay, maBuoi, veRoi, nhacHoc, nhacKipBai, bayNgay, suKienLich, linkGoogleLich, tepLich, tuDonHocThu } from "./nhac-hoc.js?v=20261222kip";
 import { tinhNghi, goiYBai, nhacNghi, meoNgay } from "./dieu-chinh.js?v=20261222loi";
@@ -3406,6 +3406,18 @@ function veTinhDiem() {
   else if (hv() && myProgress.mucTieu) tinhDiemM.ve(myProgress.mucTieu);
 }
 
+// Thẻ điểm trong Tổng quan: giữ nguyên một khối qua các lần vẽ lại, đang gõ thì con trỏ không nhảy mất
+let diemNhanh = null, diemNhanhHen = 0;
+function ganDiemNhanh(cho, dangGo) {
+  if (!cho) return;
+  const khoa = "lvkv-diem-do", ghiLan = ds => { const cu = myProgress.diemLuu || []; myProgress.diemLuu = ds; saveData();
+    luuTienDo({ diemLuu: ds }).then(() => toast(ds.length > cu.length ? "Đã lưu điểm" : "Đã xoá")).catch(() => { myProgress.diemLuu = cu; diemNhanh.ve(); alertStatus("Chưa lưu được điểm. Kiểm tra mạng rồi thử lại."); }); };
+  if (!diemNhanh) diemNhanh = taoDiemNhanh({ lay: () => myProgress.mucTieu || store.get(khoa, null), goiY: () => ({ truong: myHv && myHv.truongThi, khoi: myHv && myHv.khoi }), lan: () => myProgress.diemLuu || [], luuLan: ghiLan,
+    luu: d => { store.set(khoa, d); myProgress.mucTieu = d; saveData(); clearTimeout(diemNhanhHen); diemNhanhHen = setTimeout(() => { luuTienDo({ mucTieu: d }).catch(() => {}); veTinhDiem(); }, 1200); } });
+  cho.replaceWith(diemNhanh.el); diemNhanh.ve(!!dangGo);
+  if (dangGo) { dangGo[0].focus({ preventScroll: true }); try { dangGo[0].setSelectionRange(dangGo[1], dangGo[1]); } catch (e) {} }
+}
+
 // Điểm anh chị chấm: trung bình 5 bài gần nhất của mỗi loại bài
 function diemChamTheoLoai() {
   const nhom = { hinh: [], mau: [], tao: [] };
@@ -4516,6 +4528,7 @@ function renderDash(show) {
     const dang = mon.find(m => m.tiep && m.xong) || mon.find(m => m.tiep), tiep = dang && dang.tiep;
     const tuan = [...Object.values(myProgress.bai || {}), ...Object.values(myProgress.buoi || {})].filter(v => v > 1e12 && v > Date.now() - 7 * 864e5).length;
     const b = buoiToi(myHv && myHv.coso, myProgress.lichEm);
+    const oGo = document.activeElement, dangGo = oGo && oGo.matches("[data-dn]") ? [oGo, oGo.selectionStart] : null;   // đang gõ điểm mà thẻ vẽ lại thì trả con trỏ về chỗ cũ
     box.innerHTML = `<div class="dash-dau"><div><p class="eyebrow">Chào mừng trở lại</p><h1>${esc(ten ? ten.split(/\s+/).slice(-2).join(" ") : "em")}!</h1><p class="muted">Hôm nay em cần làm gì? Bài cần nộp, lịch học và nhận xét mới ở ngay dưới đây.</p></div>${homework.length ? `<div class="dash-nop"><button type="button" class="btn primary big" data-nop-nhanh="${esc(can[0]?.id || "")}">📷 Nộp bài</button><button type="button" class="btn" data-album>Album tiến bộ</button></div>` : ""}</div>
       <div class="dash-luoi">
         ${theHomNay()}
@@ -4526,8 +4539,7 @@ function renderDash(show) {
           <div class="dash-vong" style="--pt:${pt}" role="img" aria-label="Đã hoàn thành ${pt}% giáo trình"><b class="num">${pt}%</b></div>
           <p>Đã xong <b class="num">${xong}/${tong}</b> ${ds.length ? "buổi và bài" : "buổi"}${tuan ? ` · tuần này <b class="num">${tuan}</b>` : ""}</p>
           ${tiep ? `<p class="dash-tiep">Tiếp theo: <b>${esc(tiep.ten)}</b><span class="muted">${esc(dang.ten)}</span></p><button class="btn primary small" type="button" ${tiep.buoi ? `data-dmon="${esc(dang.ten)}"` : `data-dtiep="${esc(tiep.id)}"`}>Học tiếp →</button>` : tong ? `<p class="muted">🎉 Em đã học xong các khoá được cấp.</p>` : ""}</section>
-        ${(m => `<section class="dash-o dash-mt"><h2>Mục tiêu thi</h2>${m ? `<p><b>${esc(m.nganh)}</b><span class="muted">${esc(m.truong)} · ${m.chuan == null ? "chưa có điểm chuẩn Khối V" : `điểm chuẩn ${vnSo(m.chuan)}/${m.thang}`}</span></p>
-          <p>${m.chuan == null ? m.hienTai == null ? "Ngành mới chuyển khối từ 2027. Nhập điểm để xem môn nên nâng trước." : `Em đang được <b class="num">${vnSo(m.hienTai)}</b>/${m.thang}.` : m.hienTai == null ? `Mỗi môn cần trung bình <b class="num">${nf1(Math.ceil(m.tbCan * 10) / 10)}</b>. Nhập điểm để biết còn thiếu bao nhiêu.` : m.du ? `Em đang dư <b class="num">${vnSo(m.duThem)}</b> điểm.` : m.con ? `Em còn thiếu <b class="num">${vnSo(m.con)}</b> điểm.` : "Còn bài vẽ chưa qua điểm sàn."}${m.yeu ? ` Nâng trước: <b>${esc(m.yeu.ten)}</b> lên ${m.yeu.can}. ${esc(m.yeu.viec)}.` : ""}</p>` : `<p class="muted">Chọn trường, ngành để biết em cần bao nhiêu điểm.</p>`}<a class="dash-them" href="#tinh-diem">${m ? "Xem chi tiết" : "Tính điểm"} →</a></section>`)(tomTatMucTieu(myProgress.mucTieu))}
+        <section class="dash-o dash-mt"><h2>Điểm thi của em</h2><div data-diem-nhanh></div><a class="dash-them" href="#tinh-diem">Xem cách nâng từng môn →</a></section>
         <section class="dash-o dash-buoi"><h2>Buổi học tiếp theo</h2>
           ${b ? `<p class="dash-mon"><span class="slot ${SLOT[b.mon] || "mt2"}">${esc(b.mon)}</span></p>
             <ul class="dash-tt"><li>📅 ${b.n === 0 ? "Hôm nay" : b.n === 1 ? "Ngày mai" : esc(TEN_NGAY[b.d])}</li><li>📍 ${esc(b.cs)}</li><li class="num">🕒 ${esc(b.ca.gio)}</li></ul>
@@ -4540,7 +4552,7 @@ function renderDash(show) {
         ${mon.length ? `<section class="dash-o dash-lt"><h2>Lộ trình của em</h2><div class="dash-mons">${mon.map(m => `<button type="button" class="dash-monb${m === dang ? " on" : ""}" data-dmon="${esc(m.ten)}"><b>${esc(m.ten)}</b><small class="num">${m.xong}/${m.tong}${m.dv || " bài"}</small></button>`).join("")}</div></section>` : ""}
       </div>
       <div class="dash-nhanh" role="navigation" aria-label="Truy cập nhanh">${[["#bai-tap", "📝", "Bài tập"], ["#giao-trinh", "📚", "Giáo trình"], [PINTEREST, "📌", "Bài mẫu Pinterest"], ["#de-thi", "🗂️", "Đề thi"], ["#noi-bat", "🖼️", "Bài vẽ"], ["#xep-hang", "🏆", "Xếp hạng"]].map(([h, i, t]) => `<a href="${esc(h)}"${h.startsWith("#") ? "" : ` target="_blank" rel="noopener"`}><i aria-hidden="true">${i}</i>${t}</a>`).join("")}</div>`;
-    ganHomNay(box); taiHoaCu();
+    ganHomNay(box); ganDiemNhanh(box.querySelector("[data-diem-nhanh]"), dangGo); taiHoaCu();
     if (hcHv) { hcHv.gan(box); if (window.__moHoaCu && hcXong && hcCua === mail) { window.__moHoaCu = false; if (!$(".hop-ov")) setTimeout(() => hcHv.mo(), 0); } }
     $$("#dash [data-dtiep]").forEach(x => x.onclick = () => { const l = lessons.find(y => y.id === x.dataset.dtiep); if (!l) return; khoaMuon = goc(l.khoa); lessonId = null; location.hash = "#giao-trinh"; requestAnimationFrame(() => { renderLessons(); moBai(l.id); }); });
     $$("#dash [data-dmon]").forEach(x => x.onclick = () => { khoaMuon = x.dataset.dmon; if (lessonId) dongBai(true); lessonId = null; gtLoc = "tat"; location.hash = "#giao-trinh"; requestAnimationFrame(() => { renderLessons(); $("#gt-wrap")?.scrollIntoView({ block: "start" }); }); });
@@ -4560,8 +4572,9 @@ function renderDash(show) {
     let keo = false, chan = false, dx = 0, x0 = 0;
     const viTri = e => { const r = t.getBoundingClientRect(), n = t.querySelectorAll("a").length || 1, w = (r.width - 8) / n;
       return Math.max(0, Math.min(n - 1, (e.clientX - r.left - 4) / w - .5)); };
-    const theo = e => { const v = viTri(e); t.classList.add("luot"); t.style.setProperty("--i", v.toFixed(3)); t.style.setProperty("--a", v.toFixed(3)); t.style.setProperty("--b", v.toFixed(3));
+    const theo = e => { const v = viTri(e); t.classList.add("luot"); t.style.setProperty("--i", v.toFixed(3));
       t.querySelectorAll("a").forEach((a, i) => a.classList.toggle("gan", i === Math.round(v))); };
+    new ResizeObserver(() => viTriTab()).observe(t);   // xoay máy hoặc hiện thanh: đo lại bề rộng nút
     const traVe = () => { t.classList.remove("luot"); t.querySelectorAll("a.gan").forEach(a => a.classList.remove("gan")); viTriTab(); };
     t.addEventListener("pointerdown", e => { keo = true; dx = 0; x0 = e.clientX; });
     t.addEventListener("pointermove", e => { if (e.pointerType === "mouse" || keo) { dx = Math.max(dx, Math.abs(e.clientX - x0)); theo(e); } }, { passive: true });
@@ -4585,9 +4598,8 @@ function viTriTab() {
   const t = $("#tab-duoi"); if (!t) return;
   const ds = [...t.querySelectorAll("a")], i = ds.findIndex(x => x.hasAttribute("aria-current"));
   t.style.setProperty("--n", ds.length || 1); t.classList.toggle("co-chon", i >= 0);
-  if (i >= 0) { const cu = t.dataset.i === undefined ? i : +t.dataset.i; // vòng sáng: đầu đi trước chạy nhanh, đầu sau bám theo → kéo dài thành vệt rồi thu lại (kiểu ARC)
-    t.classList.toggle("phai", i > cu); t.classList.toggle("trai", i < cu); t.dataset.i = i;
-    t.style.setProperty("--i", i); t.style.setProperty("--a", i); t.style.setProperty("--b", i); }
+  const w = (t.clientWidth - 8) / (ds.length || 1); if (w > 0) t.style.setProperty("--w", w.toFixed(2) + "px");
+  if (i >= 0) t.style.setProperty("--i", i);
 }
 function renderTiles() {
   try { veLoTrinh(); } catch (e) { console.warn(e); }
@@ -5617,7 +5629,7 @@ async function onUser(u) {
     if (attendanceCache) { myDiemdanh = attendanceCache; troLyDaTai.diemDanh = true; }
     // Tiến độ đồng bộ trực tiếp: học trên điện thoại thì máy tính cũng thấy ngay, không ghi đè lẫn nhau
     listen(doc(db, "tiendo", mail), d => { const x = d.exists() ? d.data() : {};
-      troLyDaTai.tienDo = true; myProgress = { bai: x.bai || {}, baitap: x.baitap || {}, xem: x.xem || {}, driveBai: x.driveBai || {}, driveHistory: x.driveHistory || {}, buoi: x.buoi || {}, buoiDang: x.buoiDang || "", dangMon: x.dangMon || {}, soLoi: x.soLoi || {}, lichEm: x.lichEm || [], hoiDi: x.hoiDi || {}, veNgay: x.veNgay || {}, mucTieu: x.mucTieu || null, hoaCu: x.hoaCu || {} }; veTinhDiem(); saveData(); renderLessons(); renderTheoBuoi(); renderResources(); renderHomework(); renderTiles(); });
+      troLyDaTai.tienDo = true; myProgress = { bai: x.bai || {}, baitap: x.baitap || {}, xem: x.xem || {}, driveBai: x.driveBai || {}, driveHistory: x.driveHistory || {}, buoi: x.buoi || {}, buoiDang: x.buoiDang || "", dangMon: x.dangMon || {}, soLoi: x.soLoi || {}, lichEm: x.lichEm || [], hoiDi: x.hoiDi || {}, veNgay: x.veNgay || {}, mucTieu: x.mucTieu || null, diemLuu: x.diemLuu || [], hoaCu: x.hoaCu || {} }; veTinhDiem(); saveData(); renderLessons(); renderTheoBuoi(); renderResources(); renderHomework(); renderTiles(); });
     listen(doc(db, "nhanxet", mail), d => { troLyDaTai.diem = true; myFeedback = d.exists() ? d.data() : {}; renderHomework(); renderMyProg(); saveData(); veLaiGoiY(); });
     listen(doc(db, "anhbaitap", mail), d => { myAnhBT = d.exists() ? d.data() : {}; renderHomework(); });
     // Điểm danh của chính em (lỗi quyền thì im lặng, panel vẫn hiện hướng dẫn)
