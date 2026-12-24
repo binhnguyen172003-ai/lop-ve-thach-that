@@ -1,0 +1,13 @@
+import { test, expect } from "./khong-mang-that.mjs"; import { readFile } from "node:fs/promises";
+test.use({ serviceWorkers: "block" });
+test("biểu đồ Tổng quan: số ghi trên cột, so với tuần trước, tính cả vắng và phép; không tràn, số không đè nhau", async ({ page }) => {
+  await page.route("https://**/*", r => r.abort());
+  await page.route("**/assets/js/app.js?*", async r => r.fulfill({ contentType: "text/javascript", body: await readFile(new URL("../assets/js/app.js", import.meta.url), "utf8") + `
+    window.thu = () => { const n14 = cacNgay(14, "2026-12-24"), so = [3,0,5,8,2,0,1,6,4,9,12,3,0,2]; return { nop: bdBaiNop(n14, so), hoc: bdDiHoc(n14.slice(7), [0,14,22,9,25,18,16], [0,0,4,6,1,1,4]), it: bdBaiNop(n14, so.slice().reverse()), du: bdDiHoc(n14.slice(7), [0,0,0,0,0,3,0], [0,0,0,0,0,0,0]),
+      dem: (roster = [{ id: "a" }, { id: "b" }, { id: "c" }, { id: "d" }], diemdanhAll = { a: { "2026-12-24_toi": "co" }, b: { "2026-12-24_toi": "vang" }, c: { "2026-12-24_toi": "phep" }, d: { "2026-12-23_toi": "muon" } }, progressAll = {}, (({ hoc, nghi }) => [hoc.slice(-2), nghi.slice(-2)])(soLieuDash("2026-12-24"))) }; };` }));
+  await page.goto("/"); await page.waitForFunction(() => window.thu); const x = await page.evaluate(() => { const x = thu(); document.body.innerHTML = `<div class="dash-bd" style="padding:12px"><section class="dash-o dash-bd-duong">${x.nop}</section><section class="dash-o dash-bd-cot">${x.hoc}</section><section class="dash-o">${x.du}</section></div>`; return x; });
+  expect(x.dem).toEqual([[1, 1], [0, 2]]); const o = page.locator(".dash-o");
+  await expect(o.nth(0)).toContainText("36 bài trong 7 ngày qua, nhiều hơn 17 bài so với 7 ngày trước đó"); expect(x.it).toContain("ít hơn 17 bài"); await expect(o.nth(0).locator(".dash-cot-o b")).toHaveText(["3", "0", "5", "8", "2", "0", "1", "6", "4", "9", "12", "3", "0", "2"]);
+  await expect(o.nth(1)).toContainText("87% có mặt, vắng 16 lượt, nhiều nhất T2 21/12 (6 lượt)"); await expect(o.nth(1).locator(".dash-cot-o b")).toHaveText(["–", "14", "22/26", "9/15", "25/26", "18/19", "16/20"]); await expect(o.nth(2)).toContainText("100% có mặt, không ai vắng");
+  for (const w of [320, 390, 1024, 1280]) { await page.setViewportSize({ width: w, height: 900 }); expect(await page.evaluate(() => { const l = []; if (document.documentElement.scrollWidth > innerWidth) l.push("tràn"); document.querySelectorAll(".dash-cot-ve").forEach((v, k) => { const b = [...v.querySelectorAll("b")].map(e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); }); b.forEach((r, i) => { const s = b[i + 1]; if (s && r.right > s.left && r.bottom > s.top && s.bottom > r.top) l.push(`đè ${k}-${i}`); }); }); return l; }), `rộng ${w}`).toEqual([]); }
+});

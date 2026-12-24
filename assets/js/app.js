@@ -4456,34 +4456,34 @@ function moMucThem() {
 const ngayVNts = ts => { const vn = new Date(ts + (new Date(ts).getTimezoneOffset() + 420) * 60000); return `${vn.getFullYear()}-${pad2(vn.getMonth() + 1)}-${pad2(vn.getDate())}`; };
 const cacNgay = (soNgay, hom) => Array.from({ length: soNgay }, (_, i) => { const d = new Date(hom + "T12:00:00"); d.setDate(d.getDate() - (soNgay - 1 - i)); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; });
 function soLieuDash(hom) {
-  const n14 = cacNgay(14, hom), n7 = n14.slice(7), nop = Object.fromEntries(n14.map(k => [k, 0])), hoc = Object.fromEntries(n7.map(k => [k, 0])), coBuoi = new Set();
+  const n14 = cacNgay(14, hom), n7 = n14.slice(7), nop = Object.fromEntries(n14.map(k => [k, 0])), hoc = Object.fromEntries(n7.map(k => [k, 0])), nghi = { ...hoc }, coBuoi = new Set();
   roster.forEach(r => {
     Object.values((progressAll[r.id] || {}).baitap || {}).forEach(v => { const t = nopLuc(v); if (t > 1e12) { const k = ngayVNts(t); if (k in nop) nop[k]++; } });
-    Object.entries(diemdanhAll[r.id] || {}).forEach(([k, v]) => { if (!/^\d{4}-\d{2}-\d{2}_/.test(k)) return; const d = k.slice(0, 10); coBuoi.add(d); if (coMat(v) && d in hoc) hoc[d]++; });
+    Object.entries(diemdanhAll[r.id] || {}).forEach(([k, v]) => { if (!/^\d{4}-\d{2}-\d{2}_/.test(k)) return; const d = k.slice(0, 10); coBuoi.add(d); if (d in hoc) { if (coMat(v)) hoc[d]++; else if (v === "vang" || v === "phep") nghi[d]++; } });
   });
-  return { n14, n7, nop: n14.map(k => nop[k]), hoc: n7.map(k => hoc[k]), coBuoi };
+  return { n14, n7, nop: n14.map(k => nop[k]), hoc: n7.map(k => hoc[k]), nghi: n7.map(k => nghi[k]), coBuoi };
 }
 const THU_DAY = ["Chủ nhật", "Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7"];
 const nhanNgay = k => { const [, m, d] = k.split("-"); return `${+d}/${+m}`; };
-function bieuDoDuong(ngay, so) {
-  const W = innerWidth < 640 ? 360 : 600, H = 170, L = 28, R = 12, T = 26, B = 26, max = Math.max(4, ...so), buoc = (W - L - R) / (so.length - 1); // máy hẹp: khung vẽ hẹp để chữ trục không bị thu nhỏ
-  const x = i => L + i * buoc, y = v => T + (H - T - B) * (1 - v / max);
-  const d = so.map((v, i) => i ? `C${x(i - .5)},${y(so[i - 1])} ${x(i - .5)},${y(v)} ${x(i)},${y(v)}` : `M${x(0)},${y(v)}`).join(" ");
-  const dinh = so.indexOf(Math.max(...so)), luoi = [0, Math.round(max / 2), max];
-  return `<div class="dash-bd-ve" data-w="${W}" data-ngay="${ngay.join(",")}" data-so="${so.join(",")}">
-    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Số bài học viên nộp mỗi ngày trong 14 ngày qua, nhiều nhất ${so[dinh]} bài ngày ${nhanNgay(ngay[dinh])}">
-      <defs><linearGradient id="dash-gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".28"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>
-      ${luoi.map(v => `<line class="dash-luoi-ke" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="dash-truc" x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join("")}
-      <path d="${d} L${x(so.length - 1)},${H - B} L${x(0)},${H - B}Z" fill="url(#dash-gr)"/>
-      <path class="dash-duong" d="${d}"/>
-      ${ngay.map((k, i) => (W < 600 ? (ngay.length - 1 - i) % 3 === 0 : i % 2 === 1 || i === ngay.length - 1) ? `<text class="dash-truc" x="${x(i)}" y="${H - 6}" text-anchor="middle">${nhanNgay(k)}</text>` : "").join("")}
-      ${so[dinh] ? `<g class="dash-dinh"><circle cx="${x(dinh)}" cy="${y(so[dinh])}" r="5"/><rect x="${Math.min(W - R - 60, Math.max(L, x(dinh) - 30))}" y="${y(so[dinh]) - 25}" width="60" height="18" rx="9"/><text x="${Math.min(W - R - 30, Math.max(L + 30, x(dinh)))}" y="${y(so[dinh]) - 12}" text-anchor="middle">${so[dinh]} bài</text></g>` : ""}
-      <line class="dash-tro-doc" x1="0" x2="0" y1="${T - 6}" y2="${H - B}" hidden/><circle class="dash-tro-cham" r="5" hidden/>
-    </svg><div class="dash-goi" hidden></div></div>`;
+const THU_GON = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"], thuSo = k => new Date(k + "T12:00:00").getDay();
+// Cột theo ngày, số ghi ngay trên cột: đọc được luôn, không phải chạm. cot: [{ ngay, so, vang?, nhan, nhat? }]; vang là phần xám chồng trên cột
+function bieuDoCot(cot, noi) {
+  const max = Math.max(1, ...cot.map(c => c.so + (c.vang || 0))), hom = todayVN();
+  return `<div class="dash-cot-ve n${cot.length}" role="img" aria-label="${esc(cot.map(c => noi(c)).join("; "))}">${cot.map(c => { const tong = c.so + (c.vang || 0);
+    return `<div class="dash-cot-o${c.ngay === hom ? " hom" : ""}${c.nhat ? " nhat" : ""}" title="${esc(noi(c))}"><div><b class="num">${c.nhan}</b>${tong ? `<i style="height:${(tong / max * 100).toFixed(1)}%">${c.vang ? `<u style="flex:${c.vang}"></u>` : ""}${c.so ? `<s style="flex:${c.so}"></s>` : ""}</i>` : ""}</div><small>${THU_GON[thuSo(c.ngay)]}</small>${cot.length > 7 ? `<small class="num">${+c.ngay.slice(8)}</small>` : ""}</div>`; }).join("")}</div>`;
 }
-function bieuDoCot(ngay, so) {
-  const max = Math.max(1, ...so);
-  return `<div class="dash-cot-ve" role="img" aria-label="Lượt có mặt mỗi ngày trong 7 ngày qua">${so.map((v, i) => `<div class="dash-cot-o" title="${esc(THU_DAY[new Date(ngay[i] + "T12:00:00").getDay()] || "")} ${nhanNgay(ngay[i])}: ${v} lượt có mặt"><b class="num">${v || ""}</b><i style="--h:${Math.round(v / max * 100)}%"></i><small>${["CN", "T2", "T3", "T4", "T5", "T6", "T7"][new Date(ngay[i] + "T12:00:00").getDay()]}</small></div>`).join("")}</div>`;
+const noiNgay = k => `${THU_DAY[thuSo(k)]} ${nhanNgay(k)}`, congSo = a => a.reduce((x, y) => x + y, 0);
+function bdBaiNop(ngay, so) {
+  const nay = congSo(so.slice(7)), truoc = congSo(so.slice(0, 7)), le = nay - truoc;
+  return `<h2>Bài nộp</h2><p class="dash-y"><b class="num">${nay} bài</b> trong 7 ngày qua, ${le ? `${le > 0 ? "nhiều" : "ít"} hơn ${Math.abs(le)} bài so với 7 ngày trước đó` : "bằng 7 ngày trước đó"}</p>
+    ${bieuDoCot(ngay.map((k, i) => ({ ngay: k, so: so[i], nhan: so[i], nhat: i < 7 })), c => `${noiNgay(c.ngay)}: ${c.so} bài`)}
+    <p class="dash-chu"><span><i class="nhat"></i>7 ngày trước đó: ${truoc} bài</span><span><i></i>7 ngày qua: ${nay} bài</span></p>`;
+}
+function bdDiHoc(ngay, hoc, nghi) {
+  const co = congSo(hoc), vang = congSo(nghi), pt = co + vang ? Math.round(co / (co + vang) * 100) : 0, n = Math.max(...nghi), i = nghi.indexOf(n);
+  return `<h2>Đi học 7 ngày qua</h2><p class="dash-y">${co + vang ? `<b class="num">${pt}% có mặt</b>, ${vang ? `vắng ${vang} lượt${ngay.filter((_, j) => nghi[j]).length > 1 ? `, nhiều nhất ${THU_GON[thuSo(ngay[i])]} ${nhanNgay(ngay[i])} (${n} lượt)` : ` (${THU_GON[thuSo(ngay[i])]} ${nhanNgay(ngay[i])})`}` : "không ai vắng"}` : "Chưa có điểm danh"}</p>
+    ${bieuDoCot(ngay.map((k, j) => ({ ngay: k, so: hoc[j], vang: nghi[j], nhan: hoc[j] + nghi[j] ? (nghi[j] ? `${hoc[j]}/${hoc[j] + nghi[j]}` : hoc[j]) : "–" })), c => `${noiNgay(c.ngay)}: ${c.so + c.vang ? `${c.so} có mặt, ${c.vang} vắng` : "không có điểm danh"}`)}
+    <p class="dash-chu"><span><i></i>có mặt</span><span><i class="xam"></i>vắng, nghỉ phép</span><span>22/25: 22 em có mặt trên 25</span></p>`;
 }
 function lichThangDash(hom, coBuoi) {
   const [y, m] = hom.split("-").map(Number), dau = (new Date(y, m - 1, 1).getDay() + 6) % 7, so = new Date(y, m, 0).getDate();
@@ -4493,18 +4493,6 @@ function lichThangDash(hom, coBuoi) {
     o.push(`<span class="${k === hom ? "hom" : thi.has(k) ? "thi" : coBuoi.has(k) ? "hoc" : ""}" title="${thi.has(k) ? "Có kỳ thi" : coBuoi.has(k) ? "Có điểm danh" : ""}">${d}</span>`); }
   return `<div class="dash-lt-thang"><b>Tháng ${m}, ${y}</b><div class="dash-lt-luoi">${["T2", "T3", "T4", "T5", "T6", "T7", "CN"].map(t => `<em>${t}</em>`).join("")}${o.join("")}</div>
     <p class="dash-lt-chu"><span class="hoc">Có điểm danh</span><span class="thi">Ngày thi</span><span class="hom">Hôm nay</span></p></div>`;
-}
-function ganBieuDoDash(box) {
-  const ve = box.querySelector(".dash-bd-ve"); if (!ve) return;
-  const svg = ve.querySelector("svg"), doc = svg.querySelector(".dash-tro-doc"), cham = svg.querySelector(".dash-tro-cham"), goi = ve.querySelector(".dash-goi");
-  const ngay = ve.dataset.ngay.split(","), so = ve.dataset.so.split(",").map(Number), W = +ve.dataset.w || 600, H = 170, L = 28, R = 12, T = 26, B = 26, max = Math.max(4, ...so), buoc = (W - L - R) / (so.length - 1);
-  const an = () => { doc.hidden = cham.hidden = goi.hidden = true; };
-  svg.addEventListener("pointermove", e => { const r = svg.getBoundingClientRect(), sx = (e.clientX - r.left) / r.width * W, i = Math.max(0, Math.min(so.length - 1, Math.round((sx - L) / buoc)));
-    const cx = L + i * buoc, cy = T + (H - T - B) * (1 - so[i] / max);
-    doc.setAttribute("x1", cx); doc.setAttribute("x2", cx); cham.setAttribute("cx", cx); cham.setAttribute("cy", cy); doc.hidden = cham.hidden = goi.hidden = false;
-    goi.innerHTML = `<b class="num">${so[i]} bài</b><span>${esc(THU_DAY[new Date(ngay[i] + "T12:00:00").getDay()] || "")} ${nhanNgay(ngay[i])}</span>`;
-    goi.style.left = `${Math.min(Math.max(cx / W * 100, 12), 88)}%`; goi.style.top = `${cy / H * 100}%`; });
-  svg.addEventListener("pointerleave", an);
 }
 // Điểm danh trên điện thoại: danh sách thành dải thẻ vuốt ngang (đỡ phải cuộn dài), có số thứ tự "3/25"
 const ddNgang = () => matchMedia("(max-width:640px)").matches && !$("#dd-list").classList.contains("dd-doc");
@@ -4548,14 +4536,13 @@ function renderDash(show) {
       <div class="dash-nut"><button class="btn primary small" type="button" id="dash-giao">+ Giao bài</button>${isAdmin ? `<button class="btn small" type="button" id="dash-viec">+ Giao việc</button>` : ""}</div></div>
       <div class="dash-sos">${o("#bai-tap", "vang", canCham, "bài cần chấm")}${o("#bai-tap", "do", chuaNop.size, "bạn chưa nộp (hạn gần)")}${o("#lam-viec", "xanh", viec, isAdmin ? "việc chưa xong" : "việc được giao")}${isAdmin ? o("#duyet", "tim", reqCount, "người chờ duyệt") : ""}</div>
       ${theBaiHomNay(hv, today)}
-      ${(sl => !sl.nop.some(Boolean) && !sl.hoc.some(Boolean) ? `<div class="dash-bd dash-bd-rong">
+      ${(sl => ![...sl.nop, ...sl.hoc, ...sl.nghi].some(Boolean) ? `<div class="dash-bd dash-bd-rong">
         <section class="dash-o"><h2>Hoạt động của lớp</h2><p class="muted">14 ngày qua chưa có bài nộp, 7 ngày qua chưa có điểm danh. Điểm danh và giao bài thì biểu đồ hiện ở đây.</p>
           <div class="dash-nut"><a class="btn small primary" href="#diem-danh">Mở điểm danh</a><a class="btn small" href="#bai-tap">Xem bài tập</a></div></section>
         <section class="dash-o dash-bd-lich">${lichThangDash(today, sl.coBuoi)}</section></div>` : `<div class="dash-bd">
-        <section class="dash-o dash-bd-duong"><div class="dash-bd-dau"><h2>Bài nộp 14 ngày</h2><span class="muted num">Tổng ${sl.nop.reduce((a, b) => a + b, 0)} bài</span></div>${bieuDoDuong(sl.n14, sl.nop)}</section>
-        <section class="dash-o dash-bd-cot"><div class="dash-bd-dau"><h2>Đi học 7 ngày</h2><span class="muted num">${sl.hoc.reduce((a, b) => a + b, 0)} lượt</span></div>${bieuDoCot(sl.n7, sl.hoc)}</section>
+        <section class="dash-o dash-bd-duong">${bdBaiNop(sl.n14, sl.nop)}</section>
+        <section class="dash-o dash-bd-cot">${bdDiHoc(sl.n7, sl.hoc, sl.nghi)}</section>
         <section class="dash-o dash-bd-lich">${lichThangDash(today, sl.coBuoi)}</section></div>`)(soLieuDash(today))}`;
-    ganBieuDoDash(box);
     box.querySelector("[data-dngay]").onclick = () => setTimeout(() => { $('[data-kb-tab="ngay"]')?.click(); $("#kiem-bai")?.scrollIntoView({ block: "start" }); }, 80);
     $("#dash-giao").onclick = () => { location.hash = "#bai-tap"; requestAnimationFrame(() => { const c = $("#hw-composer"); if (c) { c.open = true; c.scrollIntoView({ block: "start", behavior: "smooth" }); setTimeout(() => $("#bt-ten")?.focus(), 300); } }); };
     if ($("#dash-viec")) $("#dash-viec").onclick = () => { location.hash = "#lam-viec"; requestAnimationFrame(() => $('#lv-tabs [data-lv="viec"]')?.click()); };
