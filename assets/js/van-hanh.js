@@ -42,7 +42,8 @@ export const lamChamCong = (loai, id, btn) => (/^bc-/.test(loai) ? BC : VR).lam(
 // Đỡ lượt đọc: nhật ký, bàn giao và ca dạy các tháng cũ chỉ tải khi mở tới
 let luoi = {}, dangTai = new Set(), caMoi = [], caCu = {}, taiThang = null;
 const gopCa = () => { D.ca = [...new Map([...Object.values(caCu).flat(), ...caMoi].map(c => [c.id, c])).values()].sort((a, b) => String(a.ngay).localeCompare(String(b.ngay))); };
-const canDuLieu = () => { if (!C) return; const f = luoi[tabVH]; if (f) { delete luoi[tabVH]; dangTai.add(tabVH); f(); } if (["cc", "kpi"].includes(tabVH)) taiThang?.(thangDangXem()); };
+const canDuLieu = () => { if (!C) return; const f = luoi[tabVH]; if (f) { delete luoi[tabVH]; dangTai.add(tabVH); f(); } if (["cc", "kpi"].includes(tabVH)) taiThang?.(thangDangXem());
+  if (taiThang) [...D.sua, ...D.doica].forEach(x => { if (x.trangThai === "cho" && /^\d{4}-\d{2}-\d{2}$/.test(x.ngay || "")) taiThang(x.ngay.slice(0, 7)); }); };   // yêu cầu cũ còn chờ duyệt cần thông tin ca của tháng đó
 let ganMoTab = false, cacheTimer = 0;
 const dauThangTruoc = () => { const d = new Date(C.homNay()); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - 1); return d.toISOString().slice(0, 10); };
 // Trang khác hẹn sẵn thẻ cần mở (Chấm công, Hoạ cụ…)

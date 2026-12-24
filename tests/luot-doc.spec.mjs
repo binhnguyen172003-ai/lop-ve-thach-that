@@ -27,3 +27,7 @@ test("Giáo trình: quản lý đọc bản gói; mở trang hoặc sửa bài m
   await expect.poll(() => page.evaluate(() => kho["giaotrinh/_goi0"].json), { timeout: 6000 }).toContain("Bài đổi tên"); const luc = await page.evaluate(() => kho["giaotrinh/_meta"].luc); await page.waitForTimeout(2500); expect(await page.evaluate(() => kho["giaotrinh/_meta"].luc)).toBe(luc);
   await page.evaluate(() => { location.hash = "#giao-trinh"; }); await page.waitForTimeout(200); expect(await ngheGT()).toBe(1); expect(loi).toEqual([]);
 });
+test("Yêu cầu sửa giờ của tháng cũ còn chờ duyệt: tự tải ca tháng đó, hiện đủ thông tin, duyệt được", async ({ page }) => {
+  await mo(page, "ql", { hash: "#van-hanh", kho: { "caday/cu": { ...cong("2026-10-25", "toi", "Bình Phú", "linh", "Kiều Huyền Linh"), vao: Date.parse("2026-10-25T18:20:00+07:00") }, "suacong/s": { ca: "cu", ngay: "2026-10-25", tu: "linh@x", tuTen: "Kiều Huyền Linh", vao: "18:00", ra: "", lyDo: "quên bấm", trangThai: "cho", luc: 1 } } });
+  await expect.poll(() => page.evaluate(() => daNghe.filter(q => q === "caday").length)).toBe(2); const o = page.locator(".cc-sua"); await expect(o).toContainText("Đang ghi: vào 18:20"); await o.getByRole("button", { name: "Duyệt", exact: true }).click(); await expect.poll(() => page.evaluate(() => kho["suacong/s"].trangThai)).not.toBe("cho");
+});
