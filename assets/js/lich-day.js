@@ -147,5 +147,5 @@ export function taoLichDay(k) {
     if (ok && b && daCham(d.tu, b)) return c.toast("Ca này đã chấm công. Sửa ở Bảng công.", "err");
     return guiNut(btn, async () => { if (ok && b) await ghiBuoi(b, { id: d.tu, ten: d.tuTen || d.tu }, day); await setDoc(doc(db, "doica", id), { trangThai: ok ? "dongy" : "tuchoi", xuLy: c.mail, xuLyLuc: Date.now() }, { merge: true }); }, ok ? "Đã đồng ý ✓" : "Đã từ chối.").then(x => x && k.ve());
   }
-  return { khung, lam, nguoi: (ngay, ca, cs) => nguoiBuoi(lich(), D.ca, ngay, ca, cs).filter(x => x.lich) };
+  return { khung, lam, nguoi: (ngay, ca, cs) => nguoiBuoi(lich(), D.ca, ngay, ca, cs).filter(x => x.lich), nay: (ngay, ca, cs) => oNgay(lich(), { thu: thuCua(ngay), ca, coSo: cs }, hom()).map(x => ({ gv: x.gv, ten: x.ten })) };
 }

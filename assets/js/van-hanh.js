@@ -31,7 +31,7 @@ const chonCS = (id, cur) => chon(id, CO_SO.map(c => [c, c]), cur);
 const chonCa = (id, cur) => chon(id, CA_HOC.map(c => [c.ma, `Ca ${c.ten.toLowerCase()} · ${c.gio}`]), cur);
 const val = id => ($("#" + id)?.value || "").trim();
 // Chấm công không cần xếp ca trước (bang-cong.js)
-const BC = taoBangCong({ C: () => C, D, esc, tenCa, gioCa, ngayVN, TEN_THU, CO_SO, tkb: () => THOI_GIAN_BIEU, guiNut: (...a) => guiNut(...a), xacNhan: (...a) => xacNhan(...a), ve: () => { ve(); C?.doiCa?.(); }, thang: () => thangDangXem(), lich: (...a) => LD.nguoi(...a), vr: () => VR });
+const BC = taoBangCong({ C: () => C, D, esc, tenCa, gioCa, ngayVN, TEN_THU, CO_SO, tkb: () => THOI_GIAN_BIEU, guiNut: (...a) => guiNut(...a), xacNhan: (...a) => xacNhan(...a), ve: () => { ve(); C?.doiCa?.(); }, thang: () => thangDangXem(), lich: (...a) => LD.nguoi(...a), lichNay: (...a) => LD.nay(...a), vr: () => VR });
 const LD = taoLichDay({ C: () => C, D, esc, CO_SO, CA_HOC, TEN_THU, tenCa, gioCa, ngayVN, tkb: () => THOI_GIAN_BIEU, guiNut: (...a) => guiNut(...a), xacNhan: (...a) => xacNhan(...a), ve: () => { ve(); C?.doiCa?.(); }, chonMon: (...a) => chonMon(...a), dsGV: () => BC.dsGV() });
 const VR = taoVaoRa({ C: () => C, D, BC, VIEC: { vao: VIEC_VAO_CA, ra: VIEC_RA_CA }, esc, tenCa, gioCa, ngayVN, TEN_THU, maCS, tkb: () => THOI_GIAN_BIEU, guiNut: (...a) => guiNut(...a), xacNhan: (...a) => xacNhan(...a), ve: () => { ve(); C?.doiCa?.(); },
   tinhLuong: (...a) => tinhLuong(...a), thongKe: L => thongKeCC(L), moTab: (tab, thang) => { tabVH = tab; if (thang) { const [y, m] = thang.split("-").map(Number), [y0, m0] = C.homNay().split("-").map(Number); thangCC = (y - y0) * 12 + m - m0; } veVH(); } });
