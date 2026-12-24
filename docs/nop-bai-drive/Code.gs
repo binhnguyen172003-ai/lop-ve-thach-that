@@ -592,7 +592,7 @@ function bangCongTab(thang, cs, ds, kh, nghi) {
     if (nghi.indexOf(ngay) >= 0) chu.unshift("Lớp nghỉ");
     return [THU_MA[thuHC(ngay)], ("0" + (i + 1)).slice(-2) + "/" + ("0" + m).slice(-2)].concat(o, [chu.join("; ")]); });
   const gv = Object.keys(dem).map(k => dem[k]).sort((a, b) => b.n - a.n);
-  return [["CHẤM CÔNG " + cs.toUpperCase() + " THÁNG " + m + "/" + y].concat(rong(9), ["Tự ghi từ web lớp, muốn sửa thì sửa trên web"], rong(3)), ["THỨ", "NGÀY", "SÁNG", "", "CHIỀU", "", "TỐI", "", "DẠY THAY, GHI CHÚ", "", "GIÁO VIÊN", "KÍ HIỆU", "SỐ BUỔI", "DẠY THAY"]]
+  return [["CHẤM CÔNG " + cs.toUpperCase() + " THÁNG " + m + "/" + y].concat(rong(9), ["Sửa công trên web lớp"], rong(3)), ["THỨ", "NGÀY", "SÁNG", "", "CHIỀU", "", "TỐI", "", "DẠY THAY, GHI CHÚ", "", "GIÁO VIÊN", "KÍ HIỆU", "SỐ BUỔI", "DẠY THAY"]]
     .concat(hang.map((h, i) => h.concat([""], gv[i] ? [gv[i].ten, gv[i].kh, gv[i].n, gv[i].thay] : rong(4))));
 }
 function trangCong() {   // mã trang tính, chưa có hoặc đã bị xoá thì tạo mới
