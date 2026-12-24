@@ -101,13 +101,15 @@ export function taoTheoBuoi(box, { nutNop, nop, ghiNop, nutChua, moChuyenDe, dan
 
   // Nhớ lại nhanh: giữ câu đang làm khi trang vẽ lại vì có dữ liệu mới
   let nho = null;
+  const KHO_SAI = "lvkv-nho-sai", docSai = () => { try { return JSON.parse(localStorage.getItem(KHO_SAI)) || []; } catch (e) { return []; } };
+  const ghiSai = (id, dung) => { try { localStorage.setItem(KHO_SAI, JSON.stringify([...docSai().filter(x => x !== id), ...(dung ? [] : [id])].slice(-60))); } catch (e) {} };
   const veNho = (b, i, dl, xong) => {
-    if (nho?.id !== b.id) nho = { id: b.id, cau: taoCauHoi(ds, i, { xong, loi: dl[0] || null, LOI }), i: 0, chon: "", dung: 0, mo: false };
+    if (nho?.id !== b.id) nho = { id: b.id, cau: taoCauHoi(ds, i, { xong, sai: docSai(), loi: dl[0] || null, LOI }), i: 0, chon: "", dung: 0, mo: false };
     const { cau } = nho, c = cau[nho.i], hoa1 = t => esc(hoa(t)); if (!cau.length) return "";
     return `<details class="tbuoi-nho"${nho.mo ? " open" : ""}><summary><span>🧠 Nhớ lại nhanh trước khi vẽ</span><small class="num">${c ? `${cau.length} câu` : `đúng ${nho.dung}/${cau.length}`}</small></summary><div class="tbuoi-nho-o" tabindex="-1">${c
       ? `<p><b>${esc(c.hoi)}</b></p><div class="tbuoi-dap">${c.dap.map((d, k) => `<button type="button" data-tbuoi-dap="${k}"${nho.chon ? ` disabled class="${d === c.dung ? "dung" : d === nho.chon ? "sai" : ""}"` : ""}>${nho.chon ? (d === c.dung ? "✓ " : d === nho.chon ? "✕ " : "") : ""}${hoa1(d)}</button>`).join("")}</div>
         ${nho.chon ? `<p role="status">${nho.chon === c.dung ? "Đúng rồi." : `Chưa đúng. Đáp án: ${esc(c.dung)}`}</p><div class="tbuoi-nho-nut"><button type="button" class="btn small primary" data-tbuoi-cau>${nho.i + 1 < cau.length ? "Câu tiếp" : "Xong"}</button>${c.buoi && nho.chon !== c.dung ? `<button type="button" class="btn small" data-tbuoi="${esc(c.buoi)}">Xem lại ${esc(c.nhan.toLowerCase())}</button>` : ""}</div>` : ""}`
-      : `<p role="status">Đúng <b class="num">${nho.dung}/${cau.length}</b> câu. ${nho.dung === cau.length ? "Nhớ tốt, vào vẽ thôi." : "Câu sai thì để ý kỹ lúc vẽ hôm nay."}</p>`}</div></details>`;
+      : `<p role="status">Đúng <b class="num">${nho.dung}/${cau.length}</b> câu. ${nho.dung === cau.length ? "Nhớ tốt, vào vẽ thôi." : "Câu sai buổi sau hỏi lại, để ý kỹ lúc vẽ nhé."}</p>`}</div></details>`;
   };
 
   function khung() {
@@ -205,7 +207,7 @@ export function taoTheoBuoi(box, { nutNop, nop, ghiNop, nutChua, moChuyenDe, dan
   box.addEventListener("change", e => { const i = e.target.closest("[data-nd]"); if (i && i.files.length) guiNop(i.dataset.nd, i.files); });
   box.addEventListener("click", e => {
     const n = e.target.closest("button"); if (!n || !box.contains(n)) return;
-    if (n.dataset.tbuoiDap) { const c = nho.cau[nho.i]; nho.mo = true; nho.chon = c.dap[+n.dataset.tbuoiDap]; if (nho.chon === c.dung) nho.dung++; ve(); $("[data-tbuoi-cau]")?.focus({ preventScroll: true }); }
+    if (n.dataset.tbuoiDap) { const c = nho.cau[nho.i]; nho.mo = true; nho.chon = c.dap[+n.dataset.tbuoiDap]; if (nho.chon === c.dung) nho.dung++; if (c.buoi) ghiSai(c.buoi, nho.chon === c.dung); ve(); $("[data-tbuoi-cau]")?.focus({ preventScroll: true }); }
     else if ("tbuoiCau" in n.dataset) { nho.i++; nho.chon = ""; ve(); $(".tbuoi-nho-o")?.focus({ preventScroll: true }); }
     else if (n.dataset.tbuoi) { mo = n.dataset.tbuoi; xemSo = false; xemKT = -1; xemChiTiet(); }
     else if (n.dataset.tbuoiKt) { xemKT = +n.dataset.tbuoiKt; xemSo = false; xemChiTiet(); }

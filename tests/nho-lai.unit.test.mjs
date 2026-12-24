@@ -7,3 +7,4 @@ test("mọi buổi: đáp án đúng khớp giáo trình, 3 lựa chọn khác n
   assert.ok(n > 100); });
 test("buổi đầu và môn chưa có nội dung thì không có câu nào", () => { assert.deepEqual(taoCauHoi(danhSachBuoi(BUOI_MON.hhcb.phan), 0), []); assert.deepEqual(taoCauHoi([{ id: "a", ten: "A" }, { id: "b", ten: "B" }], 1), []); });
 test("ưu tiên hỏi lại buổi em đã học xong", () => { const ds = danhSachBuoi(BUOI_MON.hhcb.phan); for (let k = 0; k < 20; k++) assert.equal(taoCauHoi(ds, 6, { xong: { "khoi-cau": 1 } })[1].buoi, "khoi-cau"); });
+test("câu từng sai được hỏi lại trước buổi đã học xong", () => { const ds = danhSachBuoi(BUOI_MON.hhcb.phan); for (let k = 0; k < 20; k++) assert.equal(taoCauHoi(ds, 6, { xong: { "khoi-cau": 1 }, sai: ["khoi-lap-phuong"] })[1].buoi, "khoi-lap-phuong"); });
