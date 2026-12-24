@@ -886,6 +886,7 @@
         <p class="muted pw-hint"><b>Sau khi bấm Tạo tài khoản:</b> mở Gmail → bấm link xác nhận trong thư → quay lại đây điền thông tin gửi anh chị.</p>
         <p class="pw-hoac"><span>hoặc</span></p>
         <button type="button" class="btn big pw-doi" data-tab="in">Đã có tài khoản? Đăng nhập</button>
+        <button class="linkish pw-quen" type="button">Quên mật khẩu?</button>
       </form>
 
       <!-- ĐĂNG NHẬP -->
@@ -897,6 +898,28 @@
         <button class="linkish" type="button" id="pw-forgot">Quên mật khẩu?</button>
         <p class="pw-hoac"><span>hoặc</span></p>
         <button type="button" class="btn big pw-doi" data-tab="new">Tạo tài khoản mới</button>
+      </form>
+
+      <!-- QUÊN MẬT KHẨU: link chung #quen-mat-khau để anh chị gửi cho em -->
+      <form id="f-quen" novalidate hidden>
+        <p class="qk-gg" id="qk-gg">Nhanh nhất: bấm <b>Vào bằng Google</b> ở trên, chọn đúng Gmail đã đăng ký. Vào được ngay, không cần mật khẩu.</p>
+        <div id="qk-nhap"><label for="qk-mail">Gmail em đã đăng ký<input id="qk-mail" type="email" inputmode="email" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="100" placeholder="VD: tenem@gmail.com"></label>
+        <div><button class="btn primary big" type="submit" id="qk-gui">Gửi thư đặt lại mật khẩu</button></div></div>
+        <p class="status" id="qk-status" role="status"></p>
+        <div id="qk-xong" hidden>
+          <ol class="mini-steps">
+            <li>Mở Gmail <b id="qk-toi"></b>, tìm thư đặt lại mật khẩu. Xem cả <b>Thư rác</b> và <b>Quảng cáo</b>.</li>
+            <li>Bấm link trong thư, gõ mật khẩu mới (ít nhất 6 ký tự).</li>
+            <li>Quay lại đây đăng nhập bằng mật khẩu mới.</li>
+          </ol>
+          <div class="ctas"><a class="btn primary" href="https://mail.google.com/" target="_blank" rel="noopener">Mở Gmail</a><button class="btn" type="button" id="qk-lai">Gửi lại thư</button></div>
+          <details class="qk-khong"><summary>Không thấy thư?</summary><ul>
+            <li>Chờ 2 đến 3 phút rồi xem lại, thư có thể tới chậm.</li>
+            <li>Gmail gõ sai một chữ thì thư không tới. <button type="button" class="linkish" id="qk-doi">Sửa Gmail</button></li>
+            <li>Gmail chưa tạo tài khoản trên web thì sẽ không có thư. Em tạo tài khoản mới.</li>
+            <li>Vẫn chưa được thì <a id="qk-zalo" target="_blank" rel="noopener">nhắn Zalo của lớp</a>.</li></ul></details>
+        </div>
+        <button type="button" class="btn big pw-doi" data-tab="in">Quay lại đăng nhập</button>
       </form>
     </div>
   </div>

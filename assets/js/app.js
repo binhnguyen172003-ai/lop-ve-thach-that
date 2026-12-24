@@ -440,6 +440,7 @@ function route() {
   const h = location.hash.replace("#", "");
   if (h === "thi-thu") { history.replaceState(history.state, "", "#de-thi"); return route(); }   // phần Thi thử đã bỏ
   // Bài theo buổi đã gộp vào Giáo trình: link cũ mở Giáo trình, phần Theo buổi
+  if (h === "quen-mat-khau") { window.__quenMK = true; window.moQuenMK?.(); history.replaceState(history.state, "", "#tai-khoan"); return route(); }   // link anh chị gửi cho em quên mật khẩu
   if (h === "nop-bai") { window.__nopNhanh = true; history.replaceState(history.state, "", "#tong-quan"); return route(); }   // biểu tượng app "Nộp bài"
   // Đặt hoạ cụ: học viên mở hộp đặt ở Tổng quan, quản lý mở thẻ Hoạ cụ trong Vận hành (link trong thư nhắc)
   if (h === "hoa-cu" && !isAdmin) { window.__moHoaCu = true; history.replaceState(history.state, "", "#tong-quan"); return route(); }
@@ -3687,7 +3688,7 @@ function renderHvInfo() {
     </section>`;
   box.querySelectorAll("[data-tk-nen]").forEach(b => b.onclick = () => { document.querySelector(`[data-theme-choice="${b.dataset.tkNen}"]`)?.click(); box.querySelectorAll("[data-tk-nen]").forEach(x => x.setAttribute("aria-pressed", x === b)); });
   if ($("#tk-mk")) $("#tk-mk").onclick = async e => { const b = e.currentTarget, st = $("#tk-mk-st"); b.disabled = true; st.textContent = "Đang gửi thư…";
-    try { await sendPasswordResetEmail(auth, mail); st.textContent = `Đã gửi thư vào ${mail}. Mở Gmail (xem cả Thư rác), bấm link để đặt mật khẩu mới.`; }
+    try { await guiThuMK(mail); st.textContent = `Đã gửi thư vào ${mail}. Mở Gmail (xem cả Thư rác), bấm link để đặt mật khẩu mới.`; }
     catch (er) { b.disabled = false; st.textContent = "Chưa gửi được thư. Kiểm tra mạng rồi bấm lại."; } };
   const nutDay = $("#hv-day"); if (nutDay) nutDay.onclick = async () => {
     const st = $("#hv-day-st"); nutDay.disabled = true; st.textContent = "Đang bật…";
@@ -3762,11 +3763,12 @@ function renderRoster() {
       return `<tr class="hv-dong"><td class="hv-o"><b>${esc(r.ten || "(chưa có tên)")}</b>${chipNghi(r)}<small>${esc(r.gmail || r.id)}</small>${r.ngaySinh ? `<small class="num">Sinh ngày ${esc(hienNgaySinh(r.ngaySinh))}</small>` : r.namSinh ? `<small class="num">Sinh năm ${esc(r.namSinh)}</small>` : ""}</td><td data-l="Chương trình">${esc(r.chuongTrinh || r.lop)}${(() => { const k = khoaCuaHv(r); return `<details class="kc-gon" data-kcm="${esc(r.id)}"><summary><b class="num">${k.length}/${KHOA_GOC.length}</b> khoá${k.length ? ": " + esc(k.join(", ")) : ""} <span class="linkish">Sửa</span></summary></details>`; })()}</td><td data-l="Cơ sở">${esc(r.coso)}</td>
         <td data-l="Điện thoại" class="num">${[r.sdt && "HV: " + esc(r.sdt), r.sdtPh && "PH: " + esc(r.sdtPh)].filter(Boolean).join("<br>") || "–"}</td>
         <td data-l="Đã học" class="num">${td ? `${td.xong}/${td.tong} buổi` : "…"}</td><td data-l="Ngày duyệt" class="num">${fmtDate(r.duyetLuc)}</td>
-        <td class="hv-nut">${nutNghi(r)}${teachers.some(t => t.id === r.id) ? `<span class="chip ok">Đang là GV</span>` : `<button class="btn small" data-lengv="${esc(r.id)}">Trao quyền GV</button>`}</td></tr>`;
+        <td class="hv-nut">${nutNghi(r)}<button type="button" class="btn small" data-quenmk="${esc(r.id)}">Quên mật khẩu</button>${teachers.some(t => t.id === r.id) ? `<span class="chip ok">Đang là GV</span>` : `<button class="btn small" data-lengv="${esc(r.id)}">Trao quyền GV</button>`}</td></tr>`;
     }).join("") + (!rosterHet && roster.length > 20 ? `<tr class="hv-them"><td colspan="7" class="muted"><button type="button" class="btn small" id="roster-het">Xem đủ ${roster.length} học viên</button></td></tr>` : "") + `</tbody>`;
   if ($("#roster-het")) $("#roster-het").onclick = () => { rosterHet = true; renderRoster(); };
   $$("#roster [data-kcm]").forEach(d => d.addEventListener("toggle", () => { if (d.querySelector(".khoa-cap")) return; const r = roster.find(x => x.id === d.dataset.kcm); if (r) { d.insertAdjacentHTML("beforeend", oChonKhoa(r.id, khoaCuaHv(r))); d.querySelector(".khoa-cap").onchange = doiKhoa; } }));
   $$("#roster [data-nghi]").forEach(b => b.onclick = () => moChoNghi(b.dataset.nghi));
+  $$("#roster [data-quenmk]").forEach(b => b.onclick = () => moGuiMK(b.dataset.quenmk));
   // Trao quyền giáo viên cho học viên (vẫn giữ hồ sơ học viên; gỡ quyền thì trở lại học viên)
   $$("#roster [data-lengv]").forEach(b => confirmButton(b, () => { const r = roster.find(x => x.id === b.dataset.lengv) || {};
     return setDoc(doc(db, "giaovien", b.dataset.lengv), { ten: r.ten || "", gmail: r.gmail || b.dataset.lengv, sdt: r.sdt || "", coso: r.coso || "", ghiChu: "Trao từ học viên", chucVu: "Trợ giảng", duyetLuc: Date.now() }); }, "Bấm lần nữa để trao quyền"));
@@ -3782,6 +3784,20 @@ function renderRoster() {
 // Học viên nghỉ: gỡ khỏi lớp (giữ kết quả cũ, học lại thì duyệt lại là có đủ) hoặc xoá luôn dữ liệu học
 const chipNghi = r => { const h = todayVN(), n = dangNghi(r, h), s = !n && sapNghi(r, h); return n || s ? `<span class="chip ${n ? "warn" : "line"} hv-tam">${esc(n ? nhanNghi(n) : nhanNghi(s).replace("Tạm nghỉ", "Sẽ nghỉ"))}${(n || s).lyDo ? ` · ${esc((n || s).lyDo)}` : ""}</span>` : ""; };
 const nutNghi = r => `<button type="button" class="btn small" data-nghi="${esc(r.id)}">${dangNghi(r, todayVN()) ? "Đi học lại" : sapNghi(r, todayVN()) ? "Sửa lịch nghỉ" : "Cho nghỉ"}</button>`;
+// Em nhắn quên mật khẩu: gửi thư giúp em, hoặc chép tin hướng dẫn. Không ai xem được mật khẩu của em.
+function moGuiMK(id) {
+  const x = roster.find(y => y.id === id); if (!x || !isAdmin) return;
+  const m = String(x.gmail || id).toLowerCase(), tin = `Em mở ${location.origin}${location.pathname}#quen-mat-khau\n1. Gõ Gmail ${m}, bấm “Gửi thư đặt lại mật khẩu”.\n2. Mở Gmail (xem cả Thư rác), bấm link trong thư, gõ mật khẩu mới.\n3. Quay lại web đăng nhập.\nNhanh hơn: bấm “Vào bằng Google”, chọn đúng Gmail này là vào được luôn.`;
+  const { el } = moHop(`<h3>${esc(x.ten || id)} quên mật khẩu?</h3><p class="muted">${esc(m)}</p>
+    <div class="nghi-o"><b>Gửi thư giúp em</b><p>Web gửi thư vào Gmail của em. Em bấm link trong thư rồi tự đặt mật khẩu mới.</p><button type="button" class="btn primary" data-gui>Gửi thư đặt lại mật khẩu</button><p class="status" role="status" data-st></p></div>
+    <div class="nghi-o"><b>Chép tin hướng dẫn</b><p>Dán vào Messenger hoặc Zalo để em tự làm.</p><p class="mk-tin" data-tin>${esc(tin).replace(/\n/g, "<br>")}</p><button type="button" class="btn" data-chep>Chép tin</button><p class="status" role="status" data-st2></p></div>
+    <div class="nghi-o"><b>Em mất luôn Gmail?</b><p>Em tạo tài khoản bằng Gmail khác rồi anh chị duyệt. Kết quả ở Gmail cũ không tự chuyển sang.</p></div>
+    <div class="hop-nut"><button type="button" class="btn" data-dong>Đóng</button></div>`, "Học viên quên mật khẩu"), st = el.querySelector("[data-st]");
+  el.querySelector("[data-gui]").onclick = async e => { const b = e.currentTarget; b.disabled = true; st.classList.remove("err"); st.textContent = "Đang gửi…";
+    try { await guiThuMK(m); st.textContent = "Đã gửi ✓ Nhắn em mở Gmail, xem cả Thư rác."; setTimeout(() => { b.disabled = false; b.textContent = "Gửi lại thư"; }, 6e4); }
+    catch (er) { b.disabled = false; st.textContent = pwError(er); st.classList.add("err"); } };
+  el.querySelector("[data-chep]").onclick = () => copyText(tin, el.querySelector("[data-st2]"), "Đã chép. Dán vào Messenger hoặc Zalo gửi em.", el.querySelector("[data-tin]"));
+}
 function moChoNghi(id) {
   const x = roster.find(y => y.id === id); if (!x || !isAdmin) return;
   const hom = todayVN(), dang = dangNghi(x, hom), cu = dang || sapNghi(x, hom);
@@ -5748,10 +5764,10 @@ function pwSay(t, err) { const st = $("#pw-status"); st.textContent = t; st.clas
 function pwError(e) {
   const c = (e && e.code) || "";
   return ({
-    "auth/invalid-credential": "Sai Gmail hoặc mật khẩu. Kiểm tra lại từng chữ. Chưa có tài khoản thì bấm mục “Lần đầu: Tạo tài khoản” ở trên.",
+    "auth/invalid-credential": "Sai Gmail hoặc mật khẩu. Kiểm tra lại từng chữ. Quên thì bấm “Quên mật khẩu?”. Chưa có tài khoản thì bấm “Tạo tài khoản mới” ở dưới.",
     "auth/wrong-password": "Sai mật khẩu. Bấm “Quên mật khẩu?” để đặt lại.",
-    "auth/user-not-found": "Gmail này chưa có tài khoản. Bấm mục “Lần đầu: Tạo tài khoản” ở trên.",
-    "auth/email-already-in-use": "Gmail này đã có tài khoản rồi. Bấm mục “Đã có tài khoản: Đăng nhập”.",
+    "auth/user-not-found": "Gmail này chưa có tài khoản. Bấm “Tạo tài khoản mới”.",
+    "auth/email-already-in-use": "Gmail này đã có tài khoản rồi. Bấm “Đã có tài khoản? Đăng nhập”.",
     "auth/weak-password": "Mật khẩu quá ngắn. Dùng ít nhất 6 ký tự.",
     "auth/invalid-email": "Gmail viết chưa đúng. VD: tenem@gmail.com",
     "auth/too-many-requests": "Thử sai nhiều lần quá. Chờ vài phút rồi thử lại, hoặc bấm “Quên mật khẩu?”.",
@@ -5782,6 +5798,11 @@ async function sendVerify(u) {
   const back = { url: location.origin + location.pathname + "#tai-khoan" };
   try { await sendEmailVerification(u, back); } catch (e) { await sendEmailVerification(u); }
 }
+// Thư đặt lại mật khẩu. Trang đặt xong có nút quay về web; máy chủ chưa cho địa chỉ này thì gửi thư không kèm nút.
+async function guiThuMK(m) {
+  try { await sendPasswordResetEmail(auth, m, { url: location.origin + location.pathname + "#tai-khoan" }); }
+  catch (e) { if (!/continue-uri/.test(e?.code || "")) throw e; await sendPasswordResetEmail(auth, m); }
+}
 $("#pw-show").onclick = () => {
   const i = $("#pw-pass"), show = i.type === "password";
   i.type = show ? "text" : "password"; matNut($("#pw-show"), show);
@@ -5799,11 +5820,11 @@ $("#gg-vao").onclick = () => { const say = (t, loi) => { const st = $("#gg-statu
 // Hai mục rõ ràng: "Lần đầu: Tạo tài khoản" và "Đã có tài khoản: Đăng nhập".
 const LAST_MAIL = "lvkv-gmail";
 function showTab(which) {
-  const isNew = which === "new";
+  const isNew = which === "new", quen = which === "quen";
   $("#tab-new").setAttribute("aria-selected", isNew); $("#tab-in").setAttribute("aria-selected", !isNew);
-  $("#f-new").hidden = !isNew; $("#f-pw").hidden = isNew;
-  $("#pw-chao-h").textContent = isNew ? "Tạo tài khoản mới" : "Chào mừng trở lại!";
-  $("#pw-chao-p").textContent = isNew ? "Tham gia cộng đồng học vẽ cùng Thạch Thất." : "Đăng nhập để tiếp tục hành trình học vẽ cùng nhau.";
+  $("#f-new").hidden = !isNew; $("#f-pw").hidden = isNew || quen; $("#f-quen").hidden = !quen;
+  $("#pw-chao-h").textContent = isNew ? "Tạo tài khoản mới" : quen ? "Quên mật khẩu" : "Chào mừng trở lại!";
+  $("#pw-chao-p").textContent = isNew ? "Tham gia cộng đồng học vẽ cùng Thạch Thất." : quen ? "Web gửi thư vào Gmail để em tự đặt mật khẩu mới." : "Đăng nhập để tiếp tục hành trình học vẽ cùng nhau.";
   renderAccountIntro();
 }
 const matNut = (b, hien) => { b.setAttribute("aria-pressed", hien); b.setAttribute("aria-label", hien ? "Ẩn mật khẩu" : "Hiện mật khẩu"); };
@@ -5841,28 +5862,42 @@ $("#f-new").addEventListener("submit", ev => {
       toast("Đã tạo tài khoản! Mở Gmail để xác nhận nhé.");
     } catch (e) {
       if (e && e.code === "auth/email-already-in-use") {
-        nwSay("Gmail này đã có tài khoản rồi. Nếu em nhớ mật khẩu, bấm mục “Đã có tài khoản: Đăng nhập”. Nếu chưa từng đặt mật khẩu (trước đây vào bằng nút Google), bấm nút bên dưới để đặt mật khẩu.", true);
+        nwSay("Gmail này đã có tài khoản rồi. Nếu em nhớ mật khẩu, bấm “Đã có tài khoản? Đăng nhập”. Nếu chưa từng đặt mật khẩu (trước đây vào bằng nút Google), bấm nút bên dưới để đặt mật khẩu.", true);
         setpassMail = m; $("#nw-setpass").hidden = false; $("#pw-mail").value = m;
       } else nwSay(pwError(e), true);
     }
   }, nwSay);
 });
-$("#nw-setpass").onclick = () => {
-  const m = setpassMail || $("#nw-mail").value.trim().toLowerCase();
-  if (!okMail(m)) { nwSay("Em gõ lại Gmail rồi bấm Tạo tài khoản một lần nữa nhé.", true); $("#nw-mail").focus(); return; }
-  pwBusy($("#nw-setpass"), "Đang gửi…", async () => {
-    await sendPasswordResetEmail(auth, m);
-    $("#nw-setpass").hidden = true;
-    nwSay(`Đã gửi thư vào ${m}. Mở Gmail (xem cả Thư rác), bấm link trong thư để đặt mật khẩu, rồi quay lại mục “Đăng nhập”.`);
-  }, nwSay);
-};
-$("#pw-forgot").onclick = () => {
-  const v = pwCheck(false); if (!v) return;
-  pwBusy($("#pw-forgot"), "Đang gửi…", async () => {
-    await sendPasswordResetEmail(auth, v.m);
-    pwSay(`Đã gửi thư đặt lại mật khẩu vào ${v.m}. Mở Gmail (xem cả Thư rác), bấm link để đặt mật khẩu mới rồi quay lại đăng nhập.`);
+/* ---- Quên mật khẩu ---- */
+const qkSay = (t, loi) => { const st = $("#qk-status"); st.textContent = t; st.classList.toggle("err", !!loi); };
+let qkMail = "", qkDem = 0;
+function qkNhap() { clearInterval(qkDem); qkSay(""); $("#qk-nhap").hidden = false; $("#qk-xong").hidden = true; }
+function moQuenMK(m = "") {
+  showTab("quen"); qkNhap(); $("#qk-gg").hidden = $("#gg-khu").hidden;
+  $("#qk-mail").value = [m, pwMail(), $("#nw-mail").value.trim().toLowerCase(), store.get(LAST_MAIL, "")].find(okMail) || "";
+}
+function qkGui(m, nut) {
+  if (!okMail(m)) { qkSay("Gõ Gmail của em trước. VD: tenem@gmail.com", true); $("#qk-mail").focus(); return; }
+  qkSay("");
+  return pwBusy(nut, "Đang gửi…", async () => {
+    await guiThuMK(m);
+    qkMail = m; $("#pw-mail").value = m; $("#qk-toi").textContent = m; $("#qk-nhap").hidden = true; $("#qk-xong").hidden = false; qkSay("Đã gửi thư ✓");
+  }, qkSay).then(() => {   // chờ 60 giây mới cho gửi lại, gửi dồn dập máy chủ sẽ khoá
+    if (qkMail !== m || $("#qk-xong").hidden) return;
+    const b = $("#qk-lai"), het = Date.now() + 6e4; clearInterval(qkDem);
+    const dem = () => { const g = Math.ceil((het - Date.now()) / 1000); b.disabled = g > 0; b.textContent = g > 0 ? `Gửi lại sau ${g} giây` : "Gửi lại thư"; if (g <= 0) clearInterval(qkDem); };
+    dem(); qkDem = setInterval(dem, 1000);
   });
-};
+}
+$("#f-quen").addEventListener("submit", ev => { ev.preventDefault(); qkGui($("#qk-mail").value.trim().toLowerCase(), $("#qk-gui")); });
+$("#qk-lai").onclick = () => qkGui(qkMail, $("#qk-lai"));
+$("#qk-doi").onclick = () => { qkNhap(); $("#qk-mail").focus(); };
+$("#qk-zalo").href = ZALO_LINK;
+$("#pw-forgot").onclick = () => moQuenMK();
+$$(".pw-quen").forEach(b => b.onclick = () => { moQuenMK(); $("#pw-box").scrollIntoView({ block: "start", behavior: "smooth" }); });
+// Gmail đã có tài khoản mà em chưa từng đặt mật khẩu (trước đây vào bằng Google): cùng một thư
+$("#nw-setpass").onclick = () => { moQuenMK(setpassMail); qkGui($("#qk-mail").value, $("#qk-gui")); };
+window.moQuenMK = moQuenMK; if (window.__quenMK) moQuenMK();
 // Chờ xác nhận Gmail: tự kiểm tra mỗi vài giây và ngay khi em quay lại từ ứng dụng Gmail.
 let verifyTimer = null, verifyTu = 0;
 async function checkVerified(manual) {
