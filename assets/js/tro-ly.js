@@ -43,8 +43,9 @@ LIÊN HỆ: gọi ${LIEN_HE.sdt}; Zalo tư vấn ${ZALO_HT}. ${LIEN_HE.coSo.map(
 LỊCH HỌC:\n${lichHocText()}
 LỊCH THI DỰ KIẾN ${NAM_THI}:\n${lichThiText()}
 TRƯỜNG: ${Object.entries(TRUONG).map(([k, v]) => `${k} = ${v.ten}`).join("; ")}.
-KHỐI H: thi hình hoạ người + bố cục trang trí màu (ngành đồ hoạ, thời trang, nội thất, mỹ thuật ứng dụng – MTCN, Sư phạm Nghệ thuật, HAU khối H).
+KHỐI H: thi hình hoạ người + bố cục trang trí màu (ngành đồ hoạ, thời trang, mỹ thuật ứng dụng – MTCN, Sư phạm Nghệ thuật, HAU khối H; nội thất ở MTCN).
 KHỐI V: thi Toán + hình hoạ tượng (+ Mỹ thuật 2/bố cục tuỳ trường) (ngành kiến trúc, quy hoạch, xây dựng – HAU, Xây dựng, ĐHQG).
+NGÀNH NỘI THẤT: từ kỳ 2027, Thiết kế nội thất của Kiến trúc Hà Nội (HAU) dự kiến chuyển từ Khối H sang Khối V, xét V00 (Toán, Lý, Vẽ), V01 (Toán, Văn, Vẽ), V02 (Toán, Anh, Vẽ); chưa có điểm chuẩn Khối V. Mỹ thuật Công nghiệp vẫn xét nội thất theo Khối H, dự kiến chỉ lấy Toán (H07).
 KHOÁ HỌC: Hình hoạ cơ bản (bắt đầu từ 0), Hình hoạ người (Khối H), Hình hoạ tượng (Khối V), Màu & bố cục màu (Khối H), Mỹ thuật 2 (Khối V), Ôn thi cấp tốc (tháng 3–5). Học thử miễn phí.
 GIÁO VIÊN: ${GIAO_VIEN.map(g => `${g.ten} (${g.vaiTro}${g.truong ? ", " + g.truong : ""})`).join("; ")}.
 HOẠ CỤ: lớp KHÔNG bán sẵn, chỉ nhận đặt trước rồi mua hộ vào thứ Bảy hoặc sáng thứ Hai. Học viên đặt ở Tổng quan → Hoạ cụ, trước 21h hôm trước ngày mua, kèm chuyển khoản. Giá tham khảo: ${hoaCuText()}.
@@ -85,7 +86,7 @@ const UL = ds => `<ul>${ds.map(t => `<li>${t}</li>`).join("")}</ul>`;
 const CAU = [
   { k: ["dia chi", "o dau", "co so", "cho nao", "duong"], t: () => P(`Lớp có <b>2 cơ sở</b> nè:`) + UL(LIEN_HE.coSo.map(c => `<b>${esc(c.ten)}</b>: ${esc(c.diaChi)}`)) + P(`Đi lạc thì gọi <b>${esc(LIEN_HE.sdt)}</b>, đừng đứng giữa đường vẽ bản đồ nha 😆`) },
   { k: ["lich thi", "ngay thi", "thi khi nao", "bao gio thi", "con bao lau"], t: () => P(`Lịch thi dự kiến <b>${NAM_THI}</b>:`) + UL(LICH_THI.map(l => `<b>${esc(l.ten)}</b> · ${esc(l.dot)}: ${esc(l.hienThi)}`)) + P(`Nghe thì xa chứ chớp mắt cái là tới. Vẽ đi, đừng chớp 👀`) },
-  { k: ["khoi h", "khoi v", "khac nhau", "chon khoi", "nen thi khoi"], t: () => P(`Gọn nè:`) + UL([`<b>Khối H</b>: thi hình hoạ người + bố cục màu → thiết kế đồ hoạ, thời trang, nội thất, mỹ thuật ứng dụng.`, `<b>Khối V</b>: thi Toán + hình hoạ tượng → kiến trúc, xây dựng, quy hoạch.`]) + P(`Thích màu sắc bay bổng thì H, thích tính toán nhà cửa thì V. Còn phân vân thì hỏi anh Bình, anh chị soi một phát ra liền.`) },
+  { k: ["khoi h", "khoi v", "khac nhau", "chon khoi", "nen thi khoi"], t: () => P(`Gọn nè:`) + UL([`<b>Khối H</b>: thi hình hoạ người + bố cục màu → thiết kế đồ hoạ, thời trang, mỹ thuật ứng dụng, nội thất của Mỹ thuật Công nghiệp.`, `<b>Khối V</b>: thi Toán + hình hoạ tượng → kiến trúc, xây dựng, quy hoạch, và từ 2027 có nội thất của Kiến trúc Hà Nội.`]) + P(`Thích màu sắc bay bổng thì H, thích tính toán nhà cửa thì V. Còn phân vân thì hỏi anh Bình, anh chị soi một phát ra liền.`) },
   { k: ["hoc phi", "bao nhieu tien", "gia hoc", "dong tien"], t: () => P(`Chuyện tiền nong Chì không dám nói bừa đâu 😅`) + UL([`Học phí tuỳ khoá và số buổi/tuần, anh chị báo đúng mức + ưu đãi hiện có qua Zalo <b>${esc(ZALO_HT)}</b>`, `Học thử: <b>1 tuần, không học tiếp thì không mất phí</b>; nếu học tiếp, học phí tính từ ngày đầu học thử`, `Miễn phí giấy A3–A1, học bổng <b>50%</b> cho bạn có 5 bài được chọn đăng lên page trong 1 tháng`]) },
   { k: ["hoa cu", "can mua", "mua gi", "dung cu", "but chi", "mau bot", "giay", "tay"], t: () => goiYHoaCu() },
   { k: ["truong", "kien truc", "mtcn", "my thuat cong nghiep", "xay dung", "su pham", "dhqg"], t: () => P(`Các trường học viên lớp hay thi:`) + UL(Object.values(TRUONG).map(v => esc(v.ten))) + P(`Xem điểm anh chị đi trước ở <a href="#bang-vang">Bảng vàng</a> — nhìn mà thèm, thèm thì vẽ.`) },

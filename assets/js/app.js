@@ -4,7 +4,7 @@ import { giaoCho, khoaCua, tenKhoa, nhanKhoa, KHOA_CHINH, namThiCua, ngayThiKhoa
 const ngayThiHV = hv => ngayThiKhoa(hv, (MUC_TIEU.ngayThi[khoiOf(hv)] || MUC_TIEU.ngayThi["Khối H"]).slice(5), NAM_THI);
 import { MAU_DE, veDe, xuatDe } from "./de-thi.js?v=20261221khoa";
 import { DRIVE_BAI_TAP, NOP_DRIVE_URL, NOP_DRIVE_THU_MUC, la2K9, driveURL } from "./drive-bai-tap.js?v=20261021drive";
-import { taoTinhDiem, cachXet, tomTatMucTieu } from "./diem-do.js?v=20261224c";
+import { taoTinhDiem, cachXet, tomTatMucTieu, chuyenKhoi } from "./diem-do.js?v=20261224d";
 import { taoKiemBai, theTienDoEm, gomBai, tinhChoEm, loaiBai, LOAI_BAI as TEN_LOAI_BT, baiMoiNop, ngayVNCua } from "./kiem-bai.js?v=20261224d";
 import { buoiCuaLop, buoiHomNay, maBuoi, veRoi, nhacHoc, nhacKipBai, bayNgay, suKienLich, linkGoogleLich, tepLich, tuDonHocThu } from "./nhac-hoc.js?v=20261222kip";
 import { tinhNghi, goiYBai, nhacNghi, meoNgay } from "./dieu-chinh.js?v=20261222loi";
@@ -117,7 +117,7 @@ const sauKhungDau = fn => requestAnimationFrame(() => requestAnimationFrame(() =
   if ("requestIdleCallback" in window) window.requestIdleCallback(fn, { timeout: 2000 });
   else setTimeout(fn, 150);
 }));
-const troLyPromise = new Promise(resolve => sauKhungDau(() => resolve(import("./tro-ly.js?v=20261223a"))))
+const troLyPromise = new Promise(resolve => sauKhungDau(() => resolve(import("./tro-ly.js?v=20261224a"))))
   .catch(e => console.warn("Chưa tải được trợ lý", e));
 // Vận hành lớp: chỉ tải khi đã đăng nhập vào học
 let vanHanhP = null, vanHanhM = null;
@@ -3456,7 +3456,7 @@ function theoSatEm(r, p, dd, fb) {
   const nghi = tinhNghi({ hom, diemDanh: dd, hoiDi: p.hoiDi, ngayNop: ngayNopCua(p), veNgay: p.veNgay, lichEm: p.lichEm, ngayNghi: [...ngayNghi, ...ngayTrongNghi(r, congNgay(hom, -90), hom)] });
   const no = bai.filter(h => h.han && h.han < hom && !(p.baitap || {})[h.id] && tinhChoEm(h, r, null, (fb || {})[h.id])).length;
   const cham = Object.entries(fb || {}).filter(([, f]) => f && f.luc && f.trangThai).map(([id, f]) => ({ ten: ten(id), luc: f.luc, trangThai: f.trangThai, tieuChi: f.tieuChi, daNopLai: daNopLai(f, (p.baitap || {})[id]) }));
-  const mt = p.mucTieu || {}, c = cachXet(mt.cach);
+  const mt = chuyenKhoi(p.mucTieu) || {}, c = cachXet(mt.cach);
   return { nghi, no, goiY: goiYBai({ nghi, no, cham, soLoi: p.soLoi, ve: c ? c.ve.map(([k, t, max]) => [t, mt[k], max]) : [] }) };
 }
 // Của chính em: chờ đủ điểm danh, điểm, bài tập, tiến độ rồi mới tính, tránh nhắc nhầm lúc trang đang tải
@@ -4510,8 +4510,8 @@ function renderDash(show) {
           <div class="dash-vong" style="--pt:${pt}" role="img" aria-label="Đã hoàn thành ${pt}% giáo trình"><b class="num">${pt}%</b></div>
           <p>Đã xong <b class="num">${xong}/${tong}</b> ${ds.length ? "buổi và bài" : "buổi"}${tuan ? ` · tuần này <b class="num">${tuan}</b>` : ""}</p>
           ${tiep ? `<p class="dash-tiep">Tiếp theo: <b>${esc(tiep.ten)}</b><span class="muted">${esc(dang.ten)}</span></p><button class="btn primary small" type="button" ${tiep.buoi ? `data-dmon="${esc(dang.ten)}"` : `data-dtiep="${esc(tiep.id)}"`}>Học tiếp →</button>` : tong ? `<p class="muted">🎉 Em đã học xong các khoá được cấp.</p>` : ""}</section>
-        ${(m => `<section class="dash-o dash-mt"><h2>Mục tiêu thi</h2>${m ? `<p><b>${esc(m.nganh)}</b><span class="muted">${esc(m.truong)} · điểm chuẩn ${vnSo(m.chuan)}/${m.thang}</span></p>
-          <p>${m.hienTai == null ? `Mỗi môn cần trung bình <b class="num">${nf1(Math.ceil(m.tbCan * 10) / 10)}</b>. Nhập điểm để biết còn thiếu bao nhiêu.` : m.du ? `Em đang dư <b class="num">${vnSo(m.duThem)}</b> điểm.` : m.con ? `Em còn thiếu <b class="num">${vnSo(m.con)}</b> điểm.` : "Còn bài vẽ chưa qua điểm sàn."}${m.yeu ? ` Nâng trước: <b>${esc(m.yeu.ten)}</b> lên ${m.yeu.can}. ${esc(m.yeu.viec)}.` : ""}</p>` : `<p class="muted">Chọn trường, ngành để biết em cần bao nhiêu điểm.</p>`}<a class="dash-them" href="#tinh-diem">${m ? "Xem chi tiết" : "Tính điểm"} →</a></section>`)(tomTatMucTieu(myProgress.mucTieu))}
+        ${(m => `<section class="dash-o dash-mt"><h2>Mục tiêu thi</h2>${m ? `<p><b>${esc(m.nganh)}</b><span class="muted">${esc(m.truong)} · ${m.chuan == null ? "chưa có điểm chuẩn Khối V" : `điểm chuẩn ${vnSo(m.chuan)}/${m.thang}`}</span></p>
+          <p>${m.chuan == null ? m.hienTai == null ? "Ngành mới chuyển khối từ 2027. Nhập điểm để xem môn nên nâng trước." : `Em đang được <b class="num">${vnSo(m.hienTai)}</b>/${m.thang}.` : m.hienTai == null ? `Mỗi môn cần trung bình <b class="num">${nf1(Math.ceil(m.tbCan * 10) / 10)}</b>. Nhập điểm để biết còn thiếu bao nhiêu.` : m.du ? `Em đang dư <b class="num">${vnSo(m.duThem)}</b> điểm.` : m.con ? `Em còn thiếu <b class="num">${vnSo(m.con)}</b> điểm.` : "Còn bài vẽ chưa qua điểm sàn."}${m.yeu ? ` Nâng trước: <b>${esc(m.yeu.ten)}</b> lên ${m.yeu.can}. ${esc(m.yeu.viec)}.` : ""}</p>` : `<p class="muted">Chọn trường, ngành để biết em cần bao nhiêu điểm.</p>`}<a class="dash-them" href="#tinh-diem">${m ? "Xem chi tiết" : "Tính điểm"} →</a></section>`)(tomTatMucTieu(myProgress.mucTieu))}
         <section class="dash-o dash-buoi"><h2>Buổi học tiếp theo</h2>
           ${b ? `<p class="dash-mon"><span class="slot ${SLOT[b.mon] || "mt2"}">${esc(b.mon)}</span></p>
             <ul class="dash-tt"><li>📅 ${b.n === 0 ? "Hôm nay" : b.n === 1 ? "Ngày mai" : esc(TEN_NGAY[b.d])}</li><li>📍 ${esc(b.cs)}</li><li class="num">🕒 ${esc(b.ca.gio)}</li></ul>

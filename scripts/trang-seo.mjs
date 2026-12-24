@@ -19,7 +19,7 @@ const TRANG = [
     title: "Luyện thi vẽ Khối H ở Thạch Thất, Hà Nội",
     mota: "Lớp luyện thi Khối H tại Thạch Thất: hình hoạ người, bố cục màu, thi thử như thi thật. Hai cơ sở Bình Phú và Kim Quan, học thử 1 tuần.",
     h1: "Luyện thi vẽ Khối H ở Thạch Thất",
-    mo: "Khối H thi 1 môn văn hoá và 2 bài vẽ, hợp với em muốn học thiết kế đồ hoạ, nội thất, thời trang hay hội hoạ. Ở lớp, em học hình hoạ và màu song song, bắt đầu được cả khi chưa từng học vẽ.",
+    mo: "Khối H thi 1 môn văn hoá và 2 bài vẽ, hợp với em muốn học thiết kế đồ hoạ, thời trang, hội hoạ hay nội thất của Mỹ thuật Công nghiệp. Ở lớp, em học hình hoạ và màu song song, bắt đầu được cả khi chưa từng học vẽ.",
     thi: [
       ["ĐH Mỹ thuật Công nghiệp", "Hình hoạ người, bố cục màu", "Văn hoặc Toán"],
       ["ĐH Kiến trúc Hà Nội", "Hình hoạ người, bố cục màu", "Môn văn hoá theo tổ hợp"],
@@ -38,7 +38,7 @@ const TRANG = [
     title: "Luyện thi vẽ Khối V ở Thạch Thất, Hà Nội",
     mota: "Lớp luyện thi Khối V tại Thạch Thất cho em muốn học kiến trúc: hình hoạ tượng, Mỹ thuật 2, thi thử. Cơ sở Bình Phú, Kim Quan, học thử 1 tuần.",
     h1: "Luyện thi vẽ Khối V ở Thạch Thất",
-    mo: "Khối V thi Toán, 1 môn văn hoá và 1 đến 2 bài vẽ, hợp với em muốn học kiến trúc, quy hoạch, cảnh quan hay kiến trúc nội thất. Phần vẽ của lớp tập trung vào hình hoạ tượng và Mỹ thuật 2.",
+    mo: "Khối V thi Toán, 1 môn văn hoá và 1 đến 2 bài vẽ, hợp với em muốn học kiến trúc, quy hoạch, cảnh quan hay nội thất. Từ 2027, Thiết kế nội thất của Kiến trúc Hà Nội dự kiến xét Khối V. Phần vẽ của lớp tập trung vào hình hoạ tượng và Mỹ thuật 2.",
     thi: [
       ["ĐH Kiến trúc Hà Nội", "Hình hoạ tượng, Mỹ thuật 2", "Toán và môn văn hoá theo tổ hợp"],
       ["ĐH Xây dựng Hà Nội", "Hình hoạ, sáng tác", "Toán nhân 2, Lý hoặc Anh"],

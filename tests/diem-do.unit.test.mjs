@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CACH_XET, LOI_VE, MOC_VE, TRUONG_THI, cachXet, goiYCachXet, keHoach, loiKhuyen, tomTatMucTieu, truongKhac, uuTien, TRUONG_THPT, timTHPT, KHU_VUC } from "../assets/js/diem-do.js";
+import { CACH_XET, LOI_VE, MOC_VE, TRUONG_THI, cachXet, chuyenKhoi, goiYCachXet, keHoach, loiKhuyen, tomTatMucTieu, truongKhac, uuTien, TRUONG_THPT, timTHPT, KHU_VUC } from "../assets/js/diem-do.js";
 const tron = x => Math.round(x * 100) / 100;
 test("công thức từng trường cho điểm tối đa đúng thang; đủ khối, tổ hợp, lời khuyên và thông tin trường", () => {
   for (const c of CACH_XET) {
@@ -22,7 +22,7 @@ test("kéo môn yếu lên trước, ít nhất tới 7, và đủ điểm đỗ
   assert.equal(r.con, 0.34); assert.deepEqual(r.nang.map(x => [x.k, x.can]), [["mt1", 7]]); assert.equal(r.neuNang, 24);
   const r2 = keHoach(m, { m1: 8, mt1: 6.5, mt2: 7 }, 24.05); assert.equal(r2.hienTai, 21.5); assert.equal(r2.con, 2.55);
   assert.deepEqual(r2.nang.map(x => x.k), ["mt1", "mt2"]); assert.ok(r2.neuNang >= 24.05);
-  for (const c of CACH_XET) for (const [, chuan] of c.nganh) for (const v of [3, 5, 6.4, 7.2]) {
+  for (const c of CACH_XET) for (const [, chuan] of c.nganh.filter(n => n[1] != null)) for (const v of [3, 5, 6.4, 7.2]) {
     const x = keHoach(c, Object.fromEntries([...c.vh.map(([k], i) => [k, v + i]), ...c.ve.map(([k, , max], i) => [k, (v + i * .7) / 10 * max])]), chuan);
     if (!x.du) assert.ok(x.neuNang >= chuan - 0.005, `${c.id} ${chuan} ${v}: ${x.neuNang}`); }
 });
@@ -57,7 +57,7 @@ test("ưu tiên khu vực: cộng đủ khi dưới 22,5, giảm dần tới 0 �
   assert.deepEqual([uuTien(h, 28, "2"), uuTien(h, 28, "1"), uuTien(h, 34, "1"), uuTien(h, 40, "1")], [0.33, 1, 0.6, 0]);
   const d = { m1: 8, mt1: 7, mt2: 7.5 }, k0 = keHoach(m, d, 22.84), k1 = keHoach(m, { ...d, kv: "2nt" }, 22.84); assert.equal(k0.con, 0.34); assert.ok(!k0.du && k1.du); assert.deepEqual([k1.hienTai, k1.uuTien, k1.duThem], [23, 0.5, 0.16]);
   assert.ok(keHoach(m, { kv: "1" }, 22.84).tbCan < keHoach(m, {}, 22.84).tbCan); assert.equal(tron(keHoach(m, {}, 24.05).tbCan), 8.02);
-  for (const c of CACH_XET) for (const [, chuan] of c.nganh) for (const kv of ["1", "2nt", "2", "3"]) for (const v of [4, 5.5, 6.4, 7.2]) {   // làm theo lời khuyên thì luôn đủ điểm
+  for (const c of CACH_XET) for (const [, chuan] of c.nganh.filter(n => n[1] != null)) for (const kv of ["1", "2nt", "2", "3"]) for (const v of [4, 5.5, 6.4, 7.2]) {   // làm theo lời khuyên thì luôn đủ điểm
     const x = keHoach(c, { ...Object.fromEntries([...c.vh.map(([k], i) => [k, v + i]), ...c.ve.map(([k, , max], i) => [k, (v + i * .7) / 10 * max])]), kv }, chuan); if (!x.du) assert.ok(x.neuNang >= chuan - 0.005, `${c.id} ${chuan} ${kv} ${v}: ${x.neuNang}`); }
 });
 test("điểm vẽ tối thiểu: Mỹ thuật Công nghiệp từng bài từ 5, Kiến trúc theo khu vực; tên ngành cũ đã lưu vẫn mở đúng", () => {
@@ -70,4 +70,12 @@ test("điểm vẽ tối thiểu: Mỹ thuật Công nghiệp từng bài từ 5
 test("trường THPT quanh Thạch Thất: mã không trùng, khu vực hợp lệ, Sơn Tây đổi KV từ 1/7/2025", () => {
   const ds = TRUONG_THPT.flatMap(([, x]) => x); assert.equal(new Set(ds.map(x => x[0])).size, ds.length); assert.ok(ds.every(x => KHU_VUC[x[2]] && x[1]));
   assert.equal(timTHPT("86")[2], "2"); assert.equal(timTHPT("2")[2], "1"); assert.equal(timTHPT("103")[2], "3"); assert.equal(timTHPT("158")[2], "2"); assert.equal(timTHPT("p238")[2], "1"); assert.equal(timTHPT("kv2"), null);
+});
+
+test("Thiết kế nội thất của Kiến trúc: từ 2027 xét Khối V, chưa có điểm chuẩn, mục tiêu cũ tự chuyển", () => {
+  assert.ok(!cachXet("HAU-H").nganh.some(n => n[0] === "Thiết kế nội thất")); const v = cachXet("HAU-V"); assert.equal(v.nganh.find(n => n[0] === "Thiết kế nội thất")[1], null);
+  assert.deepEqual(chuyenKhoi({ cach: "HAU-H", nganh: "Thiết kế nội thất", kv: "2", m1: "8", mt1: "6,5", mt2: "7" }), { cach: "HAU-V", nganh: "Thiết kế nội thất", kv: "2", mt1: "3,25" });
+  const gd = { cach: "HAU-H", nganh: "Thiết kế đồ hoạ" }; assert.equal(chuyenKhoi(gd), gd); assert.equal(chuyenKhoi(undefined), undefined);
+  const k = keHoach(v, { toan: 8, m2: 7, mt1: 3, mt2: 3.5 }, null); assert.ok(k.chuaCo && !k.du && k.con === null && k.hienTai === 28.4); assert.equal(k.nang[0].k, "mt1");
+  const t = tomTatMucTieu({ cach: "HAU-H", nganh: "Thiết kế nội thất", mt1: 6 }); assert.equal(t.chuan, null); assert.equal(t.hienTai, null); assert.equal(t.truong, "Kiến trúc Hà Nội");
 });

@@ -4,7 +4,7 @@
 const lam2 = x => Math.round(x * 100) / 100;
 
 // khoi: tên nút chọn; th: mã tổ hợp; vh: môn văn hoá [mã, tên, loại lời khuyên]; ve: bài vẽ [mã, tên, điểm tối đa, loại lời khuyên];
-// tinh(d) → điểm xét tuyển; san: điểm tối thiểu mỗi bài vẽ (thang 10); nganh: [tên, điểm chuẩn 2026, ghi chú, khối xét từ 2027 nếu đổi]
+// tinh(d) → điểm xét tuyển; san: điểm tối thiểu mỗi bài vẽ (thang 10); nganh: [tên, điểm chuẩn 2026 (null nếu ngành mới đổi khối, chưa có), ghi chú]
 // Bài vẽ nhập đúng thang của trường (Kiến trúc Hà Nội khối V: mỗi bài thang 5); bên trong web quy về thang 10 để so các môn.
 // hs: hệ số hiện cạnh ô nhập; laVh: văn hoá lấy điểm nào; sanTong: tổng hai bài vẽ tối thiểu theo khu vực [KV1, KV2 và KV2-NT, KV3]
 export const CACH_XET = [
@@ -12,12 +12,12 @@ export const CACH_XET = [
     vh: [["toan", "Toán", "toan"], ["m2", "Lý, Văn hoặc Anh", "m2"]], ve: [["mt1", "Vẽ MT1 (tượng)", 5, "hinh"], ["mt2", "Vẽ MT2 (bố cục tạo hình)", 5, "tao"]],
     hs: { mt1: "2", mt2: "2", toan: "1,4", m2: "0,6" }, laVh: "điểm thi tốt nghiệp", sanTong: [8, 9, 10],
     tinh: d => (d.mt1 + d.mt2) * 2 + d.toan * 1.4 + d.m2 * 0.6, cong: "(MT1 + MT2) × 2 + Toán × 1,4 + Môn 2 × 0,6",
-    nganh: [["Kiến trúc", 29.1], ["Kiến trúc, chương trình tiên tiến", 28.27], ["Kiến trúc cảnh quan", 26.31], ["Quy hoạch vùng và đô thị", 26.25], ["Thiết kế đô thị", 25.92]] },
+    nganh: [["Kiến trúc", 29.1], ["Kiến trúc, chương trình tiên tiến", 28.27], ["Kiến trúc cảnh quan", 26.31], ["Quy hoạch vùng và đô thị", 26.25], ["Thiết kế đô thị", 25.92], ["Thiết kế nội thất", null, "Từ 2027 chuyển từ Khối H sang Khối V"]] },
   { id: "HAU-H", khoi: "Khối H", th: "H00, H02", truong: "HAU", ten: "Kiến trúc Hà Nội · Khối H", thang: 30,
     vh: [["m1", "Văn hoặc Toán", "vantoan"]], ve: [["mt1", "Hình hoạ", 10, "hinh"], ["mt2", "Bố cục trang trí màu", 10, "mau"]],
     laVh: "điểm thi tốt nghiệp", sanTong: [8, 9, 10],
     tinh: d => d.m1 + d.mt1 + d.mt2, cong: "Văn hoặc Toán + Hình hoạ + Bố cục màu",
-    nganh: [["Nghệ thuật số", 24], ["Thiết kế đồ hoạ", 23.47], ["Thiết kế nội thất", 22.75, "2027 dự kiến xét Khối V", "V"], ["Điêu khắc, Mỹ thuật đô thị", 22.5, "Bằng 22,5 thì hai bài vẽ cộng lại từ 14,5"], ["Thiết kế thời trang", 22.5]] },
+    nganh: [["Nghệ thuật số", 24], ["Thiết kế đồ hoạ", 23.47], ["Điêu khắc, Mỹ thuật đô thị", 22.5, "Bằng 22,5 thì hai bài vẽ cộng lại từ 14,5"], ["Thiết kế thời trang", 22.5]] },
   { id: "MTCN", khoi: "Khối H", th: "H00, H07", truong: "MTCN", ten: "Mỹ thuật Công nghiệp · Khối H", thang: 30, san: 5,
     vh: [["m1", "Văn hoặc Toán", "vantoan"]], ve: [["mt1", "Hình hoạ", 10, "hinh"], ["mt2", "Bố cục màu", 10, "mau"]],
     laVh: "từ 2027 lấy điểm thi tốt nghiệp",
@@ -61,6 +61,12 @@ export const CACH_XET = [
 export const cachXet = id => CACH_XET.find(c => c.id === id) || null;
 // Tên ngành đã đổi: bản lưu cũ của học viên vẫn mở đúng ngành
 const TEN_CU = { "Quy hoạch, Cảnh quan, Thiết kế đô thị": "Quy hoạch vùng và đô thị" };
+// Ngành đổi khối từ 2027: mục tiêu học viên đã lưu theo khối cũ chuyển sang khối mới. Giữ khu vực và điểm Hình hoạ (đổi về thang 5), bỏ điểm bài màu và môn văn hoá cũ vì tổ hợp đã khác.
+export function chuyenKhoi(d) {
+  if (!d || d.cach !== "HAU-H" || d.nganh !== "Thiết kế nội thất") return d;
+  const v = so(d.mt1), { m1, mt2, ...con } = d;
+  return { ...con, cach: "HAU-V", mt1: v == null || v > 10 ? "" : String(lam2(v / 2)).replace(".", ",") };
+}
 const timNganh = (c, ten) => c.nganh.find(n => n[0] === (TEN_CU[ten] || ten)) || null;
 // Điểm ưu tiên khu vực theo Quy chế tuyển sinh 2026 (Thông tư 06/2026): tính trên thang 30, từ 22,5 trở lên thì giảm dần về 0; thang 40 quy đổi theo tỉ lệ
 export const KHU_VUC = { "1": ["KV1", 0.75, 0], "2nt": ["KV2-NT", 0.5, 1], "2": ["KV2", 0.25, 1], "3": ["KV3", 0, 2] };   // [tên, điểm cộng, vị trí trong sanTong]
@@ -95,7 +101,7 @@ export const TRUONG_THI = {
   HAU: { ten: "Kiến trúc Hà Nội", mau: "#1f5fbf", y: {
     vh: [["V", "Hai môn: Toán nhân 1,4 và một môn Lý, Văn hoặc Anh nhân 0,6. Văn hoá chiếm một nửa tổng điểm (20/40) nên không bỏ được môn nào."], ["H", "Một môn: Văn (H00) hoặc Toán (H02), không nhân hệ số."], "Lấy điểm thi tốt nghiệp THPT, không lấy học bạ.", "Năm 2026, tổng Toán, Văn và một môn thi tốt nghiệp phải từ 15 điểm, kể cả khi em không xét bằng Văn.", ["V", "Năm 2026 trường xét theo nhóm trước, rồi mới xếp ngành: vào nhóm Kiến trúc cần 28,27 nhưng riêng ngành Kiến trúc cần 29,10."]],
     ve: [["V", "Trường chấm mỗi bài thang 5, nên 7/10 ở lớp là 3,5/5. (MT1 + MT2) × 2 phải từ 8 (KV1), 9 (KV2) hoặc 10 (KV3)."], ["H", "Hai bài vẽ cộng lại phải từ 8 (KV1), 9 (KV2) hoặc 10 (KV3)."], ["V", "Mức nhận hồ sơ năm 2026: 22/40."], ["H", "Mức nhận hồ sơ năm 2026: 18/30."]],
-    moi: ["Thiết kế nội thất chuyển sang xét Khối V (V00, V01, V02).", ["H", "Bài Hình hoạ làm trong 210 phút."], "Xét riêng từng ngành nhiều hơn, bớt xét theo nhóm ngành.", ["V", "Thi vẽ 19 và 20/6/2027."], ["H", "Thi vẽ 17 và 18/6/2027."]] },
+    moi: [["V", "Thiết kế nội thất chuyển từ Khối H sang Khối V: Toán, Vẽ và một môn Lý (V00), Văn (V01) hoặc Anh (V02)."], ["H", "Thiết kế nội thất không còn xét Khối H, chuyển sang Khối V."], ["H", "Bài Hình hoạ làm trong 210 phút."], "Xét riêng từng ngành nhiều hơn, bớt xét theo nhóm ngành.", ["V", "Thi vẽ 19 và 20/6/2027."], ["H", "Thi vẽ 17 và 18/6/2027."]] },
     nguon: "https://hau.edu.vn/Thong-bao-ve-du-kien-thay-doi-trong-tuyen-sinh-trinh-do-dai-hoc-nam-2027-cua-Truong-Dai-hoc-Kien-truc-Ha-Noi_n4870.html" },
   MTCN: { ten: "Mỹ thuật Công nghiệp", mau: "#d6332a", y: {
     vh: ["Một môn: Văn (H00) hoặc Toán (H07), không nhân hệ số.", "Điểm chuẩn 2026 tính bằng học bạ. Từ 2027 lấy điểm thi tốt nghiệp nên điểm chuẩn có thể khác nhiều.", "Thí sinh tự do dùng điểm thi của năm mình tốt nghiệp hoặc thi lại năm 2027."],
@@ -123,6 +129,7 @@ const len1 = x => Math.ceil(x * 10 - 1e-6) / 10;
 // Mọi môn quy về thang 10. Trả về: tb (trung bình hiện tại đã tính hệ số), tbCan (trung bình để đỗ),
 // mon: [{ k, ten, max, loai, co, can, them, loi }] (môn yếu nhất trước), can: mức cần cho môn còn trống, neuNang: tổng điểm nếu nâng đủ
 export function keHoach(c, d, chuan) {
+  if (chuan == null) return { ...keHoach(c, d, 0), chuaCo: true, du: false, con: null, duThem: null, tbCan: null, can: null };   // chưa có điểm chuẩn: vẫn tính tổng điểm và môn yếu
   const mon = [...c.vh.map(([k, ten, loai]) => ({ k, ten, loai, max: 10 })), ...c.ve.map(([k, ten, max, loai]) => ({ k, ten, loai, max, laVe: true }))]
     .map(m => { const v = so(d[m.k]); return { ...m, co: v == null || v > m.max ? null : v / m.max * 10 }; });   // gõ quá thang điểm thì chưa tính
   const tong = f => c.tinh(Object.fromEntries(mon.map(m => [m.k, f(m) / 10 * m.max])));
@@ -188,11 +195,12 @@ export function truongKhac(c, d) {
   return CACH_XET.filter(x => x !== c && la(x) === la(c)).flatMap(x => { const v = x.ve.map((_, i) => x.ve.length === ve.length ? ve[i] : tb);
     if (x.san && v.some(y => y < x.san)) return [];
     const goc = x.tinh({ ...Object.fromEntries(x.vh.map(([k], i) => [k, vh[i] ?? vh[0]])), ...Object.fromEntries(x.ve.map(([k, , max], i) => [k, v[i] / 10 * max])) }), diem = lam2(goc + uuTien(x, goc, d.kv));
-    return x.nganh.filter(n => !n[3]).map(([ten, chuan]) => ({ truong: x.truong, ten, chuan, diem, thang: x.thang, lech: lam2((diem - chuan) / x.thang * 30) })); })
+    return x.nganh.filter(n => n[1] != null).map(([ten, chuan]) => ({ truong: x.truong, ten, chuan, diem, thang: x.thang, lech: lam2((diem - chuan) / x.thang * 30) })); })
     .filter(x => x.lech >= 0).sort((a, b) => a.lech - b.lech);
 }
 // Một dòng cho Tổng quan
 export function tomTatMucTieu(d) {
+  d = chuyenKhoi(d);
   const c = cachXet(d && d.cach), n = c && timNganh(c, d.nganh); if (!n) return null;
   const r = keHoach(c, d, n[1]), yeu = (r.nang || [])[0];
   return { nganh: n[0], truong: TRUONG_THI[c.truong].ten, chuan: n[1], thang: c.thang, du: r.du, hienTai: r.hienTai, con: r.con, duThem: r.duThem, tbCan: r.tbCan, yeu: yeu ? { ten: yeu.ten, can: thangMon(yeu, yeu.can), viec: loiKhuyen(yeu).ten } : null };
@@ -205,7 +213,7 @@ const vn = x => Number(x).toLocaleString("vi-VN"), vn1 = x => Number(x).toLocale
 const thangMon = (m, x) => m.max === 10 ? vn1(x) : `${Number(lam2(x / 10 * m.max)).toLocaleString("vi-VN", { maximumFractionDigits: 2 })}/${m.max}`;
 // o: { lay() → dữ liệu đã lưu {cach, nganh, ...điểm}, luu(d), goiY() → {truong, khoi} của hồ sơ, diemCham() → {hinh, mau, tao} điểm anh chị chấm gần đây (thang 10), moMon(loai) → {ten, mo()} }
 export function taoTinhDiem(box, o) {
-  let d = { ...(o.lay() || {}) };
+  let d = { ...(chuyenKhoi(o.lay()) || {}) };
   if (!cachXet(d.cach)) { const g = o.goiY ? o.goiY() : {}; d.cach = goiYCachXet(g.truong, g.khoi) || CACH_XET[0].id; }
   const rong = () => typeof matchMedia === "function" && matchMedia("(min-width:960px)").matches;   // máy tính: mở sẵn phần lưu ý; điện thoại: gập lại cho ngắn
   const cuaKhoi = (c, ds) => ds.filter(x => typeof x === "string" || x[0] === (c.khoi === "Khối V" ? "V" : "H")).map(x => typeof x === "string" ? x : x[1]);
@@ -213,6 +221,7 @@ export function taoTinhDiem(box, o) {
   const phuChu = (c, k, max) => { const v = so(d[k]);
     if (v != null && v > max) return max === 5 && v <= 10 ? `<em class="loi">Bài này chấm thang 5. ${vn(v)}/10 là ${vn(lam2(v / 2))}/5.</em> <button type="button" class="linkish" data-dt-doi5="${k}">Đổi thành ${vn(lam2(v / 2))}</button>` : `<em class="loi">Điểm cao nhất là ${max}. Em xem lại dấu phẩy.</em>`;
     return [c.hs && c.hs[k] ? `Nhân ${c.hs[k]}` : "", max === 5 ? (v == null ? "chấm thang 5" : `bằng ${vn(lam2(v * 2))}/10 ở lớp`) : ""].filter(Boolean).join(" · "); };
+  const tbChu = (c, s) => s == null ? "–" : vn1(len1(keHoach(c, { kv: d.kv }, s).tbCan));
   const kvChu = () => { const x = KHU_VUC[d.kv]; return !x ? "Chọn trường, web tự biết khu vực và cộng điểm" : `${x[0]}, ${x[1] ? `cộng tối đa ${vn(uuTien(cachXet(d.cach), 0, d.kv))} trên thang ${cachXet(d.cach).thang}` : "không có điểm cộng"}`; };
   const luaTHPT = () => { const chon = timTHPT(d.thpt)?.[2] === d.kv ? d.thpt : d.kv ? "kv" + d.kv : "", o1 = (v, ten) => `<option value="${v}"${v === chon ? " selected" : ""}>${esc(ten)}</option>`;
     return o1("", "Chọn trường của em") + TRUONG_THPT.map(([vung, ds]) => `<optgroup label="${esc(vung)}">${ds.map(([ma, ten, kv]) => o1(ma, `${ten} · ${KHU_VUC[kv][0]}`)).join("")}</optgroup>`).join("") + `<optgroup label="Trường khác, chọn khu vực">${["1", "2nt", "2", "3"].map(k => o1("kv" + k, KHU_VUC[k][0])).join("")}</optgroup>`; };
@@ -229,7 +238,7 @@ export function taoTinhDiem(box, o) {
         <details class="dt-luuy"${rong() ? " open" : ""}><summary>Lưu ý khi thi ${esc(t.ten)}</summary>${luuY.map(([ten, ds]) => `<h4>${ten}</h4><ul>${ds.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`).join("")}<a class="dt-nguon" href="${t.nguon}" target="_blank" rel="noopener">Xem thông báo gốc ↗</a></details></section>
       <section class="dt-b"><h3><i>2</i>Ngành em muốn vào</h3>
         <div class="dt-ng" role="group" aria-label="Chọn ngành"><p class="dt-ng-h" aria-hidden="true"><span>Ngành</span><span>Điểm chuẩn 2026</span><span>Trung bình cần, thang 10</span></p>
-        ${c.nganh.map(([ten, s, ghi]) => `<button type="button" data-dt-nganh="${esc(ten)}" aria-pressed="${ten === d.nganh}"><span><b>${esc(ten)}</b>${ghi ? `<small>${esc(ghi)}</small>` : ""}<em data-dt-so="${esc(ten)}"></em></span><b class="num">${vn2(s)}</b><span class="num"><i data-dt-tb="${esc(ten)}">${vn1(len1(keHoach(c, { kv: d.kv }, s).tbCan))}</i></span></button>`).join("")}</div></section></div><div>
+        ${c.nganh.map(([ten, s, ghi]) => `<button type="button" data-dt-nganh="${esc(ten)}" aria-pressed="${ten === d.nganh}"><span><b>${esc(ten)}</b>${ghi ? `<small>${esc(ghi)}</small>` : ""}<em data-dt-so="${esc(ten)}"></em></span><b class="num">${s == null ? "Chưa có" : vn2(s)}</b><span class="num"><i data-dt-tb="${esc(ten)}">${tbChu(c, s)}</i></span></button>`).join("")}</div></section></div><div>
       <section class="dt-b"><h3><i>3</i>Điểm của em</h3><p class="muted">Nhập điểm thi thử gần nhất hoặc điểm em tự ước. Môn nào chưa có thì để trống.</p>
         <div class="dt-nhap"><p class="dt-nhom"><b>Văn hoá</b><span>${esc(c.laVh)} · tối đa ${toi(false)}/${c.thang}</span></p>${c.vh.map(([k, ten, loai]) => o1(k, ten, 10, loai)).join("")}
         <p class="dt-nhom"><b>Bài vẽ</b><span>tối đa ${toi(true)}/${c.thang}</span></p>${c.ve.map(x => o1(...x)).join("")}
@@ -244,7 +253,7 @@ export function taoTinhDiem(box, o) {
     box.querySelectorAll("[data-dd]").forEach(el => el.oninput = () => { const k = el.dataset.dd, max = (c.ve.find(x => x[0] === k) || [0, 0, 10])[2]; d[k] = el.value.replace(/[^\d.,]/g, ""); if (el.value !== d[k]) el.value = d[k];
       const qua = so(d[k]) > max; qua ? el.setAttribute("aria-invalid", "true") : el.removeAttribute("aria-invalid"); box.querySelector(`[data-dt-phu="${k}"]`).innerHTML = phuChu(c, k, max); o.luu(d); ketQua(); });
     box.querySelector("[data-dt-kv]").onchange = e => { const v = e.target.value, t = timTHPT(v); d.thpt = t ? v : ""; d.kv = t ? t[2] : v.replace("kv", ""); o.luu(d); box.querySelector('[data-dt-phu="kv"]').textContent = kvChu();
-      c.nganh.forEach(([ten, s]) => { box.querySelector(`[data-dt-tb="${CSS.escape(ten)}"]`).textContent = vn1(len1(keHoach(c, { kv: d.kv }, s).tbCan)); }); ketQua(); };
+      c.nganh.forEach(([ten, s]) => { box.querySelector(`[data-dt-tb="${CSS.escape(ten)}"]`).textContent = tbChu(c, s); }); ketQua(); };
     box.querySelector(".dt-nhap").onclick = e => { const b = e.target.closest("[data-dt-doi5]"); if (!b) return; e.preventDefault(); const i = box.querySelector(`[data-dd="${b.dataset.dtDoi5}"]`); i.value = vn(lam2(so(i.value) / 2)); i.oninput(); i.focus(); };
     box.querySelectorAll("[data-dt-dung]").forEach(b => b.onclick = e => { e.preventDefault(); const i = box.querySelector(`[data-dd="${b.dataset.dtDung}"]`); i.value = b.dataset.v; i.oninput(); });
   }
@@ -262,8 +271,17 @@ export function taoTinhDiem(box, o) {
   function ketQua() {
     const c = cachXet(d.cach), nganh = timNganh(c, d.nganh), chuan = nganh[1], r = keHoach(c, d, chuan), kq = box.querySelector(".dt-kq");
     box.querySelector(".dt-muc").innerHTML = bangMuc(c);
-    c.nganh.forEach(([ten, s]) => { const e = box.querySelector(`[data-dt-so="${CSS.escape(ten)}"]`), x = r.trong.length ? null : keHoach(c, d, s); e.textContent = !x ? "" : x.du ? "Đủ điểm" : x.con ? `Thiếu ${vn2(x.con)}` : "Chưa qua điểm sàn"; e.className = x ? x.du ? "du" : "thieu" : ""; });
-    const dau = `<h3><i>4</i>Em cần thêm gì để đỗ?</h3>` + (nganh[3] ? `<p class="dt-bao">Dự kiến 2027 ngành này xét Khối ${nganh[3]}. Em thi năm 2027 thì học theo Khối ${nganh[3]} và xem đề án của trường.</p>` : "");
+    c.nganh.forEach(([ten, s]) => { const e = box.querySelector(`[data-dt-so="${CSS.escape(ten)}"]`), x = r.trong.length || s == null ? null : keHoach(c, d, s); e.textContent = !x ? "" : x.du ? "Đủ điểm" : x.con ? `Thiếu ${vn2(x.con)}` : "Chưa qua điểm sàn"; e.className = x ? x.du ? "du" : "thieu" : ""; });
+    const dau = `<h3><i>4</i>Em cần thêm gì để đỗ?</h3>`;
+    if (r.chuaCo) {   // ngành mới đổi khối: không có điểm chuẩn để so, chỉ báo tổng điểm và môn nên nâng
+      const cs = c.nganh.map(n => n[1]).filter(x => x != null), thieu = r.trong.length;
+      kq.innerHTML = dau + `<p class="dt-bao">${esc(d.nganh)} mới chuyển sang ${esc(c.khoi)} từ kỳ 2027 nên chưa có điểm chuẩn. Tham khảo: năm 2026 các ngành ${esc(c.khoi)} của trường lấy từ ${vn2(Math.min(...cs))} đến ${vn2(Math.max(...cs))}/${c.thang}.</p>`
+        + (thieu ? `<p class="muted">Nhập đủ điểm để xem tổng điểm và môn nên nâng trước.</p>` : `<div class="dt-tong"><p><span>Tổng điểm của em</span><b class="num">${vn2(r.hienTai)}</b><small>/${c.thang}</small></p></div>
+        ${r.hutVe ? `<p class="dt-bao">Phần vẽ của em mới ${vn1(r.tongVe)}. ${KHU_VUC[d.kv][0]} phải từ ${r.sanTong} điểm trường mới xét.</p>` : ""}
+        ${r.nang.length ? `<h4>Nên nâng theo thứ tự này</h4><ol class="dt-nang">${r.nang.map(m => motMon(m, `${thangMon(m, m.co)} → <b>${thangMon(m, m.can)}</b>`)).join("")}</ol>` : `<p>Các môn đều từ 7 trở lên. Em giữ nhịp và nâng thêm bài vẽ.</p>`}`);
+      kq.querySelectorAll("[data-dt-mon]").forEach(b => b.onclick = () => { const m = r.mon.find(x => x.k === b.dataset.dtMon); o.moMon(m.loai, m.co)?.mo(); });
+      return;
+    }
     if (r.trong.length) {
       const het = r.trong.length === r.mon.length;
       kq.innerHTML = dau + (r.can == null ? `<p>Với điểm đã nhập, các môn còn lại đạt tối đa cũng chưa đủ ${vn2(chuan)} điểm của ngành ${esc(d.nganh)}. Em cần nâng môn đã nhập hoặc chọn ngành khác.</p>`
@@ -286,5 +304,5 @@ export function taoTinhDiem(box, o) {
   }
   ve();
   return { khoi(k) { const c = cachXet(d.cach); if (c.khoi === "Khối " + k) return; d.cach = (CACH_XET.find(x => x.truong === c.truong && x.khoi === "Khối " + k) || CACH_XET.find(x => x.khoi === "Khối " + k)).id; doi("[data-dt-truong]"); },
-    ve(moi) { if (moi) d = { ...d, ...moi }; if (!box.contains(document.activeElement) || !document.activeElement.matches("input")) ve(); } };
+    ve(moi) { if (moi) d = { ...d, ...chuyenKhoi(moi) }; if (!box.contains(document.activeElement) || !document.activeElement.matches("input")) ve(); } };
 }
