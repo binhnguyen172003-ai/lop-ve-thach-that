@@ -218,7 +218,7 @@ export function taoTinhDiem(box, o) {
         <div class="dt-nhap"><p class="dt-nhom"><b>Văn hoá</b><span>${esc(c.laVh)} · tối đa ${toi(false)}/${c.thang}</span></p>${c.vh.map(([k, ten, loai]) => o1(k, ten, 10, loai)).join("")}
         <p class="dt-nhom"><b>Bài vẽ</b><span>tối đa ${toi(true)}/${c.thang}</span></p>${c.ve.map(x => o1(...x)).join("")}
         <p class="dt-nhom"><b>Ưu tiên khu vực</b><span>theo trường THPT em học lâu nhất</span></p>
-        <label><span>Khu vực của em<small data-dt-phu="kv">${kvChu()}</small></span><select data-dt-kv>${[["", "Chưa rõ"], ...Object.entries(KHU_VUC).map(([k, x]) => [k, x[0]])].map(([k, ten]) => `<option value="${k}"${(d.kv || "") === k ? " selected" : ""}>${ten}</option>`).join("")}</select></label></div></section>
+        <label><span>Khu vực của em<small data-dt-phu="kv">${kvChu()}</small></span><select data-dt-kv>${[["", "Chưa rõ"], ...["1", "2nt", "2", "3"].map(k => [k, KHU_VUC[k][0]])].map(([k, ten]) => `<option value="${k}"${(d.kv || "") === k ? " selected" : ""}>${ten}</option>`).join("")}</select></label></div></section>
       <section class="dt-b dt-kq" role="status" aria-live="polite"></section></div>
       <section class="dt-b dt-muc" aria-labelledby="dt-muc-t"></section></div>`;
     box.dataset.cach = c.id; ketQua();
