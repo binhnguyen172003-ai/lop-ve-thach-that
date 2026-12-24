@@ -5215,3 +5215,5 @@ main:not(#v-home) section h2{background:none;-webkit-text-fill-color:currentColo
 .lt-t{font-weight:600;font-size:.88rem;color:var(--graphite)}.lt-n{display:grid;gap:2px;min-width:0}.lt-n b{font-weight:600;line-height:1.4}.lt-n small{color:var(--graphite);font-size:.86rem;line-height:1.45}.lt-n em{font-style:normal;font-size:.84rem;font-weight:600;color:var(--accent)}.lt-s{font-size:.9rem;color:var(--graphite);white-space:nowrap}
 .lt-cd li.dang{background:color-mix(in srgb,var(--accent) 12%,transparent);border-radius:10px;padding-inline:12px}.lt-cd li.tc b{font-weight:500}
 @media(max-width:560px){.lt-nhip>span{flex-basis:100%;margin:0}.lt-cd li{grid-template-columns:minmax(0,1fr) auto}.lt-t{grid-column:1/-1}}
+/* Tự nhắc qua Gmail */
+.kb-thu{padding:14px 16px}.kb-thu>summary{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}.kb-thu>summary::after{content:"▾";margin-left:auto;color:var(--graphite)}.kb-thu[open]>summary::after{transform:rotate(180deg)}.kb-thu p{margin:8px 0;line-height:1.55}.kb-thu .tabs{margin:14px 0 0}

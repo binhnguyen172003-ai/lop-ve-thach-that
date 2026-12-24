@@ -1,6 +1,7 @@
 import { dangNghi } from "./tam-nghi.js?v=20261223";
 import { tinKipBai } from "./nhac-hoc.js?v=20261222kip";
 import { tinNghi, TEN_GOI_Y } from "./dieu-chinh.js?v=20261222dc";
+import { thuCham } from "./nhac-cham.js?v=20261224a";
 // KIỂM TRA BÀI & TRỢ LÝ BÁO CÁO: gom bài mới gửi, duyệt nhanh, bạn chậm bài, tiến độ từng em.
 // Phần tính toán không đụng tới trang web nên kiểm thử riêng được.
 export const LOAI_BAI = { lop: "Bài trên lớp", nha: "Bài về nhà" };
@@ -90,7 +91,7 @@ export function theTienDoEm(dong, esc) {
 
 /* ---------- Bảng dành cho giáo viên ---------- */
 export function taoKiemBai(c) {   // c: { esc, lay, linkAnh, luuDuyet, guiTin, toast }
-  const { esc } = c; let tab = "cho", coSo = "", loai = "", hop = null, choVe = false;
+  const { esc } = c; let moThu = false, mocXem = 3, tab = "cho", coSo = "", loai = "", hop = null, choVe = false;
   const mo = new Set(), chuaDat = {}, ghi = {}, tin = {}, dang = new Set(), daGui = new Set();
   const khoa = d => d.h.id + "|" + d.r.id;
   const gio = t => t > 1 ? new Date(t).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" }) : "";
@@ -132,6 +133,17 @@ export function taoKiemBai(c) {   // c: { esc, lay, linkAnh, luuDuyet, guiTin, t
       ${mo.has(k) ? `<div class="kb-form"><label>Tin gửi riêng cho ${esc(e.r.ten || "")} (sửa được)<textarea rows="6" maxlength="1000" data-kb-tin="${esc(k)}">${esc(tin[k] ?? (tin[k] = mau()))}</textarea></label>
         <div class="kb-nut"><button type="button" class="btn small primary" data-kb-guitin="${esc(k)}" ${dang.has(k) ? "disabled" : ""}>Gửi qua web</button><button type="button" class="btn small" data-kb-chep="${esc(k)}">Chép tin</button>${/^0\d{9}$/.test(sdt) ? `<a class="btn small" target="_blank" rel="noopener" href="https://zalo.me/${sdt}">Mở Zalo ↗</a>` : ""}</div></div>` : ""}</article>`;
   }
+  // Tự nhắc qua Gmail: chỉ quản lý thấy. c.nhacCham = { cauHinh() → { bat } hoặc null khi chưa đọc xong, luu(bat), ds() → [{ ten, n }], mau() → buổi mẫu }
+  function hopThu() {
+    const nc = c.nhacCham, ch = nc && nc.cauHinh(); if (!ch) return "";
+    const ds = nc.ds(), co = ds.filter(x => x.n).sort((a, b) => b.n - a.n), chua = ds.filter(x => !x.n), thu = thuCham({ ten: "Nguyễn An", moc: mocXem, n: mocXem, buoi: nc.mau() });
+    return `<details class="card kb-thu"${moThu ? " open" : ""}><summary><b>Tự nhắc qua Gmail</b><span class="chip ${ch.bat ? "ok" : "line"}">${ch.bat ? "Đang bật" : "Đang tắt"}</span></summary>
+      <label class="cc-tick"><input type="checkbox" data-kb-bat${ch.bat ? " checked" : ""}> <b>Gửi Gmail cho em chậm bài</b></label>
+      <p class="muted">Khoảng 6h sáng, khi em chưa nộp bài đủ 3, 7, 14, 21, 28 ngày. Mỗi mốc một thư, em nộp bài là đếm lại từ đầu. Em tạm nghỉ và ngày lớp nghỉ thì không gửi. ${ch.bat ? "" : "Đếm từ hôm bật nên thư đầu tiên đi sau 3 ngày."}</p>
+      ${co.length ? `<p><b>${co.length} em</b> từ 3 ngày chưa nộp bài: ${co.slice(0, 12).map(x => `${esc(x.ten)} (${x.n} ngày)`).join(", ")}${co.length > 12 ? "…" : ""}.</p>` : ""}${chua.length ? `<p><b>${chua.length} em</b> chưa nộp bài nào trên web${chua.length <= 12 ? ": " + chua.map(x => esc(x.ten)).join(", ") : ""}.</p>` : ""}
+      <div class="tabs" role="group" aria-label="Xem thư mẫu">${[3, 7, 14].map(m => `<button type="button" class="tab" data-kb-moc="${m}" aria-pressed="${m === mocXem}" aria-selected="${m === mocXem}">Thư ${m} ngày</button>`).join("")}</div>
+      <div class="hc-thu"><b>${esc(thu.tieuDe)}</b><p>${esc(thu.noiDung).replace(/\n/g, "<br>")}</p></div></details>`;
+  }
   function bangSat(sat) {
     if (!sat) return trong("Đang tải điểm danh và tiến độ…");
     const vang = sat.filter(laVang).sort((a, b) => b.nghi.n - a.nghi.n), con = sat.filter(e => !laVang(e) && e.goiY), chua = sat.filter(e => !e.nghi).length;
@@ -155,7 +167,7 @@ export function taoKiemBai(c) {   // c: { esc, lay, linkAnh, luuDuyet, guiTin, t
     const ae = document.activeElement; if (ae && hop.contains(ae) && ae.matches("input,textarea")) { choVe = true; return; }
     choVe = false;
     const { dong, homNay, homework, roster, progress, kip: kipAll = [], sat: satAll = null } = du(), kip = kipAll.filter(e => !coSo || String(e.r.coso || "").includes(coSo)), sat = satAll && satAll.filter(e => !coSo || String(e.r.coso || "").includes(coSo));
-    if (!homework.length || !roster.length) { hop.innerHTML = ""; return; }
+    if (!homework.length || !roster.length) { const t = roster.length ? hopThu() : ""; hop.innerHTML = t && `<section class="kb"><div class="kb-dau"><h2>Kiểm tra bài</h2></div>${t}</section>`; if (t) gan(); return; }   // chưa giao bài riêng nào thì vẫn bật được thư nhắc theo giáo trình
     const hn = dong.filter(d => ngayVNCua(d.nop) === homNay).sort((a, b) => b.nop - a.nop), cho = dong.filter(d => d.tt === "cho").sort((a, b) => a.nop - b.nop);
     const em = theoEm(dong), cham = em.filter(e => e.t.no.length), thieu = dong.filter(d => d.tt === "chua" || d.tt === "tre");
     const tabs = [["cho", "Chờ duyệt", cho.length], ["homnay", "Gửi hôm nay", hn.length], ["cham", "Cần nhắc", cham.length], ["kip", "Có lịch, chưa bài", kip.length], ["sat", "Theo sát", sat ? sat.filter(laVang).length : ""], ["chua", "Chưa nộp", thieu.length], ["ngay", "Theo ngày", ""], ["tiendo", "Tiến độ", em.length]];
@@ -164,7 +176,7 @@ export function taoKiemBai(c) {   // c: { esc, lay, linkAnh, luuDuyet, guiTin, t
       <div class="kb-loc"><div class="tabs" role="group" aria-label="Xem theo">${tabs.map(([k, t, n]) => `<button type="button" class="tab" data-kb-tab="${k}" aria-selected="${tab === k}" aria-pressed="${tab === k}">${t} <span>${n}</span></button>`).join("")}</div>
         <select data-kb-cs aria-label="Cơ sở">${[["", "Cả 2 cơ sở"], ["Bình Phú", "Bình Phú"], ["Kim Quan", "Kim Quan"]].map(([v, t]) => `<option value="${v}"${v === coSo ? " selected" : ""}>${t}</option>`).join("")}</select>
         <select data-kb-loai aria-label="Loại bài">${[["", "Mọi loại bài"], ...Object.entries(LOAI_BAI)].map(([v, t]) => `<option value="${v}"${v === loai ? " selected" : ""}>${t}</option>`).join("")}</select></div>
-      <div class="kb-ds">${tab === "sat" ? bangSat(sat) : tab === "cho" ? cho.map(dongBai).join("") || trong("Không còn bài nào chờ duyệt.") : tab === "homnay" ? hn.map(dongBai).join("") || trong("Hôm nay chưa có bạn nào gửi bài.") : tab === "cham" ? cham.map(dongCham).join("") || trong("Không có bạn nào chậm bài.") : tab === "kip" ? (kip.length ? `<p class="muted kb-trong">Bạn có lịch buổi hôm nay, buổi đã xong mà chưa nộp bài nào trong ngày. Tin nhắn ghi sẵn bài về nhà của buổi em đang học.</p>${kip.map(dongKip).join("")}` : trong("Bạn nào có lịch hôm nay đều đã có bài.")) : tab === "chua" ? chuaNop(dong) : tab === "ngay" ? bangNgay(baoCaoNgay(dong, progress, homNay), em.length) : bangEm(em)}</div></section>`;
+      <div class="kb-ds">${tab === "sat" ? bangSat(sat) : tab === "cho" ? cho.map(dongBai).join("") || trong("Không còn bài nào chờ duyệt.") : tab === "homnay" ? hn.map(dongBai).join("") || trong("Hôm nay chưa có bạn nào gửi bài.") : tab === "cham" ? hopThu() + (cham.map(dongCham).join("") || trong("Không có bạn nào chậm bài.")) : tab === "kip" ? (kip.length ? `<p class="muted kb-trong">Bạn có lịch buổi hôm nay, buổi đã xong mà chưa nộp bài nào trong ngày. Tin nhắn ghi sẵn bài về nhà của buổi em đang học.</p>${kip.map(dongKip).join("")}` : trong("Bạn nào có lịch hôm nay đều đã có bài.")) : tab === "chua" ? chuaNop(dong) : tab === "ngay" ? bangNgay(baoCaoNgay(dong, progress, homNay), em.length) : bangEm(em)}</div></section>`;
     gan();
   }
   async function duyet(k, dat) {
@@ -179,6 +191,8 @@ export function taoKiemBai(c) {   // c: { esc, lay, linkAnh, luuDuyet, guiTin, t
     const moi = (s, f) => hop.querySelectorAll(`[${s}]`).forEach(b => f(b, b.getAttribute(s)));
     const chep = async (t, ok) => { try { await navigator.clipboard.writeText(t); c.toast(ok); } catch (e) { c.toast("Máy không cho chép tự động.", "err"); } };
     moi("data-kb-tab", (b, v) => b.onclick = () => { tab = v; ve(); });
+    hop.querySelectorAll(".kb-thu").forEach(d => d.addEventListener("toggle", () => { moThu = d.open; })); moi("data-kb-moc", (b, v) => b.onclick = () => { mocXem = +v; ve(); });
+    moi("data-kb-bat", b => b.onchange = async () => { const bat = b.checked; b.disabled = true; try { await c.nhacCham.luu(bat); c.toast(bat ? "Đã bật nhắc qua Gmail ✓" : "Đã tắt nhắc qua Gmail."); } catch (e) { c.toast("Chưa lưu được. Kiểm tra mạng rồi bấm lại.", "err"); } b.blur(); ve(); });
     moi("data-kb-cs", b => b.onchange = () => { coSo = b.value; b.blur(); ve(); }); moi("data-kb-loai", b => b.onchange = () => { loai = b.value; b.blur(); ve(); });
     moi("data-kb-dat", (b, k) => b.onclick = () => duyet(k, true)); moi("data-kb-gui", (b, k) => b.onclick = () => duyet(k, false));
     const bat = (b, k) => b.onclick = () => { mo.has(k) ? mo.delete(k) : mo.add(k); ve(); };

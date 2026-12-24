@@ -31,6 +31,10 @@ jobs:
       - name: Lấy ghim Pinterest mới
         continue-on-error: true
         run: node scripts/pin-moi.mjs
+      # Danh sách buổi cho thư nhắc bạn chậm bài. Lỗi thì thư vẫn gửi, chỉ thiếu tên bài.
+      - name: Danh sách buổi học
+        continue-on-error: true
+        run: node scripts/buoi-json.mjs
       # Gắn mã phiên bản mới vào đường dẫn file, để trình duyệt luôn tải bản mới nhất.
       - name: Gắn mã phiên bản
         run: sed -i -E "s/\?v=[0-9A-Za-z]+/?v=${GITHUB_SHA::8}/g" index.html assets/js/*.js

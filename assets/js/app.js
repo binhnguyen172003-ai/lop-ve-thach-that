@@ -5,9 +5,10 @@ const ngayThiHV = hv => ngayThiKhoa(hv, (MUC_TIEU.ngayThi[khoiOf(hv)] || MUC_TIE
 import { MAU_DE, veDe, xuatDe } from "./de-thi.js?v=20261221khoa";
 import { DRIVE_BAI_TAP, NOP_DRIVE_URL, NOP_DRIVE_THU_MUC, la2K9, driveURL } from "./drive-bai-tap.js?v=20261021drive";
 import { taoTinhDiem, cachXet, tomTatMucTieu } from "./diem-do.js?v=20261224c";
-import { taoKiemBai, theTienDoEm, gomBai, tinhChoEm, loaiBai, LOAI_BAI as TEN_LOAI_BT, baiMoiNop, ngayVNCua } from "./kiem-bai.js?v=20261222dc";
+import { taoKiemBai, theTienDoEm, gomBai, tinhChoEm, loaiBai, LOAI_BAI as TEN_LOAI_BT, baiMoiNop, ngayVNCua } from "./kiem-bai.js?v=20261224a";
 import { buoiCuaLop, buoiHomNay, maBuoi, veRoi, nhacHoc, nhacKipBai, bayNgay, suKienLich, linkGoogleLich, tepLich, tuDonHocThu } from "./nhac-hoc.js?v=20261222kip";
 import { tinhNghi, goiYBai, nhacNghi, meoNgay } from "./dieu-chinh.js?v=20261222loi";
+import { tinhCham } from "./nhac-cham.js?v=20261224a";
 import { dangNghi, sapNghi, dotNghi, ngayTrongNghi, datNghi, hocLai, nhanNghi, congNgay } from "./tam-nghi.js?v=20261223";
 import { loiNhanAnh, buoiCua } from "./loi-nhan.js?v=20261222mot";
 import { batDay, trangThaiDay } from "./day-tb.js?v=20261222";
@@ -3001,13 +3002,23 @@ async function danhDauXuatSac(c) {
 }
 /* Đánh giá bài: bảng tổng hợp theo từng bài, cho giáo viên và quản lý */
 let kiemBaiM = null;
+/* Thư nhắc bạn chậm bài (giaotrinh/_nhacbai: { bat, tu }). Code.gs đọc và gửi lúc 6h sáng */
+let nbCauHinh = null, nbCua = "";
+async function taiNhacBai() {
+  if (!isAdmin || !db || nbCua === mail) return; const chu = nbCua = mail;
+  try { const d = (await getDoc(doc(db, "giaotrinh", "_nhacbai"))).data() || {}; if (mail !== chu) return; nbCauHinh = d; veKiemBai(); } catch (e) { if (mail === chu) nbCua = ""; }
+}
+async function luuNhacBai(bat) { const d = { bat, tu: todayVN(), luc: Date.now(), nguoi: mail }; await timed("Lưu nhắc bài", setDoc(doc(db, "giaotrinh", "_nhacbai"), d)); nbCauHinh = d; }
+const dsCham = () => { const hom = todayVN(); return roster.filter(r => r.vaiTro !== "giaovien" && !teachers.some(t => t.id === r.id) && r.nghiHoc !== true && !dangNghi(r, hom)).map(r => { const p = progressAll[r.id] || {}, c = tinhCham({ hom, nop: ngayNopCua(p), ve: Object.keys(p.veNgay || {}).filter(k => p.veNgay[k]), vao: ngayVNCua(r.duyetLuc), hocLai: dotNghi(r).map(n => n.den), ngayNghi }); return c && (c.moc || !c.n && !ngayNopCua(p).length) ? { ten: r.ten || r.id, n: c.n } : null; }).filter(Boolean); };
 function veKiemBai() {
   let box = $("#kiem-bai");
   if (!box) { box = document.createElement("div"); box.id = "kiem-bai"; $("#hw-overview").after(box); }
   const homNay = ngayVietNam();
   if (!isTeacher) { if (box.previousElementSibling !== $("#hw-workspace")) $("#hw-workspace").after(box); box.innerHTML = myHv ? theTienDoEm(gomBai({ homework, roster: [{ ...myHv, id: mail }], progress: { [mail]: myProgress }, feedback: { [mail]: myFeedback }, homNay, giaoCho }), esc) : ""; return; }
   if (box.previousElementSibling !== $("#hw-overview")) $("#hw-overview").after(box);
+  taiNhacBai();
   kiemBaiM ||= taoKiemBai({ esc, toast,
+    nhacCham: { cauHinh: () => isAdmin && nbCauHinh, luu: luuNhacBai, ds: dsCham, mau: () => (dsBuoiNhac && dsBuoiNhac[2] ? { mon: "Hình hoạ cơ bản", ...dsBuoiNhac[2] } : null) },
     lay: () => { const hs = roster.filter(r => r.vaiTro !== "giaovien" && !teachers.some(t => t.id === r.id)); return { homework, roster: hs, progress: progressAll, feedback: feedbackAll, homNay: ngayVietNam(), giaoCho: nhanBai, kip: dsKipBai(hs.filter(r => !dangNghi(r, todayVN()))), sat: dsTheoSat(hs.filter(r => !dangNghi(r, todayVN()))) }; },
     linkAnh: (uid, hid) => (nutChua(uid, hid) + driveBaiLink(progressAll[uid], hid)) || anhTrongBai(uid, hid),
     luuDuyet: luuDuyetBai,
