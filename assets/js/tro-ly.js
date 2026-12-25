@@ -520,7 +520,8 @@ function chao() {
   const ten = (nguoi && nguoi.ten) ? esc(nguoi.ten.split(" ").slice(-1)[0]) : "đồng chí hoạ sĩ";
   if (nguoi?.vaiTro === "ql") return themTin(true, `Chào anh ${ten}! Anh nhắn việc như nói chuyện, Chì hiện ra sẽ làm gì, anh bấm <b>Làm luôn</b> thì mới lưu.<ul><li>Linh dạy thay Đức tối mai</li><li>Bỏ ca sáng Chủ nhật ở Kim Quan</li><li>Lớp nghỉ ngày 1/1</li><li>Thông báo: mai lớp vẽ tượng</li></ul>`);
   if (nguoi?.vaiTro === "hv") {
-    const t = themTin(true, `<p>Chào ${ten}! <b>Bé Chì</b> đây ✏️ Hỏi Chì em cần làm gì, học tới đâu, điểm bao nhiêu, hay cách dùng web đều được.</p>${luoiMuc(mucCua("hv").filter(m => m.chinh))}`), mail = nguoi.mail;
+    const t = themTin(true, `<p>Chào ${ten}! <b>Bé Chì</b> đây ✏️ Hỏi Chì em cần làm gì, học tới đâu, điểm bao nhiêu, hay cách dùng web đều được.</p>${luoiMuc(mucCua("hv").filter(m => m.chinh))}<button type="button" class="tl-lich-nut tl-xem-tim" data-xem-tim>🧭 Xem tất cả mục</button>`), mail = nguoi.mail;
+    t.querySelector("[data-xem-tim]")?.addEventListener("click", () => document.querySelector('#tl-chat [data-tab="tim"]')?.click());
     layHoiDap().then(m => { const c = nguoi?.mail === mail && m?.chaoEm(window.__emHoc?.()); if (c) t.querySelector("p").insertAdjacentHTML("afterend", `<p class="tl-viec">${dam(c)}</p>`); }); return;
   }
   themTin(true, `Chào ${ten}! <b>Bé Chì</b> đây ✏️ Tìm mục nào thì bấm nút bên dưới, hoặc gõ kiểu “nộp bài ở đâu”, Chì đưa tới tận nơi. Hỏi về bài vẽ, lịch thi, tiến độ học cũng được nha!${luoiMuc(mucCua(vaiTro()).filter(m => m.chinh))}`);

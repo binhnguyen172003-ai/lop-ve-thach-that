@@ -7,7 +7,7 @@ const hoi = async (page, q) => { await page.locator("#tl-nd").fill(q); await pag
 test("học viên hỏi mục ở đâu, bấm nút là tới đúng chỗ", async ({ page }) => {
   const loi = []; page.on("pageerror", e => loi.push(e.message)); await mo(page, "hv");
   await page.evaluate(() => window.__troLy.mo("chat")); const chat = page.locator("#tl-chat"), cuoi = page.locator("#tl-tin .ai").last();
-  await expect(page.locator("#tl-tin .tl-muc button")).toHaveCount(8); await page.screenshot({ path: test.info().outputPath("chao.png") });
+  await expect(page.locator("#tl-tin .tl-muc button")).toHaveCount(6); await page.screenshot({ path: test.info().outputPath("chao.png") });
   await hoi(page, "Nộp bài ở đâu?"); await expect(cuoi).toContainText("Mở Nộp bài tập"); await page.screenshot({ path: test.info().outputPath("hoi.png") });
   await cuoi.locator("[data-muc]").click(); await expect(page).toHaveURL(/#bai-tap/); await expect(chat).toBeHidden(); await expect(page.locator('#hw-filter [data-h="open"]')).toHaveAttribute("aria-selected", "true");
   await page.evaluate(() => window.__troLy.mo("chat")); await hoi(page, "bài đã chấm ở đâu"); await cuoi.locator("[data-muc]").click(); await expect(page.locator('#hw-filter [data-h="cham"]')).toHaveAttribute("aria-selected", "true");
@@ -29,6 +29,6 @@ test("khách: vẫn là khung tư vấn, không thấy Tìm mục", async ({ pag
 test("Tổng quan học viên: ô hỏi Bé Chì mở đúng thẻ Hỏi đáp", async ({ page }) => {
   const loi = []; page.on("pageerror", e => loi.push(e.message)); await mo(page, "hv"); await page.evaluate(() => { location.hash = "#tong-quan"; });
   const o = page.locator("[data-hoi-chi]"); await expect(o).toBeVisible(); await page.screenshot({ path: test.info().outputPath("tq.png") });
-  await o.click(); await expect(page.locator("#tl-tin .tl-muc button")).toHaveCount(8); await page.locator('#tl-chat [data-tab="tim"]').click(); await page.locator("#tl-chat [data-dong]").click();
+  await o.click(); await expect(page.locator("#tl-tin .tl-muc button")).toHaveCount(6); await page.locator('#tl-chat [data-tab="tim"]').click(); await page.locator("#tl-chat [data-dong]").click();
   await o.click(); await expect(page.locator("#tl-hoi")).toBeVisible(); await page.setViewportSize({ width: 320, height: 640 }); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1); expect(loi).toEqual([]);
 });

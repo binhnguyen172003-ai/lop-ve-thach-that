@@ -442,6 +442,7 @@ $$("#nav-phan [data-p]").forEach(b => b.onclick = () => {
   const dong = () => { p.hidden = true; na.setAttribute("aria-expanded", "false"); };
   na.addEventListener("click", e => {
     if (!na.classList.contains("has-ka")) return;
+    if (document.body.classList.contains("co-tab") && matchMedia("(max-width:760px)").matches) return;   // điện thoại: các mục đã ở thanh dưới và nút Thêm, ảnh đại diện chỉ mở Tài khoản
     e.preventDefault();
     if (!p.hidden) return dong();
     p.innerHTML = $$("#acc-nav [data-acc]").filter(a => !a.hidden).map(a => `<a role="menuitem" href="${a.getAttribute("href")}">${a.innerHTML}</a>`).join("");
@@ -4486,7 +4487,12 @@ function moMucThem() {
   if (!isTeacher) muc.unshift('<button type="button" data-tinh-diem><i aria-hidden="true">🎯</i>Tính điểm</button>');
   if (!isTeacher) muc.push(...[["#lich-hoc", "📅", "Lịch học"], ["#hoa-cu", "🛒", "Đặt hoạ cụ"], ["#xep-hang", "🏆", "Hạng của em"], ["#noi-bat", "🖼️", "Bài vẽ của lớp"], [PINTEREST, "📌", "Bài mẫu"], ["#khoa-hoc", "🎬", "Khoá học"], ["#ebook", "📖", "eBook"]].map(([h, i, t]) => `<a href="${esc(h)}"${h.startsWith("#") ? "" : ' target="_blank" rel="noopener"'}><i aria-hidden="true">${i}</i>${t}</a>`));
   if (window.__troLy?.mo) muc.unshift('<button type="button" data-tl="chat"><i aria-hidden="true">✏️</i>Hỏi Bé Chì</button>');   // đứng đầu: không biết mục nằm đâu thì hỏi Chì
-  const { el, dong } = moHop(`<h3>Các mục khác</h3><div class="them-luoi">${muc.join("")}</div>`, "Các mục khác");
+  // Học viên: chia nhóm cho dễ tìm. Anh chị giữ một lưới như cũ
+  const NHOM = [["", ["data-tl=\"chat\"", "data-tl=\"nhac\""]], ["Lớp", ["#lam-viec", "#lich-hoc", "#hoa-cu", "#van-hanh"]], ["Thi cử", ["data-tinh-diem", "#xep-hang", "#de-thi"]], ["Xem thêm", [""]]];
+  const nhomCua = h => NHOM.findIndex(([, k]) => k.some(x => x && h.includes(x.startsWith("#") ? `href="${x}"` : x))), chia = NHOM.map(() => []);
+  if (!isTeacher) muc.forEach(h => chia[nhomCua(h) < 0 ? 3 : nhomCua(h)].push(h));
+  const luoi = isTeacher ? `<div class="them-luoi">${muc.join("")}</div>` : NHOM.map(([t], i) => chia[i].length ? `${t ? `<h4 class="them-nhom">${t}</h4>` : ""}<div class="them-luoi">${chia[i].join("")}</div>` : "").join("");
+  const { el, dong } = moHop(`<h3>Các mục khác</h3>${luoi}`, "Các mục khác");
   el.querySelector("[data-tinh-diem]")?.addEventListener("click", () => { dong(); setTimeout(moTinhDiem, 60); });
   el.querySelectorAll("[data-tl]").forEach(b => b.onclick = () => { dong(); setTimeout(() => window.__troLy.mo(b.dataset.tl), 60); });
 }
@@ -4630,7 +4636,7 @@ function renderDash(show) {
           ${tiep ? `<p class="dash-tiep">Tiếp theo: <b>${esc(tiep.ten)}</b><span class="muted">${esc(dang.ten)}</span></p><button class="btn primary small" type="button" ${tiep.buoi ? `data-dmon="${esc(dang.ten)}"` : `data-dtiep="${esc(tiep.id)}"`}>Học tiếp →</button>` : tong ? `<p class="muted">🎉 Em đã học xong các khoá được cấp.</p>` : ""}</section>
         ${mon.length ? `<section class="dash-o dash-lt"><h2>Lộ trình của em</h2><div class="dash-mons">${mon.map(m => `<button type="button" class="dash-monb${m === dang ? " on" : ""}" data-dmon="${esc(m.ten)}"><b>${esc(m.ten)}</b><small class="num">${m.xong}/${m.tong}${m.dv || " bài"}</small></button>`).join("")}</div></section>` : ""}
       </div></details>
-      <div class="dash-nhanh" role="navigation" aria-label="Truy cập nhanh">${[["#bai-tap", "📝", "Bài tập"], ["#giao-trinh", "📚", "Giáo trình"], [PINTEREST, "📌", "Bài mẫu Pinterest"], ["#de-thi", "🗂️", "Đề thi"], ["#noi-bat", "🖼️", "Bài vẽ"], ["#xep-hang", "🏆", "Xếp hạng"]].map(([h, i, t]) => `<a href="${esc(h)}"${h.startsWith("#") ? "" : ` target="_blank" rel="noopener"`}><i aria-hidden="true">${i}</i>${t}</a>`).join("")}</div>`;
+`;
     box.querySelector("[data-hoi-chi]").onclick = () => troLyPromise.then(() => window.__troLy ? window.__troLy.mo("hoi") : toast("Bé Chì chưa tải xong. Kiểm tra mạng rồi thử lại.", "err"));   // Chì tải sau trang nên chờ có mới mở
     box.querySelector("[data-tinh-diem]").onclick = moTinhDiem;
     box.querySelector("[data-lich-hoc]").onclick = () => { location.hash = "#lich-hoc"; };

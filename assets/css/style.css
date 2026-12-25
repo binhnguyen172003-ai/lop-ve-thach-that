@@ -5564,3 +5564,9 @@ body:has(#tl-chat:not([hidden])) #toast{top:calc(10px + env(safe-area-inset-top,
 .tl-hc summary b{white-space:nowrap}.tl-hc p{margin:0 0 10px}
 /* Giữ sẵn chỗ cho phần tải sau, để nội dung bên dưới không bị đẩy xuống khi đang xem */
 @media(max-width:640px){#noi-bat.giu-cho:not(.dang-gap){min-height:868px}#lt-body.giu-cho{min-height:1900px}#dd-box:empty{min-height:1990px}}
+
+/* Bảng Thêm của học viên: chia nhóm (25/12/2026) */
+.them-nhom{margin:16px 0 0;font-size:.8rem;font-weight:700;color:var(--graphite)}
+.them-nhom+.them-luoi{margin-top:8px}
+
+.tl-xem-tim{margin-top:8px}
