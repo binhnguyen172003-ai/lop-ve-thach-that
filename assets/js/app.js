@@ -27,7 +27,7 @@ import { createResourceCache } from "./resource-cache.js?v=20261013resourceFast"
 import { soSanhTenHocVien } from "./ten-hoc-vien.js?v=20261010bs";
 import { GO_KHOI_CA, thuocDanhSachCa, hayHocCa } from "./danh-sach-ca.js?v=20261223a";
 import * as vanTay from "./van-tay.js?v=20261013removed";
-import { NOI_QUY, NOI_QUY_BAN, LIEN_HE, NAM_THI, LICH_THI, BO_LOC_TRUONG, CA_HOC, THOI_GIAN_BIEU, BAI_VE, BANG_VANG, TRUONG, MUC_TIEU, GIAO_VIEN, VIDEO_BIA, BAI_NOI_BAT, THANH_TUU_TRAO, XP_THUONG, AVATAR, SO_DU_THI, HOA_CU, BAN_TIN, SAN_PHAM, LICH_THI_CAP_NHAT, DO_MANG, MANG_XA_HOI } from "../../data/noi-dung.js?v=20261225i";
+import { NOI_QUY, NOI_QUY_BAN, LIEN_HE, NAM_THI, LICH_THI, BO_LOC_TRUONG, CA_HOC, THOI_GIAN_BIEU, BAI_VE, BANG_VANG, TRUONG, MUC_TIEU, GIAO_VIEN, VIDEO_BIA, BAI_NOI_BAT, THANH_TUU_TRAO, XP_THUONG, AVATAR, SO_DU_THI, HOA_CU, BAN_TIN, SAN_PHAM, LICH_THI_CAP_NHAT, DO_MANG, MANG_XA_HOI } from "../../data/noi-dung.js?v=20261225p";
 
 // Firebase được tải riêng, để phần giới thiệu vẫn chạy kể cả khi mạng chậm hoặc chưa cấu hình.
 const FB = "https://www.gstatic.com/firebasejs/10.12.2/";
@@ -119,13 +119,13 @@ const sauKhungDau = fn => requestAnimationFrame(() => requestAnimationFrame(() =
   if ("requestIdleCallback" in window) window.requestIdleCallback(fn, { timeout: 2000 });
   else setTimeout(fn, 150);
 }));
-const troLyPromise = new Promise(resolve => sauKhungDau(() => resolve(import("./tro-ly.js?v=20261225n"))))
+const troLyPromise = new Promise(resolve => sauKhungDau(() => resolve(import("./tro-ly.js?v=20261225p"))))
   .catch(e => console.warn("Chưa tải được trợ lý", e));
 // Vận hành lớp: chỉ tải khi đã đăng nhập vào học
 let vanHanhP = null, vanHanhM = null;
 let tacVuP = null, tacVuM = null;
 const taiTacVu = () => tacVuP ||= import("./tac-vu.js?v=20261014audit1").then(m => tacVuM = m).catch(e => { tacVuP = null; console.warn("Chưa tải được phần tác vụ", e); });
-const taiVanHanh = () => vanHanhP ||= import("./van-hanh.js?v=20261225i").then(m => vanHanhM = m).catch(e => { vanHanhP = null; console.warn("Chưa tải được phần vận hành", e); });
+const taiVanHanh = () => vanHanhP ||= import("./van-hanh.js?v=20261225p").then(m => vanHanhM = m).catch(e => { vanHanhP = null; console.warn("Chưa tải được phần vận hành", e); });
 window.__appOk = true;
 document.querySelectorAll(".slow-bar").forEach(el => el.remove());
 
@@ -4967,7 +4967,7 @@ const gocHC = () => HOA_CU.map(({ ma, ten, loai, gia, can }) => ({ ma, ten, loai
 const cauHinhHC = () => ({ ds: hcM ? hcM.gopDS(hcCauHinh, gocHC()) : gocHC(), ngayMua: Array.isArray(hcCauHinh.ngayMua) && hcCauHinh.ngayMua.length ? hcCauHinh.ngayMua : [6, 1], nhac: !!hcCauHinh.nhac, tinCK: String(hcCauHinh.tinCK || ""), tk: hcCauHinh.tk && hcCauHinh.tk.so ? hcCauHinh.tk : null, mess: String(hcCauHinh.mess || (LIEN_HE.fanpage || "").split("/").filter(Boolean).pop() || "") });
 const phutVN = () => { const d = new Date(Date.now() + 7 * 36e5); return d.getUTCHours() * 60 + d.getUTCMinutes(); };
 function taiHoaCu() {
-  if (!hcM && !hcTai) hcTai = import("./hoa-cu.js?v=20261225n").then(m => { hcM = m;
+  if (!hcM && !hcTai) hcTai = import("./hoa-cu.js?v=20261225p").then(m => { hcM = m;
     hcHv = m.taoDatHoaCu({ ds: () => cauHinhHC().ds, ngayMua: () => cauHinhHC().ngayMua, nghi: () => ngayNghi, tinCK: () => cauHinhHC().tinCK, tk: () => cauHinhHC().tk, mess: () => cauHinhHC().mess, ten: () => (myHv && myHv.ten) || tenToi(), nhan: guiTinLop, hom: todayVN, phut: phutVN, khoi: () => khoiOf(myHv).replace("Cơ bản", ""), don: () => myProgress.hoaCu, bg: () => myFeedback._hc, moHop, toast, veLai: () => { renderTiles(); capNhatNhac(); }, luu: luuDonHC });
     renderTiles(); capNhatNhac(); veHoaCuQL(); }).catch(() => { hcTai = null; });
   if (db && mail && (approved || isTeacher) && hcCua !== mail) { hcCua = mail; hcXong = false; taiCauHinhHC(mail); }

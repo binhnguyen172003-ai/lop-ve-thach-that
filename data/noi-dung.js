@@ -315,7 +315,7 @@ export const AVATAR = {
 // can: các khoá nên mua món này (để trợ lý gợi ý)
 // KHÔNG ghi giá nhập vào đây: file này ai cũng đọc được.
 export const HOA_CU = [
-  { ma: "tui-koh", ten: "Bộ bút chì cho người mới (chì, tẩy và đồ vẽ cơ bản)", loai: "Combo", gia: 125000, can: ["Cơ bản"] },
+  { ma: "tui-koh", ten: "Bộ bút chì cho người mới (5 bút chì KOH, 1 dao, 1 nối bút, 1 tẩy, 1 tẩy ganh, 1 túi bút da)", loai: "Combo", gia: 125000, can: ["Cơ bản"] },
   { ma: "combo-mau", ten: "Combo màu cơ bản (Pentel, 2 cọ, palette, hộp, xịt ẩm, xô, khay chiết)", loai: "Combo", gia: 643000, can: [] },
   { ma: "combo-mt2", ten: "Combo Mỹ thuật 2 (chì Đức, thước, sổ, compa)", loai: "Combo", gia: 112000, can: ["Khối V"] },
   { ma: "chi-koh", ten: "Bút chì KOH", loai: "Hình hoạ", gia: 12000, can: ["Cơ bản", "Khối H", "Khối V"] },
