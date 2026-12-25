@@ -25,6 +25,7 @@ test("máy tính: Tổng quan và 3 menu thả Học, Lớp, Khác; mở menu l�
   await page.mouse.click(5, 400); await expect(nav.locator('a[href="#xep-hang"]')).toBeHidden();   // bấm ra ngoài thì đóng
   await nhom("Lớp").click(); await nav.locator('a[href="#lich-hoc"]').click(); await expect(page).toHaveURL(/#lich-hoc$/); await expect(page.locator("#lich-hoc")).toBeVisible(); await expect(nav).toBeVisible();
   await expect(nav.locator('a[href="#lich-hoc"]')).toBeHidden();   // bấm xong menu tự đóng
+  await expect(nav.locator(".acc-g-nut", { hasText: "Lớp" })).toContainText("Lịch học");
   await page.waitForTimeout(600); await page.screenshot({ path: info.outputPath("may-tinh-lich-hoc.png") });
   await nhom("Học").click(); await nav.locator('a[href="#bai-tap"]').click(); await expect(page).toHaveURL(/#bai-tap$/);
   await expect(nhom("Học")).toContainText("Bài tập");   // nút nhóm ghi mục đang mở
