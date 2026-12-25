@@ -9,7 +9,7 @@ import { MUC, mucCua, timMuc, hoiDuong } from "./chi-duong.js?v=20261225m";
 
 const AI_SDK = "https://www.gstatic.com/firebasejs/12.0.0/";
 const APPCHECK_KEY = "6LewslAuAAAAAAD-eVLyTodkaotC4G04FbETvyj5";   // mã trang web reCAPTCHA Enterprise, còn gọi Fraud Defense (công khai)
-const AI_MODEL = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
+const AI_MODEL = ["gemini-3.8-flash", "gemini-4-hydrogen", "gemini-3.5-flash-lite"];   // các model dùng được khi chưa gắn thẻ (xem firebase.google.com/docs/ai-logic/models, 25/12/2026)
 const GIOI_HAN_NGAY = 40;                 // số câu hỏi AI mỗi người mỗi ngày (giữ hạn mức miễn phí)
 
 const $ = s => document.querySelector(s);
@@ -92,7 +92,7 @@ const CAU = [
   { k: ["lich thi", "ngay thi", "thi khi nao", "bao gio thi", "con bao lau"], t: () => P(`Lịch thi dự kiến <b>${NAM_THI}</b>:`) + UL(LICH_THI.map(l => `<b>${esc(l.ten)}</b> · ${esc(l.dot)}: ${esc(l.hienThi)}`)) + P(`Nghe thì xa chứ chớp mắt cái là tới. Vẽ đi, đừng chớp 👀`) },
   { k: ["khoi h", "khoi v", "khac nhau", "chon khoi", "nen thi khoi"], t: () => P(`Gọn nè:`) + UL([`<b>Khối H</b>: thi hình hoạ người + bố cục màu → thiết kế đồ hoạ, thời trang, mỹ thuật ứng dụng, nội thất của Mỹ thuật Công nghiệp.`, `<b>Khối V</b>: thi Toán + hình hoạ tượng → kiến trúc, xây dựng, quy hoạch, và từ 2027 có nội thất của Kiến trúc Hà Nội.`]) + P(`Thích màu sắc bay bổng thì H, thích tính toán nhà cửa thì V. Còn phân vân thì hỏi anh Bình, anh chị soi một phát ra liền.`) },
   { k: ["hoc phi", "bao nhieu tien", "gia hoc", "dong tien"], t: () => P(`Chuyện tiền nong Chì không dám nói bừa đâu 😅`) + UL([`Học phí tuỳ khoá và số buổi/tuần, anh chị báo đúng mức + ưu đãi hiện có qua Zalo <b>${esc(ZALO_HT)}</b>`, `Học thử: <b>1 tuần, không học tiếp thì không mất phí</b>; nếu học tiếp, học phí tính từ ngày đầu học thử`, `Miễn phí giấy A3–A1, học bổng <b>50%</b> cho bạn có 5 bài được chọn đăng lên page trong 1 tháng`]) },
-  { k: ["hoa cu", "can mua", "mua gi", "dung cu", "but chi", "mau bot", "giay", "tay"], t: () => goiYHoaCu() },
+  { k: ["hoa cu", "can mua", "mua gi", "dung cu", "but chi", "mau bot", "mua giay", "giay ve", "giay gi", "cuc tay"], t: () => goiYHoaCu() },
   { k: ["truong", "kien truc", "mtcn", "my thuat cong nghiep", "xay dung", "su pham", "dhqg"], t: () => P(`Các trường học viên lớp hay thi:`) + UL(Object.values(TRUONG).map(v => esc(v.ten))) + P(`Xem điểm anh chị đi trước ở <a href="#bang-vang">Bảng vàng</a> — nhìn mà thèm, thèm thì vẽ.`) },
   { k: ["giao vien", "thay co", "ai day", "tro giang"], t: () => P(`Đội hình anh chị:`) + UL(GIAO_VIEN.map(g => `<b>${esc(g.ten)}</b>${g.vaiTro ? ` · ${esc(g.vaiTro)}` : ""}`)) + P(`Toàn người từng ngồi đúng ghế bạn đang ngồi, đừng hòng giấu bài xấu nha.`) },
   { hv: 0, k: ["rank", "hang", "xp", "len hang", "thanh tuu"], t: () => P(`Cách kiếm XP để leo rank:`) + UL([`Đi học: <b>+10</b>/buổi`, `Nộp bài: <b>+15</b>`, `Bài ≥ 8 điểm: <b>+10</b>`, `Xong một buổi giáo trình: <b>+5</b>`]) + P(`Từ hạng A, mỗi hạng cần thêm <b>2.000 XP</b> — phải cày thật. Bấm vào huy hiệu rank để xem bảng đầy đủ.`) },
@@ -305,6 +305,8 @@ async function luuAnhLich(cs, nut) {
 }
 
 /* ---------- AI (Firebase AI Logic · Gemini) ---------- */
+// Mở web với ?thu-ai=1 thì hiện lý do AI không chạy ngay trong khung chat, để sửa cho nhanh
+const ghiLoiAI = e => { console.info("Trợ lý dùng câu trả lời có sẵn:", e && e.message); if (/[?&]thu-ai=1/.test(location.search)) themTin(true, `<small>Lỗi AI: ${esc(String(e && e.message))}</small>`); };
 async function moAI() {
   if (aiModel || aiLoi) return aiModel;
   try {
@@ -315,14 +317,14 @@ async function moAI() {
     const ai = aiM.getAI(app, { backend: new aiM.GoogleAIBackend() });
     for (const m of AI_MODEL) {
       try {
-        const model = aiM.getGenerativeModel(ai, { model: m, systemInstruction: SYSTEM(), generationConfig: { maxOutputTokens: 1400, temperature: .65 } });
-        await Promise.race([model.countTokens("chào"), new Promise((_, r) => setTimeout(() => r(new Error("cham")), 8000))]);
+        const model = aiM.getGenerativeModel(ai, { model: m, systemInstruction: SYSTEM(), generationConfig: { maxOutputTokens: 4096 } });
+        await Promise.race([model.countTokens("chào"), new Promise((_, r) => setTimeout(() => r(new Error("cham")), 15000))]);
         aiModel = model; return aiModel;
       } catch (e) { if (!/not found|404|unsupported/i.test(String(e && e.message))) throw e; }
     }
     throw new Error("khong co model");
   } catch (e) {
-    aiLoi = true; console.info("Trợ lý dùng câu trả lời có sẵn:", e && e.message);
+    aiLoi = true; ghiLoiAI(e);
     return null;
   }
 }
@@ -582,7 +584,7 @@ Câu hỏi người dùng: ${q}`);
       if (/hoạ cụ|họa cụ|mua/i.test(q)) themNutMua(cho);
       return;
     } catch (e) {
-      aiChat = null; const m = String(e && e.message);
+      aiChat = null; const m = String(e && e.message); ghiLoiAI(e);
       if (/permission|40[13]|app.?check|api.*not.*(enabled|used)|billing/i.test(m)) aiLoi = true;            // chưa bật AI: dùng câu trả lời sẵn
       else if (/429|quota|resource.*exhausted/i.test(m)) { cho.dataset.ban = 1; }               // nhiều người hỏi cùng lúc: trả lời sẵn lần này
     }
