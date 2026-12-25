@@ -8,7 +8,7 @@ import { LIEN_HE, LICH_THI, CA_HOC, THOI_GIAN_BIEU, TRUONG, GIAO_VIEN, HOA_CU, N
 import { MUC, mucCua, timMuc, hoiDuong } from "./chi-duong.js?v=20261225m";
 
 const AI_SDK = "https://www.gstatic.com/firebasejs/12.0.0/";
-const APPCHECK_KEY = "6LewslAuAAAAAAD-eVLyTodkaotC4G04FbETvyj5";   // mã trang web reCAPTCHA v3 (công khai). Mã bí mật chỉ nằm trong Firebase, không bao giờ ghi ở đây
+const APPCHECK_KEY = "6LewslAuAAAAAAD-eVLyTodkaotC4G04FbETvyj5";   // mã trang web reCAPTCHA Enterprise, còn gọi Fraud Defense (công khai)
 const AI_MODEL = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
 const GIOI_HAN_NGAY = 40;                 // số câu hỏi AI mỗi người mỗi ngày (giữ hạn mức miễn phí)
 
@@ -311,7 +311,7 @@ async function moAI() {
     const [appM, aiM] = await Promise.all([import(AI_SDK + "firebase-app.js"), import(AI_SDK + "firebase-ai.js")]);
     const app = appM.getApps().find(a => a.name === "tro-ly") || appM.initializeApp(firebaseConfig, "tro-ly");
     if (!APPCHECK_KEY) throw new Error("chưa có mã App Check");   // máy chủ AI chỉ nhận trang đã đăng ký: khỏi chờ vô ích
-    const acM = await import(AI_SDK + "firebase-app-check.js"); acM.initializeAppCheck(app, { provider: new acM.ReCaptchaV3Provider(APPCHECK_KEY), isTokenAutoRefreshEnabled: true });
+    const acM = await import(AI_SDK + "firebase-app-check.js"); acM.initializeAppCheck(app, { provider: new acM.ReCaptchaEnterpriseProvider(APPCHECK_KEY), isTokenAutoRefreshEnabled: true });
     const ai = aiM.getAI(app, { backend: new aiM.GoogleAIBackend() });
     for (const m of AI_MODEL) {
       try {
