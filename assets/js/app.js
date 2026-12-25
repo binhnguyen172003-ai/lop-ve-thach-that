@@ -43,6 +43,7 @@ let getDocsFromServer, getFirestore, initializeFirestore, persistentLocalCache, 
 // Khai báo ở đầu file để các phần trang chủ (bài vẽ, bản tin) biết ai đang xem ngay từ đầu.
 let user = null, mail = "", isAdmin = false, isTeacher = false, approved = false, needVerify = false;
 // Bài vẽ anh chị đăng trên web (Firestore: baive). Bài được quản lý chọn Top 1–5 thì thành "bài nổi bật".
+let TIENBO_DONG = [];   // bài đầu cạnh bài gần đây (baive có kieu "tienbo"): mục riêng, không lẫn vào phòng tranh hay điểm thưởng
 let BAIVE_DONG = [], BANTIN_DONG = [], baiVeLoi = false, banTinLoi = false, gallerySig = "", baiHen = 0;
 // Biệt danh mặc định theo người vẽ trong danh sách giáo viên (ví dụ Cường: "Giáo viên Hình hoạ · Dạy tượng"); bài đăng không ghi biệt danh riêng thì dùng mặc định này
 const GV_GOC = GIAO_VIEN.map(g => ({ ...g }));   // ảnh chân dung mặc định theo tên, khi danh sách trên máy chủ chưa có
@@ -126,7 +127,7 @@ const sauKhungDau = fn => requestAnimationFrame(() => requestAnimationFrame(() =
   else if ("requestIdleCallback" in window) window.requestIdleCallback(fn, { timeout: 2000 });
   else setTimeout(fn, 150);
 }));
-const troLyPromise = new Promise(resolve => sauKhungDau(() => resolve(import("./tro-ly.js?v=20261225z"))))
+const troLyPromise = new Promise(resolve => sauKhungDau(() => resolve(import("./tro-ly.js?v=20261226d"))))
   .catch(e => console.warn("Chưa tải được trợ lý", e));
 // Vận hành lớp: chỉ tải khi đã đăng nhập vào học
 let vanHanhP = null, vanHanhM = null;
@@ -286,6 +287,7 @@ const PUBLIC_CACHE_KEY = "lvkv-public-content-v1";
 const publicCached = store.get(PUBLIC_CACHE_KEY, null);
 if (publicCached && Date.now() - publicCached.luc < 86400000) {
   if (Array.isArray(publicCached.baive)) BAIVE_DONG = publicCached.baive;
+  if (Array.isArray(publicCached.tienbo)) TIENBO_DONG = publicCached.tienbo;
   if (Array.isArray(publicCached.bantin)) BANTIN_DONG = publicCached.bantin;
   if (Array.isArray(publicCached.doingu)) GIAO_VIEN.splice(0, GIAO_VIEN.length, ...publicCached.doingu);
 }
@@ -308,12 +310,12 @@ const publicContentReady = publicImageDB.then(database => new Promise(resolve =>
     request.onsuccess = () => {
       const cache = request.result;
       if (!cache || Date.now() - cache.luc >= 86400000) return resolve();
-      if (!publicLiveSections.has("baive") && Array.isArray(cache.baive)) BAIVE_DONG = cache.baive;
+      if (!publicLiveSections.has("baive") && Array.isArray(cache.baive)) { BAIVE_DONG = cache.baive; TIENBO_DONG = cache.tienbo || []; }
       if (!publicLiveSections.has("bantin") && Array.isArray(cache.bantin)) BANTIN_DONG = cache.bantin;
       if (!publicLiveSections.has("doingu") && Array.isArray(cache.doingu)) GIAO_VIEN.splice(0, GIAO_VIEN.length, ...cache.doingu);
       if (!publicLiveSections.has("xephang") && Array.isArray(cache.xephang)) try { apXepHang(cache.xephang); } catch (e) {}
       congKhaiCoSan = [cache.baive, cache.bantin, cache.xephang].every(Array.isArray);
-      renderGallery(); renderBanTin(); renderGiaoVien();
+      renderGallery(); renderBanTin(); renderGiaoVien(); veTienBo();
       dispatchEvent(new Event("baive-doi"));
       resolve();
     };
@@ -326,7 +328,7 @@ function savePublicContent(section) {
   publicCacheTimer = setTimeout(async () => {
     // Đợi đọc ảnh đã lưu trước khi ghi, tránh một mục về sớm xoá cache mục khác.
     await publicContentReady;
-    const payload = { luc: Date.now(), baive: BAIVE_DONG, bantin: BANTIN_DONG,
+    const payload = { luc: Date.now(), baive: BAIVE_DONG, tienbo: TIENBO_DONG, bantin: BANTIN_DONG,
       doingu: GIAO_VIEN, xephang: xhDS };
     try {
       const json = JSON.stringify(payload);
@@ -429,7 +431,9 @@ function gapMuc(s, moSan) {
   s.moGap = () => dat(true); dat(moSan);
   dau.addEventListener("click", e => { if ((laDT.matches || s.classList.contains("gap-luon")) && !e.target.closest("a,input,select,button:not(.gap-nut)")) dat(s.classList.contains("dang-gap")); });
 }
-$$("#v-home > section[data-phan]").forEach(s => gapMuc(s, true));   // đã chia 3 phần nên mở sẵn hết; muốn gọn thì chạm đầu mục để gập
+const GAP_SAN = ["moi-vao", "nganh-nghe", "lo-trinh", "truong-trung-nam"];
+$$("#v-home > section[data-phan]").forEach(s => gapMuc(s, !GAP_SAN.includes(s.id)));   // mục chính mở sẵn; mục tra cứu dài thì gập trên điện thoại, chạm tiêu đề để mở
+$$("[data-tiep]").forEach(b => b.onclick = () => { datPhan(b.dataset.tiep); veDauPhan(b.dataset.tiep); });
 ["lich-thi", "khoi"].forEach(i => $("#" + i)?.classList.add("gap-luon"));   // hai mục dài: gập cả trên máy tính
 $$("[data-tr]").forEach(e => e.style.setProperty("--c", (TRUONG[e.dataset.tr] || {}).mau || "#6b7280"));
 gapMuc($("#xep-hang"), false);
@@ -4852,7 +4856,8 @@ async function docCongKhai(song) {
     () => { xhLoi = true; try { veVinhDanh(); renderXHQL(); } catch (e) {} });
   // Bài vẽ anh chị đăng + Top 5 quản lý chọn: ai cũng xem được trên trang chủ
   bang1(collection(db, "baive"), snap => {
-    BAIVE_DONG = snap.docs.map(d => ({ id: d.id, ...d.data() })).map(b => ({ ...b, hang: Number(b.hang) || 0 })); baiVeLoi = false; savePublicContent("baive");
+    const tatCa = snap.docs.map(d => ({ id: d.id, ...d.data() })); TIENBO_DONG = tatCa.filter(b => b.kieu === "tienbo"); veTienBo();
+    BAIVE_DONG = tatCa.filter(b => b.kieu !== "tienbo").map(b => ({ ...b, hang: Number(b.hang) || 0 })); baiVeLoi = false; savePublicContent("baive");
     // Gộp các snapshot cùng khung hình, rồi cập nhật ngay khi trình duyệt sẵn sàng vẽ.
     cancelAnimationFrame(baiHen); baiHen = requestAnimationFrame(() => { renderGallery(); veTopRank(); dispatchEvent(new Event("baive-doi")); });
     try { renderTop5(); renderTiles(); } catch (e) {}    }, () => { baiVeLoi = true; try { renderTop5(); } catch (e) {} });
@@ -4898,6 +4903,7 @@ function veVinhDanh() {
       : !xhTai ? `<p class="muted">${xhLoi ? "Chưa tải được mục này. Em mở lại trang sau ít phút nhé." : "Đang tải…"}</p>`
       : `<p class="muted">Tháng này chưa có vinh danh. Anh chị sẽ cập nhật khi có bạn đạt thành tích.</p>`}
     ${cs.length ? `<div class="vd-cs"><h3>Ban cán sự</h3><ul>${cs.map(x => `<li><span class="vd-hinh">${vdHinh(x, 40, 40)}</span><span class="vd-chu"><b>${esc(x.hocVien)}</b><small>${esc(x.chucVu || "")}</small>${sua(x)}</span></li>`).join("")}</ul></div>` : ""}`;
+  $("#vinh-danh").hidden = xhTai && !xhLoi && !ds.length && !cs.length && !isTeacher;   // tháng chưa có ai thì khách khỏi thấy một mục trống
   $("#vd-them") && ($("#vd-them").onclick = () => moVinhDanh("vinhdanh"));
   $("#vd-cs") && ($("#vd-cs").onclick = () => moVinhDanh("cansu"));
   box.querySelectorAll("[data-vds]").forEach(b => b.onclick = () => { const x = xhDS.find(y => y.id === b.dataset.vds); if (x) moVinhDanh(x.loai, x); });
@@ -6454,6 +6460,19 @@ function capNhatVaiTro() {
 // Thu nhỏ ảnh để vừa giới hạn 1 MB của Firestore
 // Thu nhỏ ảnh trước khi đăng: ưu tiên WebP (nhẹ hơn JPEG ~30%), máy không hỗ trợ thì dùng JPEG; giảm chất lượng rồi kích thước tới khi đủ nhẹ
 const coWebp = (() => { try { const c = document.createElement("canvas"); c.width = c.height = 1; return c.toDataURL("image/webp").startsWith("data:image/webp"); } catch (e) { return false; } })();
+/* ---------- Tiến bộ của học viên: chỉ tải mã khi có bài, hoặc khi quản lý vào ---------- */
+let tienBoM = null, tienBoTai = null;
+function veTienBo() {
+  if (tienBoM) return tienBoM.ve(TIENBO_DONG);
+  if (!TIENBO_DONG.length && !isAdmin) return;
+  tienBoTai ||= import("./tien-bo.js?v=20261225a").then(m => {
+    tienBoM = m.taoTienBo($("#tien-bo"), { esc, moHop, toast, nenAnh, ai: () => ({ mail, laQL: isAdmin }),
+      ghi: async d => { d.ngay = todayVN(); const ref = await timed("Đăng bài tiến bộ", addDoc(collection(db, "baive"), d)); if (!TIENBO_DONG.some(b => b.id === ref.id)) TIENBO_DONG = [{ ...d, id: ref.id }, ...TIENBO_DONG]; savePublicContent(); veTienBo(); },
+      xoa: async id => { await timed("Xoá bài tiến bộ", deleteDoc(doc(db, "baive", id))); TIENBO_DONG = TIENBO_DONG.filter(b => b.id !== id); savePublicContent(); veTienBo(); } });
+    tienBoM.ve(TIENBO_DONG);
+  }).catch(() => { tienBoTai = null; });
+}
+addEventListener("vaitro-doi", veTienBo); veTienBo();
 async function nenAnh(file, max = 1280, gioiHan = 360000, chiJpeg = false) {
   if (!file || !/^image\//.test(file.type || "image/")) throw new Error("Chọn một tấm ảnh nhé.");
   const hong = () => new Error("Không mở được ảnh này, thử ảnh khác.");

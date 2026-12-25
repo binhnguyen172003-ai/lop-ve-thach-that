@@ -52,9 +52,9 @@
 <!-- Phông chữ tải sau, không bắt người xem chờ trắng màn hình -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@48,700;48,800&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@1,600;1,700;1,800&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@48,700;48,800&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@1,600;1,700;1,800&display=swap"></noscript>
-<link rel="stylesheet" href="assets/css/style.css?v=20261225y">
+<link rel="stylesheet" href="assets/css/style.css?v=20261226d">
 <link rel="stylesheet" href="assets/css/art-corner.css?v=20261013artLabels">
-<link rel="modulepreload" href="assets/js/app.js?v=20261225z">
+<link rel="modulepreload" href="assets/js/app.js?v=20261226d">
 
 <!-- Tải song song các phần của app.js (cùng ?v= với dòng import trong app.js), khỏi phải chờ nối đuôi nhau -->
 <link rel="modulepreload" href="assets/js/session-data.js?v=20261014audit1">
@@ -246,6 +246,14 @@
     <div id="bv-body"></div>
   </section>
 
+  <section data-phan="noi" id="tien-bo" aria-labelledby="h-tb" hidden>
+    <div class="sec-head">
+      <div><p class="eyebrow">Học thật, tiến bộ thật</p><h2 id="h-tb">Từ buổi đầu đến bây giờ</h2></div>
+      <p class="muted keep">Cùng một học viên, bài lúc mới vào lớp và bài gần đây. Bấm ảnh để xem lớn.</p>
+    </div>
+    <div id="tb-body"></div>
+  </section>
+
   <section data-phan="noi" id="noi-bat" aria-labelledby="h-nb" class="nb giu-cho">
     <div class="sec-head">
       <div><p class="eyebrow">Phòng tranh</p><h2 id="h-nb">Bài vẽ của lớp</h2></div>
@@ -287,6 +295,28 @@
       <div><h3>Thi thử định kỳ</h3><p>Làm bài trong đúng thời gian thi để quen áp lực phòng thi.</p></div>
       <div><h3>Ký hoạ ngoài trời</h3><p>Các buổi ngoại khoá ký hoạ giúp các em quan sát và vẽ nhanh hơn.</p></div>
     </div>
+  </section>
+
+  <section data-phan="noi" class="tiep" aria-label="Xem tiếp"><button type="button" data-tiep="lop"><span><small>Xem tiếp</small><b>Về lớp</b><span>Cách dạy, giáo viên, quyền lợi, câu hỏi thường gặp</span></span><i aria-hidden="true">›</i></button></section>
+
+  <section data-phan="lop" aria-labelledby="h-ve-lop" class="ve-lop phan-an">
+    <span class="deco deco-l" aria-hidden="true" style="-webkit-mask-image:url(assets/img/hinh-hoa-nguoi.png);mask-image:url(assets/img/hinh-hoa-nguoi.png)"></span>
+    <span class="deco deco-r" aria-hidden="true" style="-webkit-mask-image:url(assets/img/hinh-hoa-tuong.png);mask-image:url(assets/img/hinh-hoa-tuong.png)"></span>
+    <div class="sec-head">
+      <div><p class="eyebrow">Về lớp</p><h2 id="h-ve-lop">Học vẽ có mục tiêu, có quy trình</h2></div>
+      <p class="muted">Dành cho bạn mới bắt đầu, học sinh THCS muốn học sớm và học sinh lớp 11–12 luyện thi khối H - V.</p>
+    </div>
+    <div class="beliefs">
+      <div><svg class="bl-ic" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="18"/><circle cx="24" cy="24" r="11"/><circle cx="24" cy="24" r="4" class="ac"/><path d="M24 24L40 8M34 8h6v6"/></svg>
+        <h3>Biết rõ mục tiêu</h3><p>Chọn trường, ngành, khối thi trước — rồi mới xếp lộ trình và số buổi phù hợp.</p></div>
+      <div><svg class="bl-ic" viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="8" width="12" height="12" rx="3"/><rect x="30" y="8" width="12" height="12" rx="3"/><rect x="18" y="30" width="12" height="12" rx="3" class="ac"/><path d="M18 14h12M36 20v6a4 4 0 0 1-4 4h-2M12 20v6a4 4 0 0 0 4 4h2"/></svg>
+        <h3>Học theo quy trình</h3><p>Mỗi bài đi đúng 5 bước: dựng hình, tỷ lệ, cấu trúc, sáng tối, hoàn thiện.</p></div>
+      <div><svg class="bl-ic" viewBox="0 0 48 48" aria-hidden="true"><path d="M6 40h36"/><rect x="9" y="28" width="7" height="12" rx="1.5"/><rect x="20.5" y="20" width="7" height="20" rx="1.5"/><rect x="32" y="10" width="7" height="30" rx="1.5" class="ac"/><path d="M9 20l10-7 7 4 12-10"/></svg>
+        <h3>Tiến bộ theo sức mình</h3><p>Bài đầu chỉ cần đúng tương đối, yêu cầu tăng dần. Anh chị theo dõi tiến độ từng em mỗi tuần.</p></div>
+      <div><svg class="bl-ic" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6c10 0 18 7 18 16 0 5-4 7-8 7h-4a4 4 0 0 0-3 6.5c1.3 1.6.2 4.5-3 4.5C14 40 6 32.5 6 23S14 6 24 6z"/><circle cx="15" cy="21" r="2.6" class="ac"/><circle cx="22" cy="13.5" r="2.6"/><circle cx="31.5" cy="14.5" r="2.6"/></svg>
+        <h3>Nâng gu thẩm mỹ</h3><p>Hiểu tỷ lệ, bố cục, màu và sắc độ để nhìn cái đẹp tốt hơn, cả ngoài giờ vẽ.</p></div>
+    </div>
+    <p class="quote">Học vẽ không phải 100% năng khiếu bẩm sinh. <span>Tiếp cận càng sớm, vẽ càng nhiều, vẽ sẽ thành sở trường.</span></p>
   </section>
 
   <section data-phan="lop" id="giao-vien" aria-labelledby="h-gv" class="phan-an">
@@ -365,24 +395,43 @@
   </div></div>
   </section>
 
-  <section data-phan="lop" aria-labelledby="h-ve-lop" class="ve-lop phan-an">
-    <span class="deco deco-l" aria-hidden="true" style="-webkit-mask-image:url(assets/img/hinh-hoa-nguoi.png);mask-image:url(assets/img/hinh-hoa-nguoi.png)"></span>
-    <span class="deco deco-r" aria-hidden="true" style="-webkit-mask-image:url(assets/img/hinh-hoa-tuong.png);mask-image:url(assets/img/hinh-hoa-tuong.png)"></span>
+  <section data-phan="lop" aria-labelledby="h-qloi" class="phan-an">
     <div class="sec-head">
-      <div><p class="eyebrow">Về lớp</p><h2 id="h-ve-lop">Học vẽ có mục tiêu, có quy trình</h2></div>
-      <p class="muted">Dành cho bạn mới bắt đầu, học sinh THCS muốn học sớm và học sinh lớp 11–12 luyện thi khối H - V.</p>
+      <div><p class="eyebrow">Học viên được gì</p><h2 id="h-qloi">Quyền lợi khi học</h2></div>
     </div>
-    <div class="beliefs">
-      <div><svg class="bl-ic" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="18"/><circle cx="24" cy="24" r="11"/><circle cx="24" cy="24" r="4" class="ac"/><path d="M24 24L40 8M34 8h6v6"/></svg>
-        <h3>Biết rõ mục tiêu</h3><p>Chọn trường, ngành, khối thi trước — rồi mới xếp lộ trình và số buổi phù hợp.</p></div>
-      <div><svg class="bl-ic" viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="8" width="12" height="12" rx="3"/><rect x="30" y="8" width="12" height="12" rx="3"/><rect x="18" y="30" width="12" height="12" rx="3" class="ac"/><path d="M18 14h12M36 20v6a4 4 0 0 1-4 4h-2M12 20v6a4 4 0 0 0 4 4h2"/></svg>
-        <h3>Học theo quy trình</h3><p>Mỗi bài đi đúng 5 bước: dựng hình, tỷ lệ, cấu trúc, sáng tối, hoàn thiện.</p></div>
-      <div><svg class="bl-ic" viewBox="0 0 48 48" aria-hidden="true"><path d="M6 40h36"/><rect x="9" y="28" width="7" height="12" rx="1.5"/><rect x="20.5" y="20" width="7" height="20" rx="1.5"/><rect x="32" y="10" width="7" height="30" rx="1.5" class="ac"/><path d="M9 20l10-7 7 4 12-10"/></svg>
-        <h3>Tiến bộ theo sức mình</h3><p>Bài đầu chỉ cần đúng tương đối, yêu cầu tăng dần. Anh chị theo dõi tiến độ từng em mỗi tuần.</p></div>
-      <div><svg class="bl-ic" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6c10 0 18 7 18 16 0 5-4 7-8 7h-4a4 4 0 0 0-3 6.5c1.3 1.6.2 4.5-3 4.5C14 40 6 32.5 6 23S14 6 24 6z"/><circle cx="15" cy="21" r="2.6" class="ac"/><circle cx="22" cy="13.5" r="2.6"/><circle cx="31.5" cy="14.5" r="2.6"/></svg>
-        <h3>Nâng gu thẩm mỹ</h3><p>Hiểu tỷ lệ, bố cục, màu và sắc độ để nhìn cái đẹp tốt hơn, cả ngoài giờ vẽ.</p></div>
+    <div class="perks">
+      <div class="perk"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/></svg><div><b>Kiểm tra tiến độ hằng tuần</b><p class="muted">Kiểm tra tại lớp mỗi tuần một lần để biết mình đang ở đâu.</p></div></div>
+      <div class="perk"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><div><b>Thi thử như thi thật</b><p class="muted">Tổ chức thi thử tại lớp và tại phòng thi trường đại học.</p></div></div>
+      <div class="perk"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5z"/><path d="M9 4v16"/></svg><div><b>Miễn phí giấy A3 – A1</b><p class="muted">Cơ sở vật chất đầy đủ cho cả hình hoạ và màu.</p></div></div>
+      <div class="perk"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9H3z"/><path d="M9 20v-6h6v6"/></svg><div><b>Học gần nhà</b><p class="muted">Học ngay tại Thạch Thất, không phải đi xa hay ở trọ.</p></div></div>
+      <div class="perk"><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="5"/><path d="M8.5 13.5L7 21l5-3 5 3-1.5-7.5"/></svg><div><b>Trao thưởng kết quả thi</b><p class="muted">Bằng khen cho bạn có điểm năng khiếu cao.</p></div></div>
+      <div class="perk"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M3 20c0-3 2-5 5-5s5 2 5 5M11 20c0-3 2-5 5-5s5 2 5 5"/></svg><div><b>Áo lớp &amp; ngoại khoá</b><p class="muted">Tặng áo lớp theo khoá, sinh nhật tháng, trung thu, Noel, vẽ tranh Tết, đi ký hoạ.</p></div></div>
     </div>
-    <p class="quote">Học vẽ không phải 100% năng khiếu bẩm sinh. <span>Tiếp cận càng sớm, vẽ càng nhiều, vẽ sẽ thành sở trường.</span></p>
+    <div class="scholar">
+      <b class="num">50%</b>
+      <p>Học bổng 50%: có 5 bài được chọn đăng lên page trong 1 tháng thì tháng sau giảm nửa học phí. Lớp cũng hỗ trợ học phí cho bạn chăm chỉ có hoàn cảnh khó khăn.</p>
+    </div>
+  </section>
+
+  <section data-phan="lop" id="hoi-dap-ph" aria-labelledby="h-hdph" class="phan-an">
+    <div class="sec-head">
+      <div><p class="eyebrow">Dành cho phụ huynh</p><h2 id="h-hdph">Phụ huynh hay hỏi</h2></div>
+    </div>
+    <details class="tn-truong hd-ph"><summary><span><b>Con chưa biết vẽ có theo được không?</b></span></summary><p>Được. Lớp dạy từ cách cầm chì, phác nét, dựng khối rồi mới lên tĩnh vật, tượng và màu. Lớp nhận từ lớp 6 đến người lớn.</p></details>
+    <details class="tn-truong hd-ph"><summary><span><b>Học thử thế nào?</b></span></summary><p>Học thử 1 tuần, không học tiếp thì không mất phí. Nếu học tiếp, học phí tính từ ngày đầu học thử.</p></details>
+    <details class="tn-truong hd-ph"><summary><span><b>Học phí bao nhiêu?</b></span></summary><p>Tuỳ khoá và số buổi mỗi tuần. Anh/chị để lại số ở <a href="#dang-ky">mục đăng ký</a> hoặc nhắn Zalo, lớp báo đúng mức kèm ưu đãi đang có.</p></details>
+    <details class="tn-truong hd-ph"><summary><span><b>Cần chuẩn bị hoạ cụ gì?</b></span></summary><p>Lớp có sẵn giấy A3 đến A1. Khi đóng học phí tháng đầu, em được tặng bộ bút chì gồm 5 bút, dao, nối bút, tẩy và túi da.</p></details>
+    <details class="tn-truong hd-ph"><summary><span><b>Phụ huynh theo dõi việc học bằng cách nào?</b></span></summary><p>Lớp điểm danh từng buổi, chấm bài và kiểm tra tiến độ hằng tuần trên web. Cần hỏi gì, anh/chị nhắn thẳng quản lý lớp.</p></details>
+    <details class="tn-truong hd-ph"><summary><span><b>Nhà xa có học được không?</b></span></summary><p>Lớp có hai cơ sở ở Bình Phú và Kim Quan. Lớp online sắp mở, anh/chị <a href="#lop-online">giữ chỗ trước</a> để được báo lịch.</p></details>
+  </section>
+
+  <section data-phan="lop" id="lop-online" aria-labelledby="h-online" class="lop-online phan-an">
+    <div class="card">
+      <svg class="lo-hinh" viewBox="0 0 160 120" aria-hidden="true"><use href="#v-online"/></svg>
+      <div><p class="eyebrow">Sắp khai giảng</p><h2 id="h-online">Lớp online cho bạn ở xa</h2>
+        <p class="muted">Học trực tiếp với anh chị qua video, gửi bài và được chữa bài ngay trên web. Để lại số điện thoại, lớp báo lịch khai giảng cho bạn trước.</p></div>
+      <a class="btn primary" id="lo-dk" href="#dang-ky">Giữ chỗ lớp online</a>
+    </div>
   </section>
 
   <section data-phan="lop" aria-labelledby="h-moi" class="moi-vao phan-an" id="moi-vao">
@@ -449,33 +498,6 @@
     </div>
   </section>
 
-  <section data-phan="lop" aria-labelledby="h-qloi" class="phan-an">
-    <div class="sec-head">
-      <div><p class="eyebrow">Học viên được gì</p><h2 id="h-qloi">Quyền lợi khi học</h2></div>
-    </div>
-    <div class="perks">
-      <div class="perk"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/></svg><div><b>Kiểm tra tiến độ hằng tuần</b><p class="muted">Kiểm tra tại lớp mỗi tuần một lần để biết mình đang ở đâu.</p></div></div>
-      <div class="perk"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><div><b>Thi thử như thi thật</b><p class="muted">Tổ chức thi thử tại lớp và tại phòng thi trường đại học.</p></div></div>
-      <div class="perk"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5z"/><path d="M9 4v16"/></svg><div><b>Miễn phí giấy A3 – A1</b><p class="muted">Cơ sở vật chất đầy đủ cho cả hình hoạ và màu.</p></div></div>
-      <div class="perk"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9H3z"/><path d="M9 20v-6h6v6"/></svg><div><b>Học gần nhà</b><p class="muted">Học ngay tại Thạch Thất, không phải đi xa hay ở trọ.</p></div></div>
-      <div class="perk"><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="5"/><path d="M8.5 13.5L7 21l5-3 5 3-1.5-7.5"/></svg><div><b>Trao thưởng kết quả thi</b><p class="muted">Bằng khen cho bạn có điểm năng khiếu cao.</p></div></div>
-      <div class="perk"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M3 20c0-3 2-5 5-5s5 2 5 5M11 20c0-3 2-5 5-5s5 2 5 5"/></svg><div><b>Áo lớp &amp; ngoại khoá</b><p class="muted">Tặng áo lớp theo khoá, sinh nhật tháng, trung thu, Noel, vẽ tranh Tết, đi ký hoạ.</p></div></div>
-    </div>
-    <div class="scholar">
-      <b class="num">50%</b>
-      <p>Học bổng 50%: có 5 bài được chọn đăng lên page trong 1 tháng thì tháng sau giảm nửa học phí. Lớp cũng hỗ trợ học phí cho bạn chăm chỉ có hoàn cảnh khó khăn.</p>
-    </div>
-  </section>
-
-  <section data-phan="lop" id="lop-online" aria-labelledby="h-online" class="lop-online phan-an">
-    <div class="card">
-      <svg class="lo-hinh" viewBox="0 0 160 120" aria-hidden="true"><use href="#v-online"/></svg>
-      <div><p class="eyebrow">Sắp khai giảng</p><h2 id="h-online">Lớp online cho bạn ở xa</h2>
-        <p class="muted">Học trực tiếp với anh chị qua video, gửi bài và được chữa bài ngay trên web. Để lại số điện thoại, lớp báo lịch khai giảng cho bạn trước.</p></div>
-      <a class="btn primary" id="lo-dk" href="#dang-ky">Giữ chỗ lớp online</a>
-    </div>
-  </section>
-
   <section data-phan="lop" id="ban-tin" aria-labelledby="h-tin" class="phan-an">
     <div class="sec-head">
       <div><p class="eyebrow">Góc học tập</p><h2 id="h-tin">Bản tin nổi bật</h2></div>
@@ -485,6 +507,38 @@
       <button type="button" class="btn primary small" id="tn-them" data-dang-tin hidden><span aria-hidden="true">+</span> Đăng bản tin</button></div>
     <div class="tb-noi" id="tn-grid"></div>
     <details class="fb-trang" id="fb-trang" hidden></details>
+  </section>
+
+  <section data-phan="lop" class="tiep phan-an" aria-label="Xem tiếp"><button type="button" data-tiep="thi"><span><small>Xem tiếp</small><b>Điểm thi, lịch học</b><span>Tính điểm đỗ, lịch thi, chọn khối và ngành</span></span><i aria-hidden="true">›</i></button></section>
+
+  <section data-phan="thi" id="lich-thi" aria-labelledby="h-thi" class="phan-an">
+    <div class="sec-head">
+      <div><p class="eyebrow">Mùa thi 2027</p><h2 id="h-thi">Lịch thi năng khiếu dự kiến</h2></div>
+      <p class="muted">Lịch do lớp tổng hợp; mỗi kỳ ghi rõ Dự kiến hay Chính thức.<span id="thi-cap-nhat"></span></p>
+    </div>
+    <div class="cd-lead" id="cd-lead"></div>
+    <div class="filters" id="exam-filters" role="group" aria-label="Lọc theo trường"></div>
+    <div class="months" id="months"></div>
+  </section>
+
+  <section data-phan="thi" id="lich-hoc" aria-labelledby="h-lich" class="phan-an">
+    <div class="sec-head">
+      <div><p class="eyebrow">Thời gian biểu</p><h2 id="h-lich">Lịch học tại hai cơ sở</h2></div>
+      <p class="muted keep"><span id="ca-hoc-text"></span> Lịch có thể thay đổi theo từng khoá, anh chị sẽ báo khi xếp lớp.</p>
+    </div>
+    <div class="hom-nay" id="hom-nay" aria-live="polite"></div>
+    <div class="sched-tabs" id="sched-tabs" role="tablist"></div>
+    <div class="sched-wrap"><table class="sched" id="sched"></table></div>
+    <div class="sched-days" id="sched-days"></div>
+  </section>
+
+  <section data-phan="thi" id="tinh-diem" aria-labelledby="h-diem" class="tinh-diem phan-an">
+    <div class="sec-head">
+      <div><p class="eyebrow">Điểm thi</p><h2 id="h-diem">Em cần bao nhiêu điểm để đỗ?</h2></div>
+      <p class="muted">Chọn trường, xem điểm chuẩn từng ngành rồi nhập điểm của em. Web chỉ ngay còn thiếu bao nhiêu và nên nâng môn nào.</p>
+    </div>
+    <div id="dd-box"></div>
+    <details class="khoi-note dt-cuoi"><summary>Điểm chuẩn 2026, năm sau có thể cao hơn</summary><ul><li>Nên dư khoảng 1 điểm cho chắc.</li><li>Chưa tính ưu tiên đối tượng và điểm cộng của em.</li><li>Ưu tiên khu vực chỉ có trong năm tốt nghiệp và một năm sau đó.</li><li>Trước khi đăng ký nguyện vọng, em và bố mẹ xem lại đề án 2027 của đúng trường.</li><li>Cập nhật 24/12/2026.</li></ul></details>
   </section>
 
   <section data-phan="thi" id="khoi" aria-labelledby="h-khoi" class="phan-an">
@@ -534,13 +588,16 @@
     <p class="khoi-note">Chưa biết em hợp ngành nào? Xem <a href="#tinh-diem">điểm chuẩn từng ngành</a> hoặc <a href="#dang-ky">hỏi anh chị</a>.</p>
   </section>
 
-  <section data-phan="thi" id="tinh-diem" aria-labelledby="h-diem" class="tinh-diem phan-an">
+  <section data-phan="thi" id="lo-trinh" aria-labelledby="h-lt" class="phan-an">
     <div class="sec-head">
-      <div><p class="eyebrow">Điểm thi</p><h2 id="h-diem">Em cần bao nhiêu điểm để đỗ?</h2></div>
-      <p class="muted">Chọn trường, xem điểm chuẩn từng ngành rồi nhập điểm của em. Web chỉ ngay còn thiếu bao nhiêu và nên nâng môn nào.</p>
+      <div><p class="eyebrow">Học tập</p><h2 id="h-lt">Lộ trình học</h2></div>
+      <p class="muted">Đúng theo giáo trình lớp đang dạy. Chọn môn và số buổi mỗi tuần để xem tuần nào học gì.</p>
     </div>
-    <div id="dd-box"></div>
-    <details class="khoi-note dt-cuoi"><summary>Điểm chuẩn 2026, năm sau có thể cao hơn</summary><ul><li>Nên dư khoảng 1 điểm cho chắc.</li><li>Chưa tính ưu tiên đối tượng và điểm cộng của em.</li><li>Ưu tiên khu vực chỉ có trong năm tốt nghiệp và một năm sau đó.</li><li>Trước khi đăng ký nguyện vọng, em và bố mẹ xem lại đề án 2027 của đúng trường.</li><li>Cập nhật 24/12/2026.</li></ul></details>
+    <details class="lt-wrap" id="lt-wrap" open>
+      <summary><span class="lt-sum-t">Xem lộ trình các khoá học</span><span class="lt-sum-c" id="lt-sum-c">5 môn · từ cơ bản đến luyện đề</span><i aria-hidden="true">▾</i></summary>
+      <div class="lt-tabs" id="lt-tabs" role="tablist" aria-label="Chọn môn"></div>
+      <div class="lt-body giu-cho" id="lt-body"></div>
+    </details>
   </section>
 
   <section data-phan="thi" id="truong-trung-nam" aria-labelledby="h-tn" class="phan-an truong-tn">
@@ -576,39 +633,6 @@
         <p class="muted"><a href="https://trangedu.com/" target="_blank" rel="noopener">Tra cứu điểm chuẩn ↗</a></p></details>
     </div></div>
     <p class="khoi-note">Lớp tổng hợp ngày 24/12/2026. Tổ hợp và cách tính có thể đổi trong năm 2027, em xem lại đề án của trường trước khi đăng ký.</p>
-  </section>
-
-  <section data-phan="thi" id="lich-thi" aria-labelledby="h-thi" class="phan-an">
-    <div class="sec-head">
-      <div><p class="eyebrow">Mùa thi 2027</p><h2 id="h-thi">Lịch thi năng khiếu dự kiến</h2></div>
-      <p class="muted">Lịch do lớp tổng hợp; mỗi kỳ ghi rõ Dự kiến hay Chính thức.<span id="thi-cap-nhat"></span></p>
-    </div>
-    <div class="cd-lead" id="cd-lead"></div>
-    <div class="filters" id="exam-filters" role="group" aria-label="Lọc theo trường"></div>
-    <div class="months" id="months"></div>
-  </section>
-
-  <section data-phan="thi" id="lich-hoc" aria-labelledby="h-lich" class="phan-an">
-    <div class="sec-head">
-      <div><p class="eyebrow">Thời gian biểu</p><h2 id="h-lich">Lịch học tại hai cơ sở</h2></div>
-      <p class="muted keep"><span id="ca-hoc-text"></span> Lịch có thể thay đổi theo từng khoá, anh chị sẽ báo khi xếp lớp.</p>
-    </div>
-    <div class="hom-nay" id="hom-nay" aria-live="polite"></div>
-    <div class="sched-tabs" id="sched-tabs" role="tablist"></div>
-    <div class="sched-wrap"><table class="sched" id="sched"></table></div>
-    <div class="sched-days" id="sched-days"></div>
-  </section>
-
-  <section data-phan="thi" id="lo-trinh" aria-labelledby="h-lt" class="phan-an">
-    <div class="sec-head">
-      <div><p class="eyebrow">Học tập</p><h2 id="h-lt">Lộ trình học</h2></div>
-      <p class="muted">Đúng theo giáo trình lớp đang dạy. Chọn môn và số buổi mỗi tuần để xem tuần nào học gì.</p>
-    </div>
-    <details class="lt-wrap" id="lt-wrap" open>
-      <summary><span class="lt-sum-t">Xem lộ trình các khoá học</span><span class="lt-sum-c" id="lt-sum-c">5 môn · từ cơ bản đến luyện đề</span><i aria-hidden="true">▾</i></summary>
-      <div class="lt-tabs" id="lt-tabs" role="tablist" aria-label="Chọn môn"></div>
-      <div class="lt-body giu-cho" id="lt-body"></div>
-    </details>
   </section>
 
   <section id="dang-ky" aria-labelledby="h-dk">
@@ -1268,7 +1292,7 @@
   }catch(e){}
 })();
 </script>
-<script type="module" src="assets/js/app.js?v=20261225z"></script>
+<script type="module" src="assets/js/app.js?v=20261226d"></script>
 <script type="module" src="assets/js/morph-icons.js?v=20261011a"></script>
 </body>
 </html>
