@@ -28,6 +28,7 @@ import { soSanhTenHocVien } from "./ten-hoc-vien.js?v=20261010bs";
 import { GO_KHOI_CA, thuocDanhSachCa, hayHocCa } from "./danh-sach-ca.js?v=20261223a";
 import * as vanTay from "./van-tay.js?v=20261013removed";
 import { NOI_QUY, NOI_QUY_BAN, LIEN_HE, NAM_THI, LICH_THI, BO_LOC_TRUONG, CA_HOC, THOI_GIAN_BIEU, BAI_VE, BANG_VANG, TRUONG, MUC_TIEU, GIAO_VIEN, VIDEO_BIA, BAI_NOI_BAT, THANH_TUU_TRAO, XP_THUONG, AVATAR, SO_DU_THI, HOA_CU, BAN_TIN, SAN_PHAM, LICH_THI_CAP_NHAT, DO_MANG, MANG_XA_HOI } from "../../data/noi-dung.js?v=20261225q";
+document.documentElement.classList.remove("cho-app");   // mở từ biểu tượng app: từ đây dựng một mạch, khung hình đầu tiên đã là trang chính
 
 // Firebase được tải riêng, để phần giới thiệu vẫn chạy kể cả khi mạng chậm hoặc chưa cấu hình.
 const FB = "https://www.gstatic.com/firebasejs/10.12.2/";
