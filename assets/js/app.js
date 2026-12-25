@@ -1040,11 +1040,12 @@ const RANK = [
   { ma: "SSS+", xp: 47000, mau: "rainbow", kim: "Thách Đấu", ten: "Huyền Thoại Thạch Thất", mo: "Đỉnh cao tuyệt đối — vượt mọi giới hạn." },
 ];
 // Cách tính điểm kinh nghiệm (XP) — anh chị sửa số ở đây nếu muốn
-const XP = { buoi: 10, baiTap: 15, baiHoc: 5, diemGioi: 10, dangWeb: 20, noiBat: 100, top1: 25 };
+const XP = { buoi: 10, baiTap: 15, baiHoc: 5, diemGioi: 10, dangWeb: 20 };
 const DANG_WEB_TU = "2026-12-22"; // điểm "bài được đăng lên web" chỉ tính từ ngày này, để hạng cũ không nhảy
 const laHocVien = b => !b.tg && (!b.chucVu || b.chucVu === "Học viên");
 // Mùa xếp hạng bắt đầu: mọi học viên khởi đầu ở hạng F (1 sao), chỉ tính hoạt động SAU ngày này
 const RANK_BAT_DAU = "2026-10-09";
+const laBaiHV = b => !!b.hocVien && !b.tg && !b.mau && (!b.chucVu || b.chucVu === "Học viên");   // không tính bài của giáo viên, trợ giảng, bài mẫu
 function tinhRank(dd, prog, fb, ten) {
   const moc = new Date(RANK_BAT_DAU + "T23:59:59+07:00").getTime();
   const sau = v => typeof v === "number" && v > moc;
@@ -1052,11 +1053,12 @@ function tinhRank(dd, prog, fb, ten) {
   const baiTap = Object.values((prog || {}).baitap || {}).filter(sau).length;
   const baiHoc = [...Object.values((prog || {}).bai || {}), ...Object.values((prog || {}).buoi || {})].filter(sau).length;   // bài giáo trình cũ + buổi học xong
   const gioi = Object.values(fb || {}).filter(x => x && sau(x.luc) && soDiem(x.diem) !== null && soDiem(x.diem) >= 8).length;
-  // Bài vẽ nổi bật là bài của lớp, không cộng XP riêng cho học viên (22/12/2026). XP chỉ tính độ chăm: đi học, nộp bài, học bài, bài điểm cao.
-  const nb = [], top1 = 0, dang = 0;
+  // Bài vẽ nổi bật là bài của lớp, không cộng XP riêng cho học viên (22/12/2026). XP tính độ chăm: đi học, nộp bài, học bài, bài điểm cao, bài được đăng.
+  // Mỗi bài của học viên được đăng lên web: +20. Lọt Top không cộng thêm.
+  const dang = ten ? BAIVE_DONG.filter(b => laBaiHV(b) && String(b.ngay || "") >= DANG_WEB_TU && cungNguoi(ten, b.hocVien)).length : 0, nb = [], top1 = 0;
   const thuongDs = ten ? [...(XP_THUONG || []), ...XP_DONG].filter(x => x.hocVien && cungNguoi(ten, x.hocVien)) : [];
   const thuong = thuongDs.reduce((a, x) => a + (Number(x.xp) || 0), 0);
-  const xp = buoi * XP.buoi + baiTap * XP.baiTap + baiHoc * XP.baiHoc + gioi * XP.diemGioi + dang * XP.dangWeb + nb.length * XP.noiBat + top1 * XP.top1 + thuong;
+  const xp = buoi * XP.buoi + baiTap * XP.baiTap + baiHoc * XP.baiHoc + gioi * XP.diemGioi + dang * XP.dangWeb + thuong;
   let i = 0; RANK.forEach((r, j) => { if (xp >= r.xp) i = j; });
   const r = RANK[i], next = RANK[i + 1] || null;
   const pct = next ? Math.round((xp - r.xp) / (next.xp - r.xp) * 100) : 100;
@@ -1291,8 +1293,7 @@ const cachXpHTML = () => `<ul class="xh-xpl">
     <li><b>+${XP.baiTap}</b><span>Mỗi bài tập đã nộp</span></li>
     <li><b>+${XP.baiHoc}</b><span>Mỗi buổi giáo trình học xong</span></li>
     <li><b>+${XP.diemGioi}</b><span>Mỗi bài được chấm từ 8 điểm</span></li>
-    <li><b>+${XP.dangWeb}</b><span>Mỗi bài vẽ được anh chị đăng lên web (từ ${DANG_WEB_TU.split("-").reverse().join("/")})</span></li>
-    <li><b>+${XP.top1}</b><span>Thêm nếu bài đạt Top 1</span></li></ul>`;
+    <li><b>+${XP.dangWeb}</b><span>Mỗi bài vẽ được anh chị đăng lên web (từ ${DANG_WEB_TU.split("-").reverse().join("/")})</span></li></ul>`;
 const ttCardHTML = a => `${huyHieuTT(a, 4, "lg")}<b>${a.ten}</b><span>${a.mo}</span>
       <ol>${a.moc.map((m, j) => `<li style="--cc:${CAP[j + 1].mau}"><i>${CAP[j + 1].ten}</i>${m} ${a.dv}</li>`).join("")}</ol>${a.trao ? `<small>Anh chị trao</small>` : ""}`;
 // Thành tựu cần săn trên trang Xếp hạng: vòng xoay thẻ (giống các hạng)
@@ -6567,7 +6568,7 @@ function moDangBai(sua) {
       await timed("Đăng bài vẽ", setDoc(ref, data));
       if (isAdmin && top) await datTop(ref.id, top);
       else if (isAdmin) thongBaoTuDong("🖼 Bài vẽ mới trên web", `${hocVien} · ${loai} vừa được đăng lên Bài vẽ học viên. Xem trong mục Bài vẽ học viên.`);
-      toast(`${top ? `Đã đăng và đưa lên Top ${top} tuần` : "Đã đăng bài vẽ lên web"}.${chucVu === "Học viên" && data.ngay >= DANG_WEB_TU ? ` ${hocVien} +${XP.dangWeb + (top ? XP.noiBat + (top === 1 ? XP.top1 : 0) : 0)} XP.` : ""}`); dong();
+      toast(`${top ? `Đã đăng và đưa lên Top ${top} tuần` : "Đã đăng bài vẽ lên web"}.${chucVu === "Học viên" && !data.mau && data.ngay >= DANG_WEB_TU ? ` ${hocVien} +${XP.dangWeb} XP.` : ""}`); dong();
     } catch (err) {
       nut.disabled = false; st.classList.add("err");
       st.textContent = err && err.code === "permission-denied" ? "Máy chủ chưa cho đăng: quản lý cần dán luật bảo mật mới (firestore.rules) một lần." : "Chưa đăng được, kiểm tra mạng rồi thử lại.";

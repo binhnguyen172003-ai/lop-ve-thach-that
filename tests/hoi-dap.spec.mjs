@@ -2,6 +2,7 @@ import { test, expect } from "./khong-mang-that.mjs"; import { readFile } from "
 const ngay = n => new Date(Date.now() + n * 864e5 + 7 * 36e5).toISOString().slice(0, 10);
 const mo = async page => { await page.route("https://**/*", r => r.abort());
   await page.route("**/assets/js/app.js?*", async r => r.fulfill({ contentType: "text/javascript", body: await readFile(new URL("../assets/js/app.js", import.meta.url), "utf8") + `
+    window.xpDang = ds => { BAIVE_DONG = ds; return tinhRank(null, null, null, "Nguyễn An"); };
     window.vao = (ds, x = {}) => { user = { uid: "u1" }; mail = "hv@example.com"; approved = true; isTeacher = isAdmin = false; myHv = { ten: "Nguyễn An", khoi: "Khối H", coso: "Bình Phú", chuongTrinh: "Hình hoạ người · Khối H", khoa: ["Hình hoạ người"], ...x.hv };
       homework = ds; myProgress = { ...myProgress, baitap: { c: Date.now() - 9e8, d: Date.now() - 9e8 }, buoi: {}, lichEm: x.lichEm || [] }; myFeedback = { c: { diem: "8", nhanXet: "Khối rõ, nền hơi nhạt", trangThai: "dat", luc: Date.now() - 6e8 }, d: { diem: "5", nhanXet: "Đầu to hơn mẫu", trangThai: "lamlai", tieuChi: { hinh: false }, luc: Date.now() - 5e8 } };
       const h = todayVN(), t = n => congNgay(h, -n); myDiemdanh = { [t(1) + "_toi"]: "co", [t(3) + "_toi"]: "vang", [t(5) + "_toi"]: "co" }; Object.assign(troLyDaTai, { diemDanh: true, diem: true, bai: true });
@@ -36,3 +37,5 @@ test("câu chuyên môn mở đúng chuyên đề, câu lạ thì gợi ý để
   await hoi(page, "em không muốn sống nữa"); await expect(cuoi(page)).toContainText("111"); await expect(cuoi(page)).toContainText("bố mẹ"); await hoi(page, "bài này khó muốn chết"); await expect(cuoi(page)).not.toContainText("111"); await hoi(page, "em mệt quá"); await expect(cuoi(page)).toContainText("Nghỉ một chút"); expect(loi).toEqual([]);
 });
 test("máy 320: câu trả lời dài không tràn khung", async ({ page }) => { await page.setViewportSize({ width: 320, height: 640 }); await mo(page); await page.evaluate(() => window.__troLy.mo("chat")); for (const q of ["em cần làm gì", "tình hình học của em", "đặt hoạ cụ thế nào", "chì làm được gì"]) await hoi(page, q); await khongTran(page); await chup(page, "9-hep"); });
+test("bài được đăng lên web cộng 20 XP đúng em, không tính bài cũ, bài mẫu, bài giáo viên", async ({ page }) => { await mo(page); const b = (x = {}) => ({ hocVien: "Nguyễn An", ngay: "2026-12-24", chucVu: "Học viên", hang: 0, ...x });
+  const xp = ds => page.evaluate(d => window.xpDang(d).xp, ds); expect(await xp([b(), b({ hang: 1 })])).toBe(40); expect(await xp([b({ ngay: "2026-12-01" }), b({ mau: true }), b({ chucVu: "Giáo viên" }), b({ hocVien: "Trần Bê" })])).toBe(0); });

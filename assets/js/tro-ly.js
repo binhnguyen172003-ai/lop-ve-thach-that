@@ -8,6 +8,7 @@ import { LIEN_HE, LICH_THI, CA_HOC, THOI_GIAN_BIEU, TRUONG, GIAO_VIEN, HOA_CU, N
 import { MUC, mucCua, timMuc, hoiDuong } from "./chi-duong.js?v=20261225m";
 
 const AI_SDK = "https://www.gstatic.com/firebasejs/12.0.0/";
+const APPCHECK_KEY = "";   // mã trang web reCAPTCHA v3 (mã công khai, KHÔNG phải mã bí mật). Để trống thì AI chưa chạy, Chì vẫn trả lời bằng câu có sẵn
 const AI_MODEL = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
 const GIOI_HAN_NGAY = 40;                 // số câu hỏi AI mỗi người mỗi ngày (giữ hạn mức miễn phí)
 
@@ -309,6 +310,8 @@ async function moAI() {
   try {
     const [appM, aiM] = await Promise.all([import(AI_SDK + "firebase-app.js"), import(AI_SDK + "firebase-ai.js")]);
     const app = appM.getApps().find(a => a.name === "tro-ly") || appM.initializeApp(firebaseConfig, "tro-ly");
+    if (!APPCHECK_KEY) throw new Error("chưa có mã App Check");   // máy chủ AI chỉ nhận trang đã đăng ký: khỏi chờ vô ích
+    const acM = await import(AI_SDK + "firebase-app-check.js"); acM.initializeAppCheck(app, { provider: new acM.ReCaptchaV3Provider(APPCHECK_KEY), isTokenAutoRefreshEnabled: true });
     const ai = aiM.getAI(app, { backend: new aiM.GoogleAIBackend() });
     for (const m of AI_MODEL) {
       try {
@@ -601,7 +604,7 @@ Câu hỏi người dùng: ${q}`);
 }
 /* ---------- Trả lời học viên: tình hình của em, cách dùng web (luật và câu mẫu ở hoi-dap.js, cau-mau.js) ---------- */
 let hoiDapM = null;
-const layHoiDap = async () => { try { return hoiDapM ||= await import("./hoi-dap.js?v=20261225m"); } catch (e) { return null; } };
+const layHoiDap = async () => { try { return hoiDapM ||= await import("./hoi-dap.js?v=20261225q"); } catch (e) { return null; } };
 const dam = t => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>"), nutHoi = ds => ds.length ? `<div class="tl-chon">${ds.map(x => `<button type="button" data-hoi="${esc(x)}">${esc(x)}</button>`).join("")}</div>` : "";
 function veDap(a, khac = []) {
   const li = ds => ds.map(x => `<li>${dam(x)}</li>`).join(""), muc = (a.muc || []).map(id => MUC.find(m => m.id === id)).filter(Boolean);
