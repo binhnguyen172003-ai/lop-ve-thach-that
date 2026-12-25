@@ -324,7 +324,6 @@ export const HOA_CU = [
   { ma: "tay-dat-set", ten: "Tẩy đất sét", loai: "Hình hoạ", gia: 10000, can: ["Khối H", "Khối V"] },
   { ma: "bang-a3", ten: "Bảng vẽ A3", loai: "Hình hoạ", gia: 15000, can: ["Cơ bản", "Khối H", "Khối V"] },
   { ma: "bang-dinh", ten: "Băng dính giấy", loai: "Hình hoạ", gia: 5000, can: ["Cơ bản", "Khối H", "Khối V"] },
-  { ma: "bo-but", ten: "Bộ bút cơ bản", loai: "Hình hoạ", gia: 120000, can: [] },
   { ma: "dao", ten: "Dao gọt chì", loai: "Hình hoạ", gia: 16000, can: ["Cơ bản", "Khối H", "Khối V"] },
   { ma: "luoi-dao", ten: "Lưỡi dao", loai: "Hình hoạ", gia: 18000, can: [] },
   { ma: "noi-1", ten: "Nối bút 1 đầu", loai: "Hình hoạ", gia: 9000, can: [] },

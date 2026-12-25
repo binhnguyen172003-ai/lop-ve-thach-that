@@ -4,7 +4,7 @@
 //  trợ lý vẫn trả lời bằng bộ câu hỏi có sẵn bên dưới (không cần mạng AI).
 // =====================================================================
 import { firebaseConfig, EMAIL_NHAN_THONG_BAO } from "../../config/firebase-config.js?v=20261009b";
-import { LIEN_HE, LICH_THI, CA_HOC, THOI_GIAN_BIEU, TRUONG, GIAO_VIEN, HOA_CU, NAM_THI } from "../../data/noi-dung.js?v=20261225p";
+import { LIEN_HE, LICH_THI, CA_HOC, THOI_GIAN_BIEU, TRUONG, GIAO_VIEN, HOA_CU, NAM_THI } from "../../data/noi-dung.js?v=20261225q";
 import { MUC, mucCua, timMuc, hoiDuong } from "./chi-duong.js?v=20261225m";
 
 const AI_SDK = "https://www.gstatic.com/firebasejs/12.0.0/";

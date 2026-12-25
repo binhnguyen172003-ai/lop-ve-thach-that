@@ -3,7 +3,7 @@
 //  app.js gọi batDau(ctx) sau khi đăng nhập, dung() khi đăng xuất.
 //  Dữ liệu nằm trên Firestore; quyền đọc/ghi kiểm tra ở máy chủ (firestore.rules).
 // =====================================================================
-import { CA_HOC, THOI_GIAN_BIEU, VIEC_CUOI_BUOI, VIEC_VAO_CA, VIEC_RA_CA } from "../../data/noi-dung.js?v=20261225p";
+import { CA_HOC, THOI_GIAN_BIEU, VIEC_CUOI_BUOI, VIEC_VAO_CA, VIEC_RA_CA } from "../../data/noi-dung.js?v=20261225q";
 import { taoBangCong, laXinNghi } from "./bang-cong.js?v=20261225a";
 import { taoLichDay } from "./lich-day.js?v=20261225b";
 import { taoVaoRa } from "./vao-ra.js?v=20261225a";
