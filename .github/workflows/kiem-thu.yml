@@ -19,7 +19,11 @@ jobs:
       - name: Chạy thử
         env:
           CI: "1"
-        run: npx playwright test tests/thanh-nhom.spec.mjs tests/chi-duong.spec.mjs tests/nguoi-moi.spec.mjs tests/hoc-vien-2026-12.spec.mjs tests/bon-viec.spec.mjs --project=desktop-chromium --project=mobile-chromium --reporter=list
+        run: npx playwright test tests/thanh-nhom.spec.mjs tests/chi-duong.spec.mjs tests/nguoi-moi.spec.mjs tests/hoc-vien-2026-12.spec.mjs tests/bon-viec.spec.mjs tests/ban-moi.spec.mjs --project=desktop-chromium --project=mobile-chromium --reporter=list
+      - name: In ảnh chụp ra nhật ký
+        if: always()
+        run: |
+          for f in $(find test-results -name '*.png' | grep -E 'thanh-nhom|chi-duong-T'); do echo "ANH:$f"; base64 -w0 "$f"; echo; done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
