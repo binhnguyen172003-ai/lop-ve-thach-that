@@ -1,6 +1,8 @@
-// THI THỬ, nằm đầu trang Đề thi. Hai cách thi, chung một phòng thi:
-//  1. Thi thử của lớp: anh chị đặt giờ (bảng thithu). Phòng mở trước 15 phút, đúng giờ mới hiện đề, cả lớp hết giờ cùng lúc. Nộp ảnh bài (bảng thithubai), anh chị chấm, có lịch và video sửa bài.
-//  2. Tự luyện: bấm giờ với bất kỳ đề nào trong kho. Chỉ nhớ trên máy của em, tải lại trang đồng hồ vẫn chạy tiếp.
+// THI THỬ, nằm trong trang Đề thi. Ba cách vào, chung một phòng thi có đồng hồ:
+//  1. Theo trường: chọn môn, web bốc ngẫu nhiên một đề, bấm giờ đúng thể thức trường đó.
+//  2. Chọn sẵn một đề trong kho rồi vào thi.
+//  3. Thi cùng lớp: anh chị đặt giờ (bảng thithu). Phòng mở trước 15 phút, đúng giờ mới hiện đề, cả lớp hết giờ cùng lúc.
+// Nộp bài: ảnh vào thẳng Drive của lớp (cùng đường với bài tập, mã bài "buoi-thi-…-lop"), giáo viên chữa trên ảnh. Bài đang thi dở nhớ trên máy của em, tải lại trang đồng hồ vẫn chạy tiếp.
 const PHUT = 60000, TRUOC = 15 * PHUT, NOP_TRE = 20 * PHUT, MAY = "tt-phong";   // NOP_TRE: thời gian chụp và gửi ảnh sau khi hết giờ
 export const MON_THI = ["Hình hoạ", "Bố cục màu", "Mỹ thuật 2"];
 /* Trạng thái một đợt thi của lớp: chua (chưa mở phòng) · phong (mở phòng, chưa phát đề) · thi · nop (hết giờ, còn nhận ảnh) · xong */
@@ -12,33 +14,38 @@ const NGAY = new Intl.DateTimeFormat("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", we
 const gio = t => GIO.format(new Date(t)), ngay = t => NGAY.format(new Date(t)), luc = t => `${gio(t)}, ${ngay(t)}`, tuO = v => Date.parse(v + ":00+07:00"), raO = t => new Date(t + 7 * 36e5).toISOString().slice(0, 16);
 const httpsDung = v => /^https:\/\/[^\s"<>]+$/.test(v || "");
 
-export function taoThiThu(goc, c) {   // c: { esc, moHop, toast, nenAnh, ai() → { mail, ten, laGV, laQL }, fs() → hàm Firestore + db, de: { giay(d), theoMa(ma), tatCa } }
-  const { esc, moHop, toast } = c; let dot = null, loi = false, huy = null, bai = {}, hen = 0, cho = 0, phong = null, khoaMan = null, hetCu = false;
+export function taoThiThu(goc, c) {   // c: { esc, moHop, toast, nenAnh, ai() → { mail, ten, laGV, laQL }, fs() → hàm Firestore + db, de: kho đề của de-thi-nam.js, nop: { duoc, gui, buoc, xem, ds } }
+  const { esc, moHop, toast } = c; let dot = null, loi = false, huy = null, hen = 0, cho = 0, phong = null, khoaMan = null, hetCu = false, moHs = false;
   const doc = () => { try { return JSON.parse(localStorage.getItem(MAY)); } catch (e) { return null; } }, ghi = v => { try { v ? localStorage.setItem(MAY, JSON.stringify(v)) : localStorage.removeItem(MAY); } catch (e) {} };
   const tuLuyen = () => { const t = doc(); if (!t || !c.de.theoMa(t.ma)) return null; if (Date.now() > t.het + 3 * 36e5) { ghi(null); return null; } return t; };
 
   /* ---------- Thẻ đầu trang ---------- */
   const NHAN = { chua: "Sắp thi", phong: "Phòng đang mở", thi: "Đang thi", nop: "Hết giờ, đang nhận bài", xong: "Đã xong" };
   function the(t) {
-    const { laGV, laQL, mail } = c.ai(), s = trangThai(t, Date.now()), b = bai[t.id], cham = b?.cham, nut = [];
-    if (!laGV) { if (s === "phong" || s === "thi") nut.push(b?.nop ? "" : `<button type="button" class="btn primary" data-tt-vao="${esc(t.id)}">Vào phòng thi</button>`); if (s === "nop" && !b?.nop) nut.push(`<button type="button" class="btn primary" data-tt-vao="${esc(t.id)}">Nộp bài</button>`); }
+    const { laGV, laQL, mail } = c.ai(), s = trangThai(t, Date.now()), ma = maLop(t), b = c.nop.xem(ma), nut = [];
+    if (!laGV && !b.luc) { if (s === "phong" || s === "thi") nut.push(`<button type="button" class="btn primary" data-tt-vao="${esc(t.id)}">Vào phòng thi</button>`); if (s === "nop") nut.push(`<button type="button" class="btn primary" data-tt-vao="${esc(t.id)}">Nộp bài</button>`); }
     if (laGV || s === "nop" || s === "xong") nut.push(`<button type="button" class="btn small" data-tt-de="${esc(t.id)}">Xem đề</button>`);
     if (httpsDung(t.video)) nut.push(`<a class="btn small" href="${esc(t.video)}" target="_blank" rel="noopener">Video sửa bài ↗</a>`);
-    if (laGV) nut.push(`<button type="button" class="btn small" data-tt-bai="${esc(t.id)}">Bài đã nộp</button>`); if (laQL || laGV && t.nguoi === mail) nut.push(`<button type="button" class="btn small" data-tt-sua="${esc(t.id)}">Sửa</button>`);
+    if (laQL || laGV && t.nguoi === mail) nut.push(`<button type="button" class="btn small" data-tt-sua="${esc(t.id)}">Sửa</button>`);
     return `<article class="tt-the ${s}"><p class="tt-nhan"><i></i>${NHAN[s]}</p><h3>${esc(t.tieuDe)}</h3><p>${esc(luc(t.moTu))} · ${Number(t.phut) || 0} phút</p>
-      ${s === "chua" ? `<p class="muted">Phòng mở lúc ${gio(t.moTu - TRUOC)}, đúng ${gio(t.moTu)} mới hiện đề.</p>` : ""}${b?.nop ? `<p class="tt-nop">${cham ? `Điểm của em: <b class="num">${esc(String(cham.diem).replace(".", ","))}</b>${cham.nx ? ` · ${esc(cham.nx)}` : ""}` : "✓ Em đã nộp, chờ anh chị chấm."}</p>` : ""}
+      ${s === "chua" ? `<p class="muted">Phòng mở lúc ${gio(t.moTu - TRUOC)}, đúng ${gio(t.moTu)} mới hiện đề.</p>` : ""}${b.luc ? `<div class="tt-nop">✓ Em đã nộp. ${b.html}</div>` : ""}
       ${t.suaBai && Date.now() < t.suaBai + 2 * 36e5 ? `<p>Sửa bài: ${esc(luc(t.suaBai))}</p>` : ""}${nut.join("") ? `<div class="tt-nut">${nut.join("")}</div>` : ""}</article>`;
+  }
+  // Bài đã nộp: học viên thấy của mình, giáo viên thấy của cả lớp kèm nút chữa trên ảnh
+  function daNop() {
+    const { laGV } = c.ai(), l = c.nop.ds().sort((a, b) => b.luc - a.luc).slice(0, 30); if (!l.length) return "";
+    return `<details class="dtn-nam tt-hs"${moHs ? " open" : ""}><summary><h2>${laGV ? "Bài thi thử đã nộp" : "Bài thi thử của em"}</h2><small class="num">${l.length} bài</small></summary><ul class="tt-list">${l.map(x => `<li><div><b>${laGV ? esc(x.ten) + " · " : ""}${esc(x.thi.ten)}</b><small>${esc([x.thi.truong, x.thi.mon, x.thi.phut && `vẽ ${x.thi.phut}/${x.thi.tong} phút`, luc(x.luc)].filter(Boolean).join(" · "))}</small></div><span>${x.html}</span></li>`).join("")}</ul></details>`;
   }
   function ve() {
     clearTimeout(hen); if (!goc.isConnected) return;
     const { laGV } = c.ai(), bay = Date.now(), tl = tuLuyen(), l = dot || [], toi = l.filter(t => trangThai(t, bay) !== "xong").sort((a, b) => a.moTu - b.moTu), xong = l.filter(t => trangThai(t, bay) === "xong");
-    goc.hidden = !laGV && !tl && !l.length;
+    const hs = daNop(); goc.hidden = !laGV && !tl && !l.length && !hs;
     goc.innerHTML = `${tl ? `<button type="button" class="tt-dang" data-tt-tiep><span>${tl.het > bay ? "Em đang thi" : "Đã hết giờ"}: ${esc(c.de.theoMa(tl.ma).ten)}</span><b class="num" data-tt-con>${dongHo(tl.het - bay)}</b><i>Vào tiếp</i></button>` : ""}
       ${laGV || l.length ? `<div class="tt-dau"><h2>Thi thử của lớp</h2>${laGV ? '<button type="button" class="btn small primary" data-tt-them>+ Lên lịch</button>' : ""}</div>` : ""}${loi ? '<p class="muted">Chưa tải được lịch thi thử. Kiểm tra mạng rồi mở lại trang.</p>' : laGV && dot && !toi.length ? '<p class="muted">Chưa có đợt nào sắp tới.</p>' : ""}
-      ${toi.length ? `<div class="tt-ds">${toi.map(the).join("")}</div>` : ""}${xong.length ? `<details class="dtn-nam tt-cu"${hetCu ? " open" : ""}><summary><h2>Các đợt đã thi</h2><small class="num">${xong.length} đợt</small></summary><div class="tt-ds">${xong.map(the).join("")}</div></details>` : ""}`;
+      ${toi.length ? `<div class="tt-ds">${toi.map(the).join("")}</div>` : ""}${xong.length ? `<details class="dtn-nam tt-cu"${hetCu ? " open" : ""}><summary><h2>Các đợt đã thi</h2><small class="num">${xong.length} đợt</small></summary><div class="tt-ds">${xong.map(the).join("")}</div></details>` : ""}${hs}`;
     const n = (s, f) => goc.querySelectorAll(s).forEach(b => b.onclick = () => f(l.find(t => t.id === Object.values(b.dataset)[0])));
-    n("[data-tt-vao]", vaoLop); n("[data-tt-bai]", xemBai); n("[data-tt-sua]", formLich); n("[data-tt-de]", t => moHop(`<div class="tt-xem">${giayLop(t)}</div>`, "Đề thi thử")); n("[data-tt-them]", () => formLich()); n("[data-tt-tiep]", () => vaoTu(tl));
-    { const d = goc.querySelector(".tt-cu"); if (d) d.ontoggle = () => { hetCu = d.open; }; }
+    n("[data-tt-vao]", vaoLop); n("[data-tt-sua]", formLich); n("[data-tt-de]", t => moHop(`<div class="tt-xem">${giayLop(t)}</div>`, "Đề thi thử")); n("[data-tt-them]", () => formLich()); n("[data-tt-tiep]", () => vaoTu(tl));
+    { const d = goc.querySelector(".tt-cu"), h = goc.querySelector(".tt-hs"); if (d) d.ontoggle = () => { hetCu = d.open; }; if (h) h.ontoggle = () => { moHs = h.open; }; }
     nhip();
   }
   // Mỗi giây chỉ đổi con số; tới mốc đổi trạng thái (mở phòng, phát đề, hết giờ) mới vẽ lại
@@ -54,41 +61,52 @@ export function taoThiThu(goc, c) {   // c: { esc, moHop, toast, nenAnh, ai() �
     o.classList.add("tt-hop"); phong = h; giuSang(); let truoc = "", nhac = null, khoaH = 0;
     const buoc = () => {
       if (!o.isConnected) return; const bay = Date.now(), s = bay < moTu ? "cho" : bay < het ? "thi" : "het", con = s === "cho" ? moTu - bay : het - bay;
-      if (s !== truoc) { const doi = !!truoc; truoc = s; o.dataset.tt = s; el(".tt-gio small").textContent = s === "cho" ? "Phát đề sau" : s === "thi" ? "Còn lại" : "Hết giờ"; el(".tt-giay").innerHTML = s === "cho" ? `<p class="tt-cho">Chuẩn bị giấy, bút, hoạ cụ. Đúng ${gio(moTu)} đề tự hiện ở đây.</p>` : giay; el(".tt-chan").innerHTML = nut.ve(s); nut.gan(o, h, s); if (doi) try { navigator.vibrate?.([300, 150, 300]); } catch (e) {} }
+      if (s !== truoc) { const doi = !!truoc; truoc = s; o.dataset.tt = s; el(".tt-gio small").textContent = s === "cho" ? "Phát đề sau" : s === "thi" ? "Còn lại" : "Hết giờ"; el(".tt-giay").innerHTML = s === "cho" ? `<p class="tt-cho">Chuẩn bị giấy, bút, hoạ cụ. Đúng ${gio(moTu)} đề tự hiện ở đây.</p>` : giay; h.ganLai = () => { el(".tt-chan").innerHTML = nut.ve(truoc); nut.gan(o, h, truoc); }; if (!o.dataset.nop) h.ganLai(); if (doi) try { navigator.vibrate?.([300, 150, 300]); } catch (e) {} }
       el(".tt-gio b").textContent = dongHo(con); const n = s === "het" ? "Dừng bút, chụp bài và nộp." : s === "thi" ? nhacGio(con, het - moTu) : ""; if (n !== nhac) { nhac = n; el(".tt-gio p").textContent = n; }
       khoaH = setTimeout(buoc, 1000 - Date.now() % 1000);
     };
     h.khiDong = () => { clearTimeout(khoaH); phong = null; thaSang(); ve(); }; buoc(); return h;
   }
-  // Tự luyện
-  const batDau = (d, phut) => { const cu = tuLuyen(), chay = () => { const bay = Date.now(), t = { ma: c.de.ma(d), tu: bay, het: bay + phut * PHUT }; ghi(t); vaoTu(t); };
+  // Chân phòng thi: chụp ảnh → xem lại → gửi Drive. Gửi hỏng thì ảnh vẫn giữ, bấm gửi lại.
+  function ganNop(o, h, { ma, bai, thi, xong }) {
+    const chan = o.querySelector(".tt-chan"), i = chan.querySelector("input[type=file]"); if (!i) return; const lai = () => h.ganLai();
+    i.onchange = () => {
+      const f = [...i.files].slice(0, 3); if (!f.length) return; const u = f.map(x => URL.createObjectURL(x)); let guiRoi = false; o.dataset.nop = 1;
+      chan.innerHTML = `<div class="tt-anh">${u.map((x, k) => `<img src="${x}" alt="Ảnh bài ${k + 1}">`).join("")}</div><p class="muted" role="status"></p><button type="button" class="btn" data-lai>Chụp lại</button><button type="button" class="btn primary" data-gui>Nộp bài này</button>`;
+      const g = chan.querySelector("[data-gui]"), l = chan.querySelector("[data-lai]"), st = chan.querySelector("p"); l.onclick = () => { u.forEach(x => URL.revokeObjectURL(x)); delete o.dataset.nop; lai(); };
+      g.onclick = async () => { g.disabled = l.disabled = true; g.textContent = "Đang nộp…"; const t = thi(), hen = setInterval(() => { st.textContent = c.nop.buoc(ma) || st.textContent; }, 300); let ok = false; h.chanDong = () => "Ảnh đang gửi.";
+        try { ok = await c.nop.gui(ma, guiRoi ? null : f, bai, t); } catch (e) {} clearInterval(hen); h.chanDong = null; guiRoi = true; if (ok) { u.forEach(x => URL.revokeObjectURL(x)); xong(); moHs = true; h.dong(); return; }
+        g.disabled = l.disabled = false; g.textContent = "Gửi lại"; st.textContent = "Chưa nộp được. Ảnh vẫn giữ ở đây, có mạng thì bấm Gửi lại."; };
+    };
+  }
+  const O_CHUP = '<label class="btn primary tt-chup">Chụp bài và nộp<input type="file" accept="image/*" multiple hidden></label>', MON_DRIVE = { "Hình hoạ": "Hình hoạ", "Tĩnh vật, phác thảo": "Hình hoạ", "Bố cục màu": "Màu" };   // thư mục môn trên Drive: Hình hoạ, Màu, Mỹ thuật 2
+  const monDrive = m => MON_DRIVE[m] || "Mỹ thuật 2", phutVe = (tu, het) => Math.max(1, Math.round((Math.min(Date.now(), het) - tu) / PHUT));
+  // Một mình: theo trường hoặc đề tự chọn
+  const batDau = (d, phut) => { const cu = tuLuyen(), chay = () => { const bay = Date.now(), t = { ma: c.de.ma(d), tu: bay, het: bay + phut * PHUT, phut }; ghi(t); vaoTu(t); };
     if (!cu || cu.het < Date.now()) return chay();
     const h = moHop(`<h3>Em đang thi dở một đề</h3><p>${esc(c.de.theoMa(cu.ma).ten)}, còn ${dongHo(cu.het - Date.now())}.</p><div class="tt-nut"><button type="button" class="btn primary" data-a>Vào thi tiếp</button><button type="button" class="btn" data-b>Bỏ, thi đề mới</button></div>`, "Đang thi dở"); h.el.querySelector("[data-a]").onclick = () => { h.dong(true); vaoTu(cu); }; h.el.querySelector("[data-b]").onclick = () => { h.dong(true); chay(); }; };
+  function theoTruong(truong, khoi, m, boc) {
+    const ten = c.de.mon({ mon: m.mon }), gioChon = m.phut ? [m.phut] : [150, 180, 240];
+    const h = moHop(`<h3>${esc(ten)} · ${esc(truong.ten)}</h3><ul class="tt-luat"><li>Khối ${khoi}${m.phut ? `, ${m.phut} phút` : ""}${m.giay ? `, giấy ${esc(m.giay)}` : ""}.</li><li>Bấm bắt đầu thì đề hiện ra và đồng hồ chạy luôn, không dừng giữa chừng.</li><li>Hết giờ, chụp bài và nộp vào Drive của lớp.</li></ul>${m.phut ? "" : '<p class="muted">Lớp chưa tìm được nguồn ghi thời gian môn này của trường, em tự chọn.</p>'}
+      <div class="tt-nut">${gioChon.map(p => `<button type="button" class="btn primary" data-p="${p}">${m.phut ? "Bốc đề và bắt đầu" : p + " phút"}</button>`).join("")}</div>`, "Thi thử theo trường");
+    h.el.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { h.dong(true); batDau(boc(), +b.dataset.p); });
+  }
   function vaoTu(t) {
-    const d = c.de.theoMa(t.ma);
-    moPhong({ ten: "Phòng thi: " + d.ten, moTu: t.tu, het: t.het, giay: c.de.giay(d), nut: {
-      ve: s => s === "thi" ? '<button type="button" class="btn" data-dung>Dừng thi</button><button type="button" class="btn primary" data-xong>Em vẽ xong</button>' : '<button type="button" class="btn primary" data-xong>Xong, cất đề này</button>',
-      gan: (o, h) => { const x = o.querySelector("[data-dung]"); if (x) x.onclick = () => { if (x.dataset.chac) { ghi(null); h.dong(); } else { x.dataset.chac = 1; x.textContent = "Bấm lần nữa để bỏ"; } };
-        o.querySelector("[data-xong]").onclick = () => { const p = Math.round((Math.min(Date.now(), t.het) - t.tu) / PHUT); ghi(null); c.de.daLam(d); h.dong(); toast(`Em vẽ xong trong ${p} phút. Đã đánh dấu đề này ✓`); }; } } });
+    const d = c.de.theoMa(t.ma), tong = t.phut || Math.round((t.het - t.tu) / PHUT), mon = c.de.mon(d), ma = `buoi-thi-${d.truong}-${d.mon}-${t.tu.toString(36)}-lop`, nopDuoc = c.nop.duoc(), xong = () => { ghi(null); c.de.daLam(d); };
+    moPhong({ ten: "Phòng thi: " + d.ten, moTu: t.tu, het: t.het, giay: c.de.giay({ ...d, phut: d.phut || tong }), nut: {
+      ve: s => (s === "thi" ? '<button type="button" class="btn" data-dung>Dừng thi</button>' : '<button type="button" class="btn" data-xong>Không nộp</button>') + (nopDuoc ? O_CHUP : s === "thi" ? '<button type="button" class="btn primary" data-xong>Em vẽ xong</button>' : ""),
+      gan: (o, h) => { const x = o.querySelector("[data-dung]"), y = o.querySelector("[data-xong]"); if (x) x.onclick = () => { if (x.dataset.chac) { ghi(null); h.dong(); } else { x.dataset.chac = 1; x.textContent = "Bấm lần nữa để bỏ"; } };
+        if (y) y.onclick = () => { const p = phutVe(t.tu, t.het); xong(); h.dong(); toast(`Em vẽ xong trong ${p} phút. Đã đánh dấu đề này ✓`); };
+        ganNop(o, h, { ma, xong, bai: { ten: `Thi thử ${c.de.tenTruong(d.truong)} - ${d.ten}`, mon: monDrive(mon) }, thi: () => ({ ten: d.ten, truong: c.de.tenTruong(d.truong), mon, phut: phutVe(t.tu, t.het), tong }) }); } } });
   }
   // Thi cùng lớp
-  const maBai = t => t.id + "__" + c.ai().mail;
-  async function ghiVao(t) { if (bai[t.id]) return; const f = c.fs(), { mail, ten } = c.ai(), d = { thi: t.id, mail, ten, batDau: Date.now() }; await f.setDoc(f.doc(f.db, "thithubai", maBai(t)), d); bai[t.id] = d; }
+  const maLop = t => `buoi-thi-lop-${t.id}-lop`;
   function vaoLop(t) {
-    ghiVao(t).catch(() => {}); const het = t.moTu + t.phut * PHUT;
-    const h = moPhong({ ten: t.tieuDe, moTu: t.moTu, het, giay: giayLop(t), nut: { ve: s => s === "cho" ? "" : '<label class="btn primary tt-chup">Chụp bài và nộp<input type="file" accept="image/*" multiple hidden></label><p class="muted">Tối đa 2 ảnh, nộp một lần.</p>',
-      gan: (o, h) => { const i = o.querySelector(".tt-chup input"); if (i) i.onchange = () => nop(t, [...i.files].slice(0, 2), o, h); } } });
-    return h;
-  }
-  async function nop(t, fs2, o, h) {
-    if (!fs2.length) return; const chan = o.querySelector(".tt-chan"), cu = chan.innerHTML, lai = m => { chan.innerHTML = cu; const i = chan.querySelector("input"); i.onchange = () => nop(t, [...i.files].slice(0, 2), o, h); if (m) toast(m, "err"); };
-    let anh = []; chan.innerHTML = "<p>Đang chuẩn bị ảnh…</p>"; try { for (const f of fs2) anh.push(await c.nenAnh(f, 1400, 420000)); } catch (e) { return lai(e.message || "Ảnh lỗi, em chụp lại nhé."); }
-    chan.innerHTML = `<div class="tt-anh">${anh.map(a => `<img src="${a}" alt="Bài của em">`).join("")}</div><button type="button" class="btn" data-lai>Chụp lại</button><button type="button" class="btn primary" data-gui>Nộp bài này</button>`;
-    chan.querySelector("[data-lai]").onclick = () => lai(); const g = chan.querySelector("[data-gui]");
-    g.onclick = async () => { g.disabled = true; g.textContent = "Đang nộp…"; const f = c.fs(); try { await ghiVao(t).catch(() => {}); const d = { nop: Date.now(), anh, ghiChu: "" }; await f.setDoc(f.doc(f.db, "thithubai", maBai(t)), d, { merge: true }); bai[t.id] = { ...bai[t.id], ...d }; h.dong(); toast("Đã nộp bài thi ✓"); } catch (e) { g.disabled = false; g.textContent = "Nộp lại"; toast("Chưa nộp được. Kiểm tra mạng rồi bấm lại.", "err"); } };
+    const het = t.moTu + t.phut * PHUT, mon = t.mon || "Thi thử";
+    moPhong({ ten: t.tieuDe, moTu: t.moTu, het, giay: giayLop(t), nut: { ve: s => s === "cho" || !c.nop.duoc() ? "" : O_CHUP, gan: (o, h) => ganNop(o, h, { ma: maLop(t), xong: () => {}, bai: { ten: "Thi thử - " + t.tieuDe, mon: monDrive(mon) }, thi: () => ({ ten: t.tieuDe, truong: "Thi cùng lớp", mon, phut: phutVe(t.moTu, het), tong: t.phut }) }) } });
   }
 
-  /* ---------- Giáo viên: lên lịch, chấm ---------- */
+  /* ---------- Giáo viên: lên lịch ---------- */
   function formLich(t) {
     const m = new Date(Date.now() + 7 * 36e5), cn = Date.UTC(m.getUTCFullYear(), m.getUTCMonth(), m.getUTCDate() + ((7 - m.getUTCDay()) % 7 || 7), 1) , bd = t?.moTu || cn, ds = c.de.tatCa();
     const h = moHop(`<h3>${t ? "Sửa đợt thi thử" : "Lên lịch thi thử"}</h3><form class="tt-form">
@@ -105,23 +123,14 @@ export function taoThiThu(goc, c) {   // c: { esc, moHop, toast, nenAnh, ai() �
       try { await F.setDoc(t ? F.doc(F.db, "thithu", t.id) : F.doc(F.collection(F.db, "thithu")), nd, { merge: true }); h.dong(true); toast(t ? "Đã lưu ✓" : "Đã lên lịch thi thử ✓"); } catch (x) { b.disabled = false; bao(/permission/.test(String(x?.code || x)) ? "Tài khoản này chưa có quyền lên lịch thi thử." : "Chưa lưu được. Kiểm tra mạng rồi bấm lại."); } };
     const x = f.querySelector("[data-xoa]"); if (x) x.onclick = async () => { if (!x.dataset.chac) { x.dataset.chac = 1; x.textContent = "Bấm lần nữa để xoá"; return; } const F = c.fs(); try { await F.deleteDoc(F.doc(F.db, "thithu", t.id)); h.dong(true); toast("Đã xoá đợt thi ✓"); } catch (e) { bao("Chưa xoá được. Kiểm tra mạng rồi bấm lại."); } };
   }
-  async function xemBai(t) {
-    const h = moHop(`<h3>${esc(t.tieuDe)}</h3><div class="tt-bai"><p class="muted">Đang tải bài…</p></div>`, "Bài thi thử"), o = h.el.querySelector(".tt-bai"), F = c.fs(); let l;
-    try { l = (await F.lay(F.query(F.collection(F.db, "thithubai"), F.where("thi", "==", t.id)))).docs.map(d => ({ id: d.id, ...d.data() })); } catch (e) { o.innerHTML = '<p class="muted">Chưa tải được bài. Kiểm tra mạng rồi mở lại.</p>'; return; }
-    const co = l.filter(b => b.nop), chua = l.filter(b => !b.nop), ANH = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
-    o.innerHTML = `<p class="muted">${co.length} bài đã nộp${chua.length ? `. Vào thi nhưng chưa nộp: ${chua.map(b => esc(b.ten || b.mail)).join(", ")}` : ""}</p>` + co.map((b, i) => `<form class="tt-cham" data-i="${i}"><b>${esc(b.ten || b.mail)}</b><small>Nộp lúc ${gio(b.nop)}${b.nop > t.moTu + t.phut * PHUT ? " (sau giờ thi)" : ""}</small><div class="tt-anh">${(b.anh || []).filter(a => ANH.test(a)).map(a => `<img src="${a}" alt="Bài của ${esc(b.ten || "")}" loading="lazy">`).join("")}</div>
-      <div class="tt-hai"><label>Điểm<input name="diem" inputmode="decimal" required maxlength="5" value="${esc(String(b.cham?.diem ?? "").replace(".", ","))}"></label><label>Nhận xét<input name="nx" maxlength="500" value="${esc(b.cham?.nx || "")}"></label></div><button class="btn small primary">${b.cham ? "Lưu lại" : "Lưu điểm"}</button></form>`).join("");
-    o.querySelectorAll(".tt-cham").forEach(f => { f.querySelectorAll("img").forEach(i => i.onclick = () => i.classList.toggle("to")); f.onsubmit = async e => { e.preventDefault(); const n = Number(f.elements.diem.value.replace(",", ".")), b = f.querySelector("button"); if (!f.elements.diem.value.trim() || !(n >= 0 && n <= 10)) return toast("Điểm từ 0 đến 10.", "err"); b.disabled = true; try { await F.setDoc(F.doc(F.db, "thithubai", co[+f.dataset.i].id), { cham: { diem: n, nx: f.elements.nx.value.trim(), nguoi: c.ai().mail, luc: Date.now() } }, { merge: true }); b.textContent = "Đã lưu ✓"; } catch (x) { toast("Chưa lưu được. Kiểm tra mạng rồi bấm lại.", "err"); } b.disabled = false; }; });
-  }
 
   /* ---------- Dữ liệu: chỉ nghe khi đang ở trang Đề thi ---------- */
   function nghe() {
     clearTimeout(cho); if (huy) return; const F = c.fs(); if (!F.db) { cho = setTimeout(nghe, 1000); return; }   // mở bằng phiên đã lưu: chờ nối xong máy chủ
     huy = F.onSnapshot(F.query(F.collection(F.db, "thithu"), F.orderBy("moTu", "desc"), F.limit(12)), s => {
       loi = false; dot = s.docs.map(d => ({ id: d.id, ...d.data() })).filter(t => t.moTu && t.tieuDe); ve();
-      if (!c.ai().laGV) dot.filter(t => !(t.id in bai) && trangThai(t, Date.now()) !== "chua").forEach(t => { bai[t.id] = null; F.getDoc(F.doc(F.db, "thithubai", maBai(t))).then(d => { if (d.exists()) { bai[t.id] = d.data(); ve(); } }).catch(() => { delete bai[t.id]; }); });
     }, () => { loi = true; huy = null; ve(); });
   }
-  const nghi = () => { clearTimeout(hen); clearTimeout(cho); goc.hidden = true; if (huy) { try { huy(); } catch (e) {} huy = null; } dot = null; bai = {}; };
-  return { mo: () => { ve(); nghe(); }, nghi, batDau };
+  const nghi = () => { clearTimeout(hen); clearTimeout(cho); goc.hidden = true; if (huy) { try { huy(); } catch (e) {} huy = null; } dot = null; };
+  return { mo: () => { ve(); nghe(); }, nghi, batDau, theoTruong };
 }

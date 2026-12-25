@@ -2300,14 +2300,36 @@ function renderAccountIntro() {
 
 // Đề thi các năm và Thi thử: chỉ tải khi mở mục này
 let deThiM = null, thiThuM = null;
+// Bài thi thử nộp chung đường Drive với bài tập; tiendo.thi[mã] giữ tên đề, trường, số phút để hiện lại
+const nopThi = {
+  duoc: () => approved && !isTeacher && nopDrive(), buoc: ma => buocNop[ma] || "",
+  gui: async (ma, files, bai, thi) => {
+    const truoc = nopLuc(myProgress.baitap[ma]); baiBuoi[ma] = bai;
+    if (!files && choGhiDrive[ma]) await ghiNopDrive(ma, choGhiDrive[ma]); else await nopAnhDrive(ma, files);
+    if (!(nopLuc(myProgress.baitap[ma]) > truoc)) return false;
+    myProgress.thi = { ...myProgress.thi, [ma]: thi }; saveData(); luuTienDo({ thi: { [ma]: thi } }).catch(() => {}); return true;
+  },
+  xem: ma => { const luc = nopLuc(myProgress.baitap[ma]); return { luc, html: luc ? thiHtml(ma, mail) : "" }; },
+  ds: () => (isTeacher ? roster.map(r => [r.id, r.ten, progressAll[r.id]]) : [[mail, "", myProgress]]).flatMap(([uid, ten, p]) => Object.entries((p && p.thi) || {}).filter(([ma]) => nopLuc((p.baitap || {})[ma])).map(([ma, thi]) => ({ ma, ten: ten || uid, thi, luc: nopLuc(p.baitap[ma]), html: thiHtml(ma, uid) })))
+};
+document.addEventListener("change", async e => {   // giáo viên ghi điểm bài thi thử: lưu ngay khi rời ô
+  const o = e.target.closest?.("[data-tt-diem]"); if (!o || !isTeacher) return; const [ma, uid] = o.dataset.ttDiem.split("|"), n = Number(o.value.trim().replace(",", ".")), cu = (feedbackAll[uid] || {})[ma];
+  if (!o.value.trim() || !(n >= 0 && n <= 10)) return toast("Điểm từ 0 đến 10.", "err");
+  try { await timed("Điểm thi thử", setDoc(doc(db, "nhanxet", uid), { [ma]: { diem: n, nguoiCham: tenToi(), ...(cu?.luc ? {} : { luc: Date.now(), trangThai: "dat" }) } }, { merge: true })); (feedbackAll[uid] ||= {})[ma] = { ...cu, diem: n }; toast("Đã lưu điểm ✓"); } catch (x) { toast("Chưa lưu được điểm. Kiểm tra mạng rồi nhập lại.", "err"); }
+});
+function thiHtml(ma, uid) {
+  const f = ((isTeacher ? feedbackAll[uid] : myFeedback) || {})[ma], diem = f && f.diem !== undefined && f.diem !== "" ? `<b class="num">${esc(String(f.diem).replace(".", ","))} điểm</b>` : "", nx = f && (f.nhanXet || f.nx) ? `<small>${esc(f.nhanXet || f.nx)}</small>` : "";
+  if (isTeacher) return `<label class="tt-diem">Điểm<input inputmode="decimal" maxlength="4" data-tt-diem="${esc(ma)}|${esc(uid)}" value="${esc(String(f?.diem ?? "").replace(".", ","))}"></label>` + nutChua(uid, ma);
+  return f && f.trangThai === "lamlai" ? diem + '<i class="chip line">Cần sửa</i>' + nx + (coVe(f) ? `<button type="button" class="btn small" data-xem-chua="${esc(ma)}">Xem bài chữa</button>` : "") : diem + nx + (coVe(f) ? `<button type="button" class="btn small" data-xem-chua="${esc(ma)}">Xem bài chữa</button>` : f ? "" : '<i class="chip line">Chờ chữa</i>');
+}
 function veDeThi() {
   if ($("#dt-body").hidden) { thiThuM?.nghi(); return; }
   if (deSau("de-thi", veDeThi)) return;
   if (deThiM) { deThiM.ve(); thiThuM.mo(); return; }
-  Promise.all([import("./de-thi-nam.js?v=20261225u"), import("./thi-thu.js?v=20261225u")]).then(([m, t]) => {
+  Promise.all([import("./de-thi-nam.js?v=20261225y"), import("./thi-thu.js?v=20261225y")]).then(([m, t]) => {
     if (deThiM) return;
-    deThiM = m.taoDeThi($("#dt-body"), { esc, thi: { batDau: (d, p) => thiThuM.batDau(d, p) } });
-    thiThuM = t.taoThiThu($("#tt-body"), { esc, moHop, toast, nenAnh, de: deThiM.kho, ai: () => ({ mail, ten: (myHv && myHv.ten) || user?.displayName || mail, laGV: isTeacher, laQL: isAdmin }), fs: () => ({ db, collection, doc, getDoc, setDoc, deleteDoc, onSnapshot, query, orderBy, where, limit, lay: getDocsFromServer }) });
+    deThiM = m.taoDeThi($("#dt-body"), { esc, thi: { batDau: (d, p) => thiThuM.batDau(d, p), theoTruong: (...a) => thiThuM.theoTruong(...a) } });
+    thiThuM = t.taoThiThu($("#tt-body"), { esc, moHop, toast, nenAnh, de: deThiM.kho, nop: nopThi, ai: () => ({ mail, ten: (myHv && myHv.ten) || user?.displayName || mail, laGV: isTeacher, laQL: isAdmin }), fs: () => ({ db, collection, doc, getDoc, setDoc, deleteDoc, onSnapshot, query, orderBy, where, limit, lay: getDocsFromServer }) });
     deThiM.ve(); thiThuM.mo();
   }).catch(e => { console.warn(e); $("#dt-body").innerHTML = `<p class="muted">Chưa tải được đề thi. Kiểm tra mạng rồi mở lại trang.</p>`; });
 }
@@ -2875,8 +2897,8 @@ document.addEventListener("click", async e => {
   if (!user) return; b.disabled = true;
   try {
     const m = await layChuaBai();
-    if (b.dataset.chua) { const i = b.dataset.chua.indexOf("|"), hid = b.dataset.chua.slice(0, i), uid = b.dataset.chua.slice(i + 1); m.chua(hid, uid, homework.find(h => h.id === hid)?.ten || "Bài tập", roster.find(r => r.id === uid)?.ten || uid, (feedbackAll[uid] || {})[hid]); }
-    else if (b.dataset.xemChua) m.xem(b.dataset.xemChua, mail, homework.find(h => h.id === b.dataset.xemChua)?.ten || "Bài tập", myFeedback[b.dataset.xemChua] || {});
+    if (b.dataset.chua) { const i = b.dataset.chua.indexOf("|"), hid = b.dataset.chua.slice(0, i), uid = b.dataset.chua.slice(i + 1); m.chua(hid, uid, homework.find(h => h.id === hid)?.ten || progressAll[uid]?.thi?.[hid]?.ten || "Bài tập", roster.find(r => r.id === uid)?.ten || uid, (feedbackAll[uid] || {})[hid]); }
+    else if (b.dataset.xemChua) m.xem(b.dataset.xemChua, mail, homework.find(h => h.id === b.dataset.xemChua)?.ten || myProgress.thi?.[b.dataset.xemChua]?.ten || "Bài tập", myFeedback[b.dataset.xemChua] || {});
     else m.album(mail);
   } catch (x) { toast("Chưa mở được. Kiểm tra mạng rồi thử lại.", "err"); } finally { b.disabled = false; }
 });
@@ -5803,7 +5825,7 @@ async function onUser(u) {
     if (attendanceCache) { myDiemdanh = attendanceCache; troLyDaTai.diemDanh = true; }
     // Tiến độ đồng bộ trực tiếp: học trên điện thoại thì máy tính cũng thấy ngay, không ghi đè lẫn nhau
     listen(doc(db, "tiendo", mail), d => { const x = d.exists() ? d.data() : {};
-      troLyDaTai.tienDo = true; myProgress = { bai: x.bai || {}, baitap: x.baitap || {}, xem: x.xem || {}, driveBai: x.driveBai || {}, driveHistory: x.driveHistory || {}, buoi: x.buoi || {}, buoiDang: x.buoiDang || "", dangMon: x.dangMon || {}, soLoi: x.soLoi || {}, lichEm: x.lichEm || [], hoiDi: x.hoiDi || {}, veNgay: x.veNgay || {}, mucTieu: x.mucTieu || null, diemLuu: x.diemLuu || [], hoaCu: x.hoaCu || {} }; veTinhDiem(); saveData(); renderLessons(); renderTheoBuoi(); renderResources(); renderHomework(); renderTiles(); });
+      troLyDaTai.tienDo = true; myProgress = { bai: x.bai || {}, baitap: x.baitap || {}, xem: x.xem || {}, driveBai: x.driveBai || {}, driveHistory: x.driveHistory || {}, thi: x.thi || {}, buoi: x.buoi || {}, buoiDang: x.buoiDang || "", dangMon: x.dangMon || {}, soLoi: x.soLoi || {}, lichEm: x.lichEm || [], hoiDi: x.hoiDi || {}, veNgay: x.veNgay || {}, mucTieu: x.mucTieu || null, diemLuu: x.diemLuu || [], hoaCu: x.hoaCu || {} }; veTinhDiem(); saveData(); renderLessons(); renderTheoBuoi(); renderResources(); renderHomework(); renderTiles(); });
     listen(doc(db, "nhanxet", mail), d => { troLyDaTai.diem = true; const hc = JSON.stringify(myFeedback._hc); myFeedback = d.exists() ? d.data() : {}; if (hcHv && hc !== JSON.stringify(myFeedback._hc)) { renderTiles(); capNhatNhac(); } renderHomework(); renderMyProg(); saveData(); veLaiGoiY(); });
     listen(doc(db, "anhbaitap", mail), d => { myAnhBT = d.exists() ? d.data() : {}; renderHomework(); });
     // Điểm danh của chính em (lỗi quyền thì im lặng, panel vẫn hiện hướng dẫn)
