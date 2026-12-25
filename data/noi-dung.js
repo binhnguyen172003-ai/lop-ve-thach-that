@@ -311,7 +311,7 @@ export const AVATAR = {
 
 // ===== HOẠ CỤ: DANH SÁCH THAM KHẢO (lớp không bán sẵn, học viên đặt trước) =====
 // Quản lý sửa ngay trên web (Vận hành → Hoạ cụ); bản sửa trên web được ưu tiên hơn bản ở đây.
-// gia: giá tham khảo cho học viên · loai: Combo / Hình hoạ / Giấy / Màu / MT2 / Phụ kiện
+// gia: giá tham khảo cho học viên · loai: Combo / Hình hoạ / Giấy / Màu / Màu bột / MT2 / Phụ kiện
 // can: các khoá nên mua món này (để trợ lý gợi ý)
 // KHÔNG ghi giá nhập vào đây: file này ai cũng đọc được.
 export const HOA_CU = [
@@ -336,8 +336,6 @@ export const HOA_CU = [
   { ma: "di-bay", ten: "Di bay", loai: "Hình hoạ", gia: 30000, can: [] },
   { ma: "di-chi", ten: "Di chì", loai: "Hình hoạ", gia: 15000, can: [] },
   { ma: "co", ten: "Cọ", loai: "Màu", gia: 15000, can: ["Khối H"] },
-  { ma: "ho", ten: "Hồ", loai: "Màu", gia: 5000, can: ["Khối H"] },
-  { ma: "lo-ho", ten: "Lọ nước hồ", loai: "Màu", gia: 10000, can: [] },
   { ma: "pentel", ten: "Bộ màu Pentel", loai: "Màu", gia: 360000, can: [] },
   { ma: "pay", ten: "Pay (bảng pha)", loai: "Màu", gia: 16000, can: ["Khối H"] },
   { ma: "xit-am", ten: "Xịt ẩm màu", loai: "Màu", gia: 45000, can: [] },
@@ -345,6 +343,13 @@ export const HOA_CU = [
   { ma: "hop-pha", ten: "Hộp pha màu sẵn", loai: "Màu", gia: 16000, can: [] },
   { ma: "hop-bao-quan", ten: "Hộp đựng màu", loai: "Màu", gia: 48000, can: [] },
   { ma: "khan-giay", ten: "Khăn giấy", loai: "Màu", gia: 9000, can: [] },
+  // Màu bột: lớp chuyển sang Pentel, mục này để riêng cho em nào vẫn muốn dùng
+  { ma: "bot-nang", ten: "Màu bột nặng", loai: "Màu bột", gia: 12000, can: [] },
+  { ma: "bot-do", ten: "Màu bột đỏ", loai: "Màu bột", gia: 20000, can: [] },
+  { ma: "bot-xanh", ten: "Màu bột xanh", loai: "Màu bột", gia: 24000, can: [] },
+  { ma: "hop-bot", ten: "Hộp đựng bột màu", loai: "Màu bột", gia: 2000, can: [] },
+  { ma: "ho", ten: "Hồ", loai: "Màu bột", gia: 5000, can: [] },
+  { ma: "lo-ho", ten: "Lọ nước hồ", loai: "Màu bột", gia: 10000, can: [] },
   { ma: "chi-duc", ten: "Bút chì Đức đen", loai: "MT2", gia: 20000, can: ["Khối V"] },
   { ma: "giay-scan", ten: "Giấy scan (bộ 3 tờ)", loai: "MT2", gia: 7000, can: [] },
   { ma: "compa", ten: "Compa", loai: "MT2", gia: 20000, can: ["Khối V"] },
