@@ -45,16 +45,16 @@
 <script>try{var h=location.hash.slice(1),c=JSON.parse(localStorage.getItem("lvkv-phien")||"null");if(!h&&c&&c.mail&&(matchMedia("(display-mode: standalone)").matches||navigator.standalone||c.approved&&!c.isTeacher)){h=c.approved||c.isTeacher?"tong-quan":"tai-khoan";history.replaceState(null,"","#"+h)}if(/^(tong-quan|khoa-hoc|ebook|giao-trinh|bai-tap|theo-buoi|tai-khoan|duyet|diem-danh|lam-viec|de-thi|van-hanh)$/.test(h)||(c&&c.mail)){if(h==="van-hanh"){var v=document.createElement("link");v.rel="modulepreload";v.href="assets/js/van-hanh.js?v=20261225q";document.head.appendChild(v)}["app","auth","firestore"].forEach(function(n){var l=document.createElement("link");l.rel="modulepreload";l.href="https://www.gstatic.com/firebasejs/10.12.2/firebase-"+n+".js";document.head.appendChild(l)})}}catch(e){}</script>
 <!-- Mở từ biểu tượng app: chưa dựng trang vội, điện thoại giữ nguyên logo tới khi app.js chạy (app.js gỡ lớp cho-app) rồi mới hiện, không chớp qua màn trống. Quá 2,5 giây thì hiện luôn. -->
 <style>html.cho-app{background:#000}html.cho-app body{display:none}</style>
-<script>try{if(/[?&]app=1/.test(location.search)||matchMedia("(display-mode: standalone)").matches){document.documentElement.classList.add("cho-app");setTimeout(function(){document.documentElement.classList.remove("cho-app")},2500)}}catch(e){}</script>
+<script>try{if(/[?&]app=1/.test(location.search)||matchMedia("(display-mode: standalone)").matches){document.documentElement.classList.add("cho-app");var b=document.createElement("link");b.rel="modulepreload";b.href="assets/js/theo-buoi.js?v=20261225m";document.head.appendChild(b);setTimeout(function(){document.documentElement.classList.remove("cho-app")},2500)}}catch(e){}</script>
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- Phông chữ tải sau, không bắt người xem chờ trắng màn hình -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@48,700;48,800&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@1,600;1,700;1,800&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@48,700;48,800&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@1,600;1,700;1,800&display=swap"></noscript>
-<link rel="stylesheet" href="assets/css/style.css?v=20261225s">
+<link rel="stylesheet" href="assets/css/style.css?v=20261225v">
 <link rel="stylesheet" href="assets/css/art-corner.css?v=20261013artLabels">
-<link rel="modulepreload" href="assets/js/app.js?v=20261225ae2">
+<link rel="modulepreload" href="assets/js/app.js?v=20261225w">
 
 <!-- Tải song song các phần của app.js (cùng ?v= với dòng import trong app.js), khỏi phải chờ nối đuôi nhau -->
 <link rel="modulepreload" href="assets/js/session-data.js?v=20261014audit1">
@@ -1110,9 +1110,10 @@
   <div class="page-head">
     <p class="eyebrow">Không gian học tập / Đề thi</p>
     <h1>Đề thi các năm</h1>
-    <p class="muted">Chọn trường em thi, mở một đề và tự luyện.</p>
+    <p class="muted">Chọn trường em thi, mở một đề rồi vào phòng thi có đồng hồ.</p>
   </div>
   <div class="lock" data-lock></div>
+  <div id="tt-body" class="tt-goc" hidden></div>
   <div id="dt-body" hidden></div>
 </main>
 
@@ -1250,7 +1251,7 @@
   }catch(e){}
 })();
 </script>
-<script type="module" src="assets/js/app.js?v=20261225ae2"></script>
+<script type="module" src="assets/js/app.js?v=20261225w"></script>
 <script type="module" src="assets/js/morph-icons.js?v=20261011a"></script>
 </body>
 </html>

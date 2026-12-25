@@ -28,7 +28,11 @@ import { soSanhTenHocVien } from "./ten-hoc-vien.js?v=20261010bs";
 import { GO_KHOI_CA, thuocDanhSachCa, hayHocCa } from "./danh-sach-ca.js?v=20261223a";
 import * as vanTay from "./van-tay.js?v=20261013removed";
 import { NOI_QUY, NOI_QUY_BAN, LIEN_HE, NAM_THI, LICH_THI, BO_LOC_TRUONG, CA_HOC, THOI_GIAN_BIEU, BAI_VE, BANG_VANG, TRUONG, MUC_TIEU, GIAO_VIEN, VIDEO_BIA, BAI_NOI_BAT, THANH_TUU_TRAO, XP_THUONG, AVATAR, SO_DU_THI, HOA_CU, BAN_TIN, SAN_PHAM, LICH_THI_CAP_NHAT, DO_MANG, MANG_XA_HOI } from "../../data/noi-dung.js?v=20261225q";
-document.documentElement.classList.remove("cho-app");   // mở từ biểu tượng app: từ đây dựng một mạch, khung hình đầu tiên đã là trang chính
+// Mở từ biểu tượng app: nạp sẵn phần giáo trình (có trong bộ nhớ máy) rồi mới dựng trang, để khung hình đầu tiên đã đủ nội dung.
+// Nếu để nạp sau, trang vẽ lại vài lần đúng lúc logo của máy đang mờ đi nên logo bị khựng. Chờ tối đa 1,2 giây.
+const moTuBieuTuong = matchMedia("(display-mode: standalone)").matches || /[?&]app=1/.test(location.search);
+const buoiSan = moTuBieuTuong ? await Promise.race([import("./theo-buoi.js?v=20261225m").catch(() => null), new Promise(r => setTimeout(r, 1200, null))]) : null;
+document.documentElement.classList.remove("cho-app");
 
 // Firebase được tải riêng, để phần giới thiệu vẫn chạy kể cả khi mạng chậm hoặc chưa cấu hình.
 const FB = "https://www.gstatic.com/firebasejs/10.12.2/";
@@ -117,7 +121,9 @@ vanTay.khoiDong({ dangXuat: () => document.getElementById("btn-switch")?.click()
 // Trợ lý (chat + nhắc việc) tải riêng, không làm chậm trang
 // Cho trình duyệt vẽ giao diện trước khi chạy các tác vụ phụ lúc mở app.
 const sauKhungDau = fn => requestAnimationFrame(() => requestAnimationFrame(() => {
-  if ("requestIdleCallback" in window) window.requestIdleCallback(fn, { timeout: 2000 });
+  // Mở từ biểu tượng app: chờ logo của máy mờ hẳn (khoảng nửa giây) rồi mới chạy việc phụ, kẻo logo khựng
+  if (moTuBieuTuong && performance.now() < 4000) setTimeout(fn, 900);
+  else if ("requestIdleCallback" in window) window.requestIdleCallback(fn, { timeout: 2000 });
   else setTimeout(fn, 150);
 }));
 const troLyPromise = new Promise(resolve => sauKhungDau(() => resolve(import("./tro-ly.js?v=20261225ae2"))))
@@ -2292,13 +2298,20 @@ function renderAccountIntro() {
   $("#tk-hoc-thu").hidden = !!user && (approved || isTeacher);
 }
 
-// Đề thi các năm: chỉ tải khi mở mục này
-let deThiM = null;
+// Đề thi các năm và Thi thử: chỉ tải khi mở mục này
+let deThiM = null, thiThuM = null;
 function veDeThi() {
-  if ($("#dt-body").hidden || deSau("de-thi", veDeThi)) return;
-  if (deThiM) return deThiM.ve();
-  import("./de-thi-nam.js?v=20261225s").then(m => { deThiM = m.taoDeThi($("#dt-body"), { esc }); deThiM.ve(); }).catch(() => { $("#dt-body").innerHTML = `<p class="muted">Chưa tải được đề thi. Kiểm tra mạng rồi mở lại trang.</p>`; });
+  if ($("#dt-body").hidden) { thiThuM?.nghi(); return; }
+  if (deSau("de-thi", veDeThi)) return;
+  if (deThiM) { deThiM.ve(); thiThuM.mo(); return; }
+  Promise.all([import("./de-thi-nam.js?v=20261225u"), import("./thi-thu.js?v=20261225u")]).then(([m, t]) => {
+    if (deThiM) return;
+    deThiM = m.taoDeThi($("#dt-body"), { esc, thi: { batDau: (d, p) => thiThuM.batDau(d, p) } });
+    thiThuM = t.taoThiThu($("#tt-body"), { esc, moHop, toast, nenAnh, de: deThiM.kho, ai: () => ({ mail, ten: (myHv && myHv.ten) || user?.displayName || mail, laGV: isTeacher, laQL: isAdmin }), fs: () => ({ db, collection, doc, getDoc, setDoc, deleteDoc, onSnapshot, query, orderBy, where, limit, lay: getDocsFromServer }) });
+    deThiM.ve(); thiThuM.mo();
+  }).catch(e => { console.warn(e); $("#dt-body").innerHTML = `<p class="muted">Chưa tải được đề thi. Kiểm tra mạng rồi mở lại trang.</p>`; });
 }
+addEventListener("hashchange", () => { if (location.hash !== "#de-thi") thiThuM?.nghi(); else if (thiThuM && !$("#dt-body").hidden) thiThuM.mo(); });
 
 function renderLocks(state) {
   renderArt();
@@ -2636,7 +2649,7 @@ function noiDungBai(l, tnHTML = "", anhMH = "", cuoi = "") {
 const chuanMon = k => goc(k).normalize("NFC").toLowerCase().replace(/họa/g, "hoạ").replace(/\s+/g, " ");
 const cungMon = (a, b) => chuanMon(a) === chuanMon(b);
 const monCua = c => MON_HOC.find(m => cungMon(m.khoa, c));
-let gtBuoi = null, buoiMod = null, noiDungCua = "";
+let gtBuoi = null, buoiMod = buoiSan, noiDungCua = "";
 /* Nội dung giáo trình theo buổi: lưu dạng chuỗi JSON trong giaotrinh/_lotrinh (luật sẵn có: đã duyệt mới đọc, quản lý mới ghi).
    Không có trường thutu nên không lẫn vào danh sách bài lý thuyết. */
 async function taiNoiDungBuoi(lai) {
