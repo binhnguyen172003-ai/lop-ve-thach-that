@@ -5445,3 +5445,6 @@ main:not(#v-home) .dtn-to h2{margin:26px 0 2px;text-align:center;text-transform:
 .tl-tim-m{display:flex;align-items:center;gap:12px;flex:none;width:100%;min-height:56px;padding:9px 12px;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:#1c2130;color:#e9ecf3;font:inherit;text-align:left;cursor:pointer}
 .tl-tim-m i{font-size:1.2rem}.tl-tim-m span{display:grid;gap:2px;min-width:0}.tl-tim-m b{font-size:.93rem;color:#fff}.tl-tim-m small{font-size:.8rem;line-height:1.4;color:#aab2c3}
 .tl-tabs button{white-space:nowrap}
+/* Ô hỏi Bé Chì đầu Tổng quan học viên */
+.dash-hoi{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;margin:0 0 10px;padding:10px 16px;border:1px solid var(--rule);border-radius:16px;background:var(--sheet);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.dash-hoi:hover{border-color:var(--accent)}.dash-hoi i{flex:none;font-style:normal;font-size:1.3rem;line-height:1}.dash-hoi span{flex:1;min-width:0;display:grid;gap:2px}.dash-hoi b{font-size:.98rem;line-height:1.3}.dash-hoi small{font-size:.82rem;line-height:1.35;color:var(--graphite)}

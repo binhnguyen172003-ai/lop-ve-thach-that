@@ -356,7 +356,7 @@ function dung() {
     if (!chat.hidden) { if (!lichSu.length && !$("#tl-tin").children.length) chao(); if (matchMedia("(hover:hover)").matches) setTimeout(() => $("#tl-nd").focus({ preventScroll: true }), 50); moAI(); }
     if (!pNhac.hidden) { store.set("lvtt-nhac-xem", nhacKey()); veNhac(); }
     if (!el.hidden) datKhung(el); };
-  moKhung = loai => { const k = loai === "chat" ? chat : pNhac; if (k.hidden) mo(k); };
+  moKhung = loai => { const k = loai === "nhac" ? pNhac : chat; if (loai === "hoi") $('#tl-chat [data-tab="hoi"]').click(); if (k.hidden) mo(k); };   // "hoi": mở chat ở đúng thẻ Hỏi đáp
   $("#tl-chat-nut").onclick = () => { if (!vuaKeo) mo(chat); };
   $("#tl-nhac-nut").onclick = () => { if (!vuaKeo) mo(pNhac); };
   ganKeo(w, chat, pNhac);

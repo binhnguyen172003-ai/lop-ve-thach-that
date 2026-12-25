@@ -4584,6 +4584,7 @@ function renderDash(show) {
     const b = buoiToi(myHv && myHv.coso, myProgress.lichEm);
     const oGo = document.activeElement, dangGo = oGo && oGo.matches("[data-dn]") ? [oGo, oGo.selectionStart] : null;   // đang gõ điểm mà thẻ vẽ lại thì trả con trỏ về chỗ cũ
     box.innerHTML = `<div class="dash-dau"><div><p class="eyebrow">${daNopBai() ? "Chào mừng trở lại" : "Chào mừng em vào lớp"}</p><h1>${esc(ten ? ten.split(/\s+/).slice(-2).join(" ") : "em")}!</h1></div>${homework.length ? `<div class="dash-nop"><button type="button" class="btn primary big" data-nop-nhanh="${esc(can[0]?.id || "")}">📷 Nộp bài</button></div>` : ""}</div>
+      <button type="button" class="dash-hoi" data-hoi-chi><i aria-hidden="true">✏️</i><span><b>Em cần tìm gì? Hỏi Bé Chì</b><small>Nộp bài ở đâu, xem điểm ở đâu, đổi mật khẩu…</small></span><i aria-hidden="true">›</i></button>
       <div class="dash-tat" role="group" aria-label="Em muốn xem gì">${[["data-tinh-diem", "🎯", "Tính điểm"], ["data-da-chua", "✏️", "Bài đã chữa"], ["data-lich-hoc", "📅", "Lịch học"], ["data-album", "🖼️", "Album"]].map(([d, i, t]) => `<button type="button" ${d}><i aria-hidden="true">${i}</i>${t}</button>`).join("")}</div>
       <div class="dash-luoi">
         ${batDau(can[0], dang) || lamTruoc(can, dang, b)}
@@ -4609,6 +4610,7 @@ function renderDash(show) {
         ${mon.length ? `<section class="dash-o dash-lt"><h2>Lộ trình của em</h2><div class="dash-mons">${mon.map(m => `<button type="button" class="dash-monb${m === dang ? " on" : ""}" data-dmon="${esc(m.ten)}"><b>${esc(m.ten)}</b><small class="num">${m.xong}/${m.tong}${m.dv || " bài"}</small></button>`).join("")}</div></section>` : ""}
       </div></details>
       <div class="dash-nhanh" role="navigation" aria-label="Truy cập nhanh">${[["#bai-tap", "📝", "Bài tập"], ["#giao-trinh", "📚", "Giáo trình"], [PINTEREST, "📌", "Bài mẫu Pinterest"], ["#de-thi", "🗂️", "Đề thi"], ["#noi-bat", "🖼️", "Bài vẽ"], ["#xep-hang", "🏆", "Xếp hạng"]].map(([h, i, t]) => `<a href="${esc(h)}"${h.startsWith("#") ? "" : ` target="_blank" rel="noopener"`}><i aria-hidden="true">${i}</i>${t}</a>`).join("")}</div>`;
+    box.querySelector("[data-hoi-chi]").onclick = () => troLyPromise.then(() => window.__troLy ? window.__troLy.mo("hoi") : toast("Bé Chì chưa tải xong. Kiểm tra mạng rồi thử lại.", "err"));   // Chì tải sau trang nên chờ có mới mở
     box.querySelector("[data-tinh-diem]").onclick = moTinhDiem;
     box.querySelector("[data-lich-hoc]").onclick = () => { location.hash = "#lich-hoc"; };
     box.querySelector("[data-da-chua]").onclick = () => { location.hash = "#bai-tap"; requestAnimationFrame(() => $('#hw-filter [data-h="cham"]')?.click()); };
