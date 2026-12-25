@@ -503,7 +503,7 @@ function route() {
   $("#acc-nav").dataset.page = page;
   danhDauTab(page);
   viTriTab();
-  $$("#acc-nav [data-acc]").forEach(a => { if (a.dataset.acc === page || (a.dataset.gom || "").split(" ").includes(page)) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  $$("#acc-nav [data-acc]").forEach(a => { if (a.dataset.acc === page || (a.dataset.gom || "").split(" ").includes(page) || (page === "home" && a.getAttribute("href") === location.hash)) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   dongNhom();
   // Thanh tài khoản cuộn ngang: luôn kéo mục đang mở vào giữa, không để bị cắt nửa chữ
   { const on = $("#acc-nav [aria-current='page']"), w = $("#acc-nav .wrap"); if (on && w) requestAnimationFrame(() => (matchMedia("(max-width:760px)").matches && document.body.classList.contains("co-tab")) || w.scrollTo({ left: on.offsetLeft - (w.clientWidth - on.offsetWidth) / 2, behavior: "smooth" })); }
