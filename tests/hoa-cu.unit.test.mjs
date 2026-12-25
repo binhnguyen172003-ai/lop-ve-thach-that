@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cacDot, conNhan, dauDot, gopDS, gopDon, loiNhacHoaCu, taoDatHoaCu, tenHan, tenNgay, tongDon } from "../assets/js/hoa-cu.js";
+import { buocDon, cacDot, conNhan, dauDot, giaDung, gopDS, gopDon, tienNhap, tinBaoGia, viecHoaCu, loiNhacHoaCu, taoDatHoaCu, tenHan, tenNgay, tongDon } from "../assets/js/hoa-cu.js";
 const don = (mon, them) => ({ mon: mon.map(([ten, sl, gia]) => ({ ten, sl, gia })), luc: 1, ck: 0, ...them });
 test("ngày mua và hạn đặt: thứ Bảy, sáng thứ Hai; quá 21h hôm trước thì sang đợt sau", () => {
   assert.deepEqual(cacDot("2026-12-23", 600).slice(0, 3), ["2026-12-26", "2026-12-28", "2027-01-02"]);
@@ -15,11 +15,12 @@ test("gộp đơn: cộng số lượng theo món, kèm đơn đặt hộ, lọc
   assert.deepEqual(g.mon.map(m => [m.ten, m.sl, m.tien, m.ai]), [["Cọ", 3, 45000, ["Bình", "Yến ×2"]], ["Tẩy", 3, 24000, ["An", "Bình ×2"]]]); assert.equal(g.tong, 69000); assert.equal(g.daTra, 2);
   assert.deepEqual(gopDon(em, dat, "2026-12-26", true).mon.map(m => [m.ten, m.sl]), [["Cọ", 1], ["Tẩy", 3]]); assert.equal(gopDon(em, {}, "2027-01-02").don.length, 0); assert.equal(tongDon(null), 0);
 });
-test("nhắc trên web: từ 4 ngày trước ngày mua, mỗi tuần một đợt; đặt rồi chưa chuyển khoản thì nhắc chuyển khoản, xong thì thôi", () => {
-  let hom = "2026-12-21", phut = 600, cua = {}, ngay = [6], ck = "MB 123"; const m = taoDatHoaCu({ tinCK: () => ck, ds: () => [], ngayMua: () => ngay, hom: () => hom, phut: () => phut, don: () => cua, khoi: () => "" });
-  assert.equal(m.nhac(), null); ngay = [6, 1]; hom = "2026-12-26"; assert.equal(m.nhac(), null); ngay = [1]; assert.match(m.nhac().tieuDe, /^Sáng thứ Hai 28\/12/); ngay = [6]; hom = "2026-12-22"; assert.match(m.nhac().tieuDe, /^Thứ Bảy 26\/12 lớp mua hoạ cụ/); cua = { "2026-12-26": don([["Tẩy", 1, 8000]]) }; assert.match(m.nhac().tieuDe, /8\.000đ chưa chuyển khoản/);
-  ck = ""; assert.equal(m.nhac(), null); assert.doesNotMatch(m.the(), /chuyển khoản/i); assert.match(m.the(), /Đã gửi cho anh/); ck = "MB 123"; assert.match(m.the(), /Em đã chuyển khoản/);   // chưa có thông tin chuyển khoản thì không đòi
-  cua["2026-12-26"].ck = 1; assert.equal(m.nhac(), null); assert.match(m.the(), /Đã báo chuyển khoản/); assert.match(m.the(), /Sửa đơn/); hom = "2026-12-25"; phut = 1270; assert.doesNotMatch(m.the(), /Sửa đơn/); hom = "2026-12-27"; assert.doesNotMatch(m.the(), /Tẩy/);
+test("nhắc trên web: từ 4 ngày trước ngày mua, mỗi tuần một đợt; đặt rồi thì chờ giá, có giá mới nhắc chuyển khoản, xong thì thôi", () => {
+  let hom = "2026-12-21", phut = 600, bg, cua = {}, ngay = [6], ck = "MB 123"; const m = taoDatHoaCu({ tinCK: () => ck, ds: () => [], ngayMua: () => ngay, hom: () => hom, phut: () => phut, don: () => cua, bg: () => bg, khoi: () => "" });
+  assert.equal(m.nhac(), null); ngay = [6, 1]; hom = "2026-12-26"; assert.equal(m.nhac(), null); ngay = [1]; assert.match(m.nhac().tieuDe, /^Sáng thứ Hai 28\/12/); ngay = [6]; hom = "2026-12-22"; assert.match(m.nhac().tieuDe, /^Thứ Bảy 26\/12 lớp mua hoạ cụ/); cua = { "2026-12-26": don([["Tẩy", 1, 8000]]) }; assert.equal(m.nhac(), null); assert.match(m.the(), /Chờ anh báo giá/); assert.doesNotMatch(m.the(), /Em đã chuyển khoản/);
+  bg = { "2026-12-26": { mon: [{ ten: "Tẩy", sl: 1, gia: 9000 }], luc: 5 } }; assert.match(m.nhac().tieuDe, /báo giá hoạ cụ: 9\.000đ/); assert.match(m.nhac().nd, /trước 21h thứ Sáu/);
+  ck = ""; assert.equal(m.nhac(), null); assert.doesNotMatch(m.the(), /Em đã chuyển khoản/); ck = "MB 123"; assert.match(m.the(), /Em đã chuyển khoản/);   // chưa có thông tin chuyển khoản thì không đòi
+  cua["2026-12-26"].ck = 9; assert.equal(m.nhac(), null); assert.match(m.the(), /Đã báo chuyển khoản/); assert.match(m.the(), /Sửa đơn/); hom = "2026-12-25"; phut = 1270; assert.doesNotMatch(m.the(), /Sửa đơn/); hom = "2026-12-27"; assert.doesNotMatch(m.the(), /Tẩy/);
 });
 test("lời nhắc Gmail: có ngày, hạn và món hay dùng", () => {
   const l = loiNhacHoaCu(["2026-12-26", "2026-12-28"], [{ ten: "Tẩy", gia: 8000, can: ["Cơ bản"] }, { ten: "Móc khoá", gia: 1, can: [] }]);
@@ -52,9 +53,20 @@ test("danh sách hoạ cụ: chưa sửa trên web thì theo bản gốc; sửa 
 });
 
 test("VietQR: đúng chuẩn, có mã kiểm tra, đọc lại ra đúng tài khoản; nội dung chuyển khoản không dấu", async () => {
-  const { tenMess, chuoiVietQR, docVietQR, tkDung, ndCK, tinDon, NGAN_HANG } = await import("../assets/js/hoa-cu.js"), tk = { bin: "970407", so: "0000000000", ten: "NGUYEN VAN THU" };
+  const { tenMess, chuoiVietQR, docVietQR, tkDung, ndCK, tinDon, tinBaoGia, NGAN_HANG } = await import("../assets/js/hoa-cu.js"), tk = { bin: "970407", so: "0000000000", ten: "NGUYEN VAN THU" };
   const s = chuoiVietQR(tk, 31000, "HC LE AN 2612"); assert.match(s, /^000201010212/); assert.match(s, /5303704540531000/); assert.match(s, /62170813HC LE AN 26126304[0-9A-F]{4}$/); assert.deepEqual(docVietQR(s), { bin: "970407", so: "0000000000" });
   assert.equal(docVietQR("https://example.com"), null); assert.equal(tkDung(tk), true); assert.equal(tkDung({ ...tk, bin: "1" }), false); assert.equal(tkDung({ ...tk, so: "" }), false); assert.equal(new Set(NGAN_HANG.map(x => x[0])).size, NGAN_HANG.length);
   for (const [a, b] of [["https://www.facebook.com/dreamersthachthat", "dreamersthachthat"], ["m.me/a.b.1", "a.b.1"], ["https://www.facebook.com/profile.php?id=1000123", "1000123"], ["https://www.facebook.com/groups/123", ""], ["https://xau.com/abc", ""], ["", ""]]) assert.equal(tenMess(a), b, a);
-  assert.equal(ndCK("Đỗ Thị Quỳnh Hương", "2027-01-02"), "HC THI QUYNH HUONG 0201"); assert.ok(tinDon("Lê An", "2026-12-26", { mon: Array.from({ length: 60 }, (_, i) => ({ ten: "Món dài " + i, gia: 9000, sl: 2 })), ghi: "x".repeat(200) }, false, "HC LE AN 2612").length <= 1000);
+  const mon = Array.from({ length: 60 }, (_, i) => ({ ten: "Món dài " + i, gia: 9000, sl: 2 })); assert.ok(tinBaoGia("2026-12-26", mon, { ck: "Techcombank 0000000000, NGUYEN VAN THU", nd: "HC LE AN 2612" }).length <= 1000);
+  assert.equal(ndCK("Đỗ Thị Quỳnh Hương", "2027-01-02"), "HC THI QUYNH HUONG 0201"); assert.ok(tinDon("Lê An", "2026-12-26", { mon: Array.from({ length: 60 }, (_, i) => ({ ten: "Món dài " + i, gia: 9000, sl: 2 })), ghi: "x".repeat(200) }, false).length <= 1000);
+});
+
+test("đơn đi 5 bước: chờ giá, chờ tiền, chờ xác nhận, chờ giao, xong; em sửa món thì phải báo giá lại", () => {
+  const d = don([["Tẩy", 2, 8000], ["Cọ", 1, 15000]]), bg = { mon: [{ ten: "Cọ", sl: 1, gia: 20000 }, { ten: "Tẩy", sl: 2, gia: 9000 }], luc: 10 };
+  assert.equal(buocDon(d), "gia"); assert.equal(buocDon(d, bg), "tien"); assert.equal(buocDon({ ...d, ck: 11 }, bg), "xacnhan"); assert.equal(buocDon({ ...d, ck: 9 }, bg), "tien"); assert.equal(buocDon({ ...d, ck: 9 }), "xacnhan");
+  assert.equal(buocDon({ ...d, ck: 11 }, bg, { thu: 1 }), "giao"); assert.equal(buocDon(d, bg, { thu: 1, giao: 2 }), "xong"); const sua = don([["Tẩy", 3, 8000], ["Cọ", 1, 15000]]); assert.equal(giaDung(sua, bg), null); assert.equal(buocDon(sua, bg), "gia");
+  const em = [{ id: "a@x", ten: "An", hoaCu: { "2026-12-26": d } }, { id: "b@x", ten: "Bình", hoaCu: { "2026-12-26": { ...d, ck: 12 } } }], dat = { d: { "2026-12-26": { "b@x": { bg } } }, nhap: { Tẩy: 6000 } }, g = gopDon(em, dat, "2026-12-26");
+  assert.deepEqual(g.don.map(x => [x.ten, x.tong, x.buoc]), [["An", 31000, "gia"], ["Bình", 38000, "xacnhan"]]); assert.deepEqual(tienNhap(g.mon, dat.nhap), { tien: 24000, thieu: 1 });
+  assert.deepEqual(viecHoaCu(em, dat, "2026-12-25").map(v => v.tieuDe), ["1 em báo đã chuyển khoản hoạ cụ", "1 em đặt hoạ cụ, chờ báo giá"]); assert.deepEqual(viecHoaCu(em, {}, "2027-01-05"), []);
+  const tin = tinBaoGia("2026-12-26", bg.mon, { ck: "NH 1, A", nd: "HC AN 2612" }); assert.match(tin, /Tổng: 38\.000đ\nChuyển khoản: NH 1, A\nNội dung: HC AN 2612/); assert.doesNotMatch(tin, /nhập|6\.000/);
 });

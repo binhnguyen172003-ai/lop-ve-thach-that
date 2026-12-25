@@ -1,5 +1,7 @@
 // ĐẶT HOẠ CỤ: lớp không bán sẵn. Học viên chọn món trong danh sách tham khảo, đặt trước hạn; lớp gộp đơn rồi đi mua.
-// Đơn nằm ở tiendo/<gmail>.hoaCu[<ngày mua>]; quản lý đánh dấu đã nhận tiền, đã giao và đặt hộ ở kho/_dat; danh sách, giá, ngày mua ở giaotrinh/_hoacu.
+// Một đơn đi qua 5 bước: em đặt → anh báo giá bán → em báo chuyển khoản → anh xác nhận đã nhận tiền → giao đồ. Mỗi bước web nhắn vào Trao đổi.
+// Đơn nằm ở tiendo/<gmail>.hoaCu[<ngày mua>]; giá đã báo, đã nhận tiền, đã giao, giá nhập và đặt hộ ở kho/_dat (chỉ quản lý đọc được);
+// phần em được thấy (giá bán, đã nhận tiền, đã giao) ở nhanxet/<gmail>._hc[<ngày mua>]; danh sách, giá bán, ngày mua ở giaotrinh/_hoacu.
 export const NGAY_MUA = [6, 1], GIO_HAN = 21, NHAC_WEB = 4, NHAC_THU = 3;   // thứ Bảy, sáng thứ Hai; nhận đặt tới 21h hôm trước; web nhắc từ 4 ngày trước, thư gửi 3 ngày trước
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 export const tien = n => Math.round(Number(n) || 0).toLocaleString("vi-VN") + "đ";
@@ -18,13 +20,21 @@ export function cacDot(hom, phut, ngayMua = NGAY_MUA, nghi = []) {
 export const dauDot = (d, ngayMua = NGAY_MUA, nghi = []) => ![1, 2].some(n => laMua(cong(d, -n), ngayMua, nghi));
 export const tongDon = mon => (mon || []).reduce((a, m) => a + m.sl * m.gia, 0), demMon = mon => (mon || []).reduce((a, m) => a + m.sl, 0);
 const coDon = d => !!d && Array.isArray(d.mon) && d.mon.length > 0;
+// Giá đã báo chỉ còn đúng khi em chưa đổi món hay số lượng
+const cungMon = (a, b) => a.length === b.length && a.every(m => b.some(x => x.ten === m.ten && x.sl === m.sl));
+export const giaDung = (don, bg) => coDon(bg) && cungMon(don.mon, bg.mon) ? bg : null;
+// Đơn đang ở bước nào: gia (chờ báo giá), tien (chờ em chuyển khoản), xacnhan (em báo đã chuyển), giao (đã nhận tiền), xong
+export function buocDon(don, bg, dau = {}) {
+  if (dau.thu) return dau.giao ? "xong" : "giao"; const g = giaDung(don, bg);   // giao rồi mà chưa trả tiền thì vẫn còn việc
+  return don.ck && (!g || don.ck >= g.luc) ? "xacnhan" : g ? "tien" : "gia";
+}
 // Gộp đơn của một đợt; đưa hai đợt thì gộp cả đơn chưa giao của đợt trước. em: [{ id, ten, coso, hoaCu }], dat: dữ liệu kho/_dat
 export function gopDon(em, dat, dot, chiDaTra = false) {
   const cac = [].concat(dot), cuoi = cac[cac.length - 1];
   const don = cac.flatMap(dot => { const danh = (dat?.d || {})[dot] || {}, tay = (dat?.tay || {})[dot] || {};
     return [...em.filter(e => coDon((e.hoaCu || {})[dot])).map(e => ({ ma: e.id, ten: e.ten, coso: e.coso, ...e.hoaCu[dot] })),
       ...Object.entries(tay).filter(([, d]) => coDon(d)).map(([id, d]) => ({ ...d, ma: "ho:" + id, ho: true }))]
-      .map(d => ({ ...d, dot, tong: tongDon(d.mon), thu: (danh[d.ma] || {}).thu || 0, giao: (danh[d.ma] || {}).giao || 0 })).filter(d => dot === cuoi || !d.giao); }).sort((a, b) => String(a.ten).localeCompare(String(b.ten), "vi"));
+      .map(d => { const x = danh[d.ma] || {}, g = giaDung(d, x.bg), mon = g ? g.mon : d.mon; return { ...d, dot, mon, tong: tongDon(mon), thu: x.thu || 0, giao: x.giao || 0, buoc: buocDon(d, x.bg, x) }; }).filter(d => dot === cuoi || !d.giao); }).sort((a, b) => String(a.ten).localeCompare(String(b.ten), "vi"));
   const mon = new Map();
   don.filter(d => !chiDaTra || d.thu || d.ck).forEach(d => d.mon.forEach(m => { const x = mon.get(m.ten) || { ten: m.ten, sl: 0, tien: 0, ai: [] }; x.sl += m.sl; x.tien += m.sl * m.gia; x.ai.push(d.ten + (m.sl > 1 ? " ×" + m.sl : "")); mon.set(m.ten, x); }));
   return { don, mon: [...mon.values()].sort((a, b) => a.ten.localeCompare(b.ten, "vi")), tong: don.reduce((a, d) => a + d.tong, 0), daTra: don.filter(d => d.thu || d.ck).length };
@@ -67,11 +77,20 @@ export function docVietQR(s) {
   return c && tenNH(c["00"]) && c["01"] ? { bin: c["00"], so: c["01"] } : null;
 }
 // Tin nhắn tổng gửi anh chị (tối đa 1000 ký tự)
-export function tinDon(ten, dot, don, sua, nd) {
-  const dau = `🛒 ${sua ? "Sửa đơn" : "Đặt"} hoạ cụ, lớp mua ${tenNgay(dot)}\nHọc viên: ${ten}\n`, cuoi = `\nTổng: ${demMon(don.mon)} món, ${tien(tongDon(don.mon))} (giá tham khảo)${don.ghi ? `\nGhi chú: ${don.ghi}` : ""}${nd ? `\nNội dung chuyển khoản: ${nd}` : ""}`;
+export function tinDon(ten, dot, don, sua) {
+  const dau = `🛒 ${sua ? "Sửa đơn" : "Đặt"} hoạ cụ, lớp mua ${tenNgay(dot)}\nHọc viên: ${ten}\n`, cuoi = `\nTạm tính: ${demMon(don.mon)} món, ${tien(tongDon(don.mon))} (giá tham khảo)${don.ghi ? `\nGhi chú: ${don.ghi}` : ""}\nChờ anh báo giá.`;
   let giua = ""; for (const [i, m] of don.mon.entries()) { const d = `${i + 1}. ${m.ten} × ${m.sl}: ${tien(m.sl * m.gia)}\n`; if (dau.length + giua.length + d.length + cuoi.length > 950) { giua += `… và ${don.mon.length - i} món nữa, xem đủ trong mục Hoạ cụ\n`; break; } giua += d; }
   return dau + giua.trimEnd() + cuoi;
 }
+// Tin anh gửi em: báo giá bán, rồi báo đã nhận tiền. o: { ck: chữ tài khoản nhận tiền, nd: nội dung chuyển khoản, ho: đơn anh đặt hộ }
+export function tinBaoGia(dot, mon, o = {}) {
+  const dau = `🧾 Giá hoạ cụ em đặt, lớp mua ${tenNgay(dot)}\n`, cuoi = `\nTổng: ${tien(tongDon(mon))}` + (o.ck ? `\nChuyển khoản: ${o.ck}\nNội dung: ${o.nd}\n` + (o.ho ? "Chuyển xong em nhắn anh một câu nhé." : "Mã QR ở Tổng quan, mục Hoạ cụ. Chuyển xong em bấm “Em đã chuyển khoản”.") : "\nAnh sẽ nhắn cách trả tiền sau.");
+  let giua = ""; for (const [i, m] of mon.entries()) { const d = `${i + 1}. ${m.ten} × ${m.sl}: ${tien(m.sl * m.gia)}\n`; if (dau.length + giua.length + d.length + cuoi.length > 950) { giua += `… và ${mon.length - i} món nữa\n`; break; } giua += d; }
+  return dau + giua.trimEnd() + cuoi;
+}
+export const tinDaNhan = (dot, tong, hom) => `✅ Anh đã nhận ${tien(tong)} tiền hoạ cụ của em. ${dot >= hom ? `Lớp mua ${tenNgay(dot)}, có đồ anh báo em.` : "Có đồ anh báo em."}`;
+// Tiền phải bỏ ra mua theo giá nhập; thieu: số món chưa có giá nhập
+export const tienNhap = (mon, nhap = {}) => mon.reduce((a, m) => { const g = Number(nhap[m.ten]) || 0; if (g) a.tien += g * m.sl; else a.thieu++; return a; }, { tien: 0, thieu: 0 });
 // Messenger nhận tin: dán link hoặc tên đều được, ví dụ facebook.com/ten, m.me/ten
 export const tenMess = s => { const t = String(s || "").trim(), id = /profile\.php\?(?:.*&)?id=(\d+)/.exec(t); if (id) return id[1]; const m = /^(?:https?:\/\/)?(?:(?:www\.|m\.|web\.)?(?:facebook|fb)\.com\/|m\.me\/|(?:www\.)?messenger\.com\/t\/|@)?([A-Za-z0-9.]{3,60})\/?(?:[?#].*)?$/.exec(t); return m && !/^(groups|pages|share|profile\.php|facebook\.com|fb\.com|m\.me|messenger\.com)$/i.test(m[1]) ? m[1] : ""; };
 export const tinCKMess = (ten, dot, don) => `Em ${ten} đã chuyển khoản tiền hoạ cụ ${tien(tongDon(don.mon))}.\nNội dung: ${ndCK(ten, dot)}\n${don.mon.map(m => `- ${m.ten} × ${m.sl}: ${tien(m.sl * m.gia)}`).join("\n").slice(0, 600)}\nLớp mua ${tenNgay(dot)}.`;
@@ -94,7 +113,7 @@ export function moChonMon(o) {
     ${hay.length ? `<h4 class="hc-h">Hay dùng${o.khoi ? " cho " + esc(o.khoi) : ""}</h4><ul class="hc-ds">${[...cu, ...hay].map(dong).join("")}</ul>` : ""}
     ${nhom.map(l => { const m = khac.filter(x => x.loai === l); return `<details class="hc-nhom"><summary>${esc(l)} <span class="muted num">${m.length} món${hay.length ? " khác" : ""}</span></summary><ul class="hc-ds">${m.map(dong).join("")}</ul></details>`; }).join("")}
     <label class="hc-ghi">Ghi chú (cỡ, mã màu, loại em muốn)<input id="hc-ghi" maxlength="200" autocomplete="off" value="${esc(o.don?.ghi || "")}"></label>
-    <div class="hc-cuoi"><p><b class="num" id="hc-tong"></b><small>Giá tham khảo, chênh thì anh báo lại.</small></p><button type="button" class="btn primary" id="hc-gui">${esc(o.nut)}</button></div>`, o.tieuDe);
+    <div class="hc-cuoi"><p><b class="num" id="hc-tong"></b><small>Giá tham khảo. Anh báo giá bán sau khi em gửi đơn.</small></p><button type="button" class="btn primary" id="hc-gui">${esc(o.nut)}</button></div>`, o.tieuDe);
   const tat = [...o.ds, ...cu], chon = () => tat.filter(m => gio[m.ten] > 0).map(m => ({ ten: m.ten, gia: Number(m.gia) || 0, sl: gio[m.ten] }));
   const ve = () => { h.el.querySelectorAll("[data-hc-so]").forEach(b => { const n = gio[b.dataset.hcSo] || 0; b.textContent = n; b.closest("li").classList.toggle("co", n > 0); });
     const m = chon(); h.el.querySelector("#hc-tong").textContent = m.length ? `${demMon(m)} món · ${tien(tongDon(m))}` : "Chưa chọn món nào"; h.el.querySelector("#hc-gui").disabled = !m.length; };
@@ -110,16 +129,19 @@ export function taoDatHoaCu(o) {
   const dotToi = () => cacDot(o.hom(), o.phut(), o.ngayMua(), o.nghi?.())[0];
   // Đơn chưa tới tay: đợt còn nhận hoặc đang chờ lớp mua
   const nd = dot => ndCK(o.ten(), dot);
-  // Đơn đã gửi: từng món, tổng tiền, mã QR đúng số tiền và nội dung
+  const chip = b => ({ gia: `<span class="chip">Chờ anh báo giá</span>`, tien: `<span class="chip warn">Anh đã báo giá, chờ em chuyển khoản</span>`, xacnhan: `<span class="chip ok">Đã báo chuyển khoản</span> <span class="muted">Chờ anh kiểm tra.</span>`, giao: `<span class="chip ok">✓ Anh đã nhận tiền</span>`, xong: `<span class="chip ok">✓ Đã trả tiền, đã nhận đồ</span>` })[b];
+  // Đơn đang ở bước nào, tính tiền theo giá nào
+  const tt = (dot, x) => { const p = (o.bg?.() || {})[dot], g = giaDung(x, p); return { buoc: buocDon(x, p, p || {}), mon: g ? g.mon : x.mon, tong: tongDon(g ? g.mon : x.mon), co: !!g }; };
+  // Đơn đã gửi: từng món, tổng tiền. Anh báo giá rồi mới có mã QR đúng số tiền và nội dung
   function xem(dot, vuaGui) {
-    const x = (o.don() || {})[dot]; if (!coDon(x)) return; const tk = o.tk?.(), co = tkDung(tk), tong = tongDon(x.mon);
-    const h = o.moHop(`<h3>${vuaGui ? "Đã gửi đơn cho anh ✓" : "Đơn hoạ cụ của em"}</h3><p class="muted hc-mota">Lớp mua <b>${esc(tenNgay(dot))}</b>.${vuaGui ? " Anh nhận được tin nhắn tổng trong mục Trao đổi." : ""}</p>
-      <ul class="hc-ke">${x.mon.map(m => `<li><span>${esc(m.ten)} <small>× ${m.sl}</small></span><b class="num">${tien(m.sl * m.gia)}</b></li>`).join("")}<li class="tong"><span>Tổng ${demMon(x.mon)} món</span><b class="num">${tien(tong)}</b></li></ul>${x.ghi ? `<p class="muted">Ghi chú: ${esc(x.ghi)}</p>` : ""}
-      ${x.ck ? `<p><span class="chip ok">Đã báo chuyển khoản</span></p>` : co ? `<div class="hc-qr"><canvas role="img" aria-label="Mã QR chuyển ${tien(tong)} tới ${esc(chuTK(tk))}"></canvas><p><b>${esc(tk.ten)}</b><span>${esc(tenNH(tk.bin))} · <b class="num">${esc(tk.so)}</b></span><span>Nội dung: <b>${esc(nd(dot))}</b></span></p></div>
+    const x = (o.don() || {})[dot]; if (!coDon(x)) return; const tk = o.tk?.(), co = tkDung(tk), { buoc, mon, tong, co: coGia } = tt(dot, x), tra = buoc === "tien";
+    const h = o.moHop(`<h3>${vuaGui ? "Đã gửi đơn cho anh ✓" : "Đơn hoạ cụ của em"}</h3><p class="muted hc-mota">Lớp mua <b>${esc(tenNgay(dot))}</b>.${buoc === "gia" ? " Anh báo giá bán trong mục Trao đổi, có giá rồi em mới chuyển khoản." : ""}</p>
+      <ul class="hc-ke">${mon.map(m => `<li><span>${esc(m.ten)} <small>× ${m.sl}</small></span><b class="num">${tien(m.sl * m.gia)}</b></li>`).join("")}<li class="tong"><span>${coGia ? "Tổng" : "Tạm tính"} ${demMon(mon)} món</span><b class="num">${tien(tong)}</b></li></ul>${x.ghi ? `<p class="muted">Ghi chú: ${esc(x.ghi)}</p>` : ""}
+      ${!tra ? `<p>${chip(buoc)}</p>` : co ? `<div class="hc-qr"><canvas role="img" aria-label="Mã QR chuyển ${tien(tong)} tới ${esc(chuTK(tk))}"></canvas><p><b>${esc(tk.ten)}</b><span>${esc(tenNH(tk.bin))} · <b class="num">${esc(tk.so)}</b></span><span>Nội dung: <b>${esc(nd(dot))}</b></span></p></div>
         <p class="muted hc-cach">Đang dùng điện thoại này thì bấm Lưu ảnh QR, mở app ngân hàng, chọn quét từ ảnh. Kiểm tra đúng tên người nhận rồi mới chuyển.</p>
         <p class="hc-nut"><button type="button" class="btn" data-qr-luu>Lưu ảnh QR</button><button type="button" class="btn" data-qr-so>Chép số tài khoản</button></p>`
         : o.tinCK?.() ? `<p>Chuyển khoản: <b>${esc(o.tinCK())}</b><br>Nội dung: <b>${esc(nd(dot))}</b></p>` : `<p class="muted">Anh sẽ báo cách trả tiền cho em.</p>`}
-      ${!x.ck && (co || o.tinCK?.()) ? `<button type="button" class="btn primary hc-xong" data-hc-ck="${dot}">Em đã chuyển khoản</button>` : ""}<p class="muted hc-cach">Giá tham khảo. Giá mua thật chênh thì anh báo lại để bù hoặc trả.</p>`, "Đơn hoạ cụ");
+      ${tra && (co || o.tinCK?.()) ? `<button type="button" class="btn primary hc-xong" data-hc-ck="${dot}">Em đã chuyển khoản</button>` : ""}`, "Đơn hoạ cụ");
     const q = s => h.el.querySelector(s), cv = q("canvas");
     if (cv) veQR(cv, chuoiVietQR(tk, tong, nd(dot)), [tien(tong), tk.ten, `${tenNH(tk.bin)} ${tk.so}`, nd(dot)]).catch(() => { cv.replaceWith(Object.assign(document.createElement("p"), { className: "muted", textContent: "Chưa tạo được mã QR. Em chuyển theo số tài khoản bên dưới." })); q("[data-qr-luu]")?.remove(); });
     if (q("[data-qr-luu]")) q("[data-qr-luu]").onclick = () => cv.toBlob(async b => { const f = new File([b], "qr-hoa-cu.png", { type: "image/png" });
@@ -130,26 +152,28 @@ export function taoDatHoaCu(o) {
   }
   async function daCK(b, dot) { b.disabled = true; const x = (o.don() || {})[dot];
     try { await o.luu(dot, { ...x, ck: Date.now() }); } catch (e) { b.disabled = false; o.toast("Chưa lưu được. Kiểm tra mạng rồi bấm lại.", "err"); return false; }
-    o.toast("Đã báo. Anh kiểm tra rồi mua cho em."); o.nhan?.(`💳 ${o.ten()} báo đã chuyển khoản hoạ cụ ${tien(tongDon(x.mon))}\nNội dung: ${nd(dot)}`)?.catch(() => {}); o.veLai(); setTimeout(() => moMess(dot), 80); return true; }
+    o.toast("Đã báo. Anh kiểm tra rồi mua cho em."); o.nhan?.(`💳 ${o.ten()} báo đã chuyển khoản hoạ cụ ${tien(tt(dot, x).tong)}\nNội dung: ${nd(dot)}\nAnh kiểm tra rồi xác nhận giúp em.`)?.catch(() => {}); o.veLai(); setTimeout(() => moMess(dot), 80); return true; }
   // Web không tự gửi vào Messenger được: chép sẵn tin, mở đúng khung chat, em dán rồi gửi
-  function moMess(dot) { const x = (o.don() || {})[dot], ai = o.mess?.(); if (!coDon(x) || !ai) return; const tin = tinCKMess(o.ten(), dot, x);
+  function moMess(dot) { const x = (o.don() || {})[dot], ai = o.mess?.(); if (!coDon(x) || !ai) return; const tin = tinCKMess(o.ten(), dot, { mon: tt(dot, x).mon });
     const h = o.moHop(`<h3>Nhắn anh trên Messenger</h3><p class="muted hc-mota">Bấm nút dưới: tin được chép sẵn và Messenger mở ra. Em <b>dán, gửi kèm ảnh chuyển khoản</b>.</p><p class="hc-tin">${esc(tin)}</p>
       <a class="btn primary hc-xong" data-mess target="_blank" rel="noopener" href="https://m.me/${encodeURIComponent(ai)}?text=${encodeURIComponent(tin)}">Chép tin và mở Messenger</a>`, "Nhắn Messenger");
     h.el.querySelector("[data-mess]").addEventListener("click", () => { navigator.clipboard?.writeText(tin).then(() => o.toast("Đã chép tin ✓ Dán vào Messenger rồi gửi."), () => o.toast("Máy không cho chép. Em nhấn giữ đoạn tin để chép.", "warn")); }); }
-  const cho = () => Object.entries(o.don() || {}).filter(([dot, d]) => coDon(d) && dot >= o.hom()).sort((a, b) => a[0].localeCompare(b[0]));
+  const cho = () => Object.entries(o.don() || {}).filter(([dot, d]) => coDon(d) && (dot >= o.hom() || (dot >= cong(o.hom(), -7) && tt(dot, d).buoc === "tien"))).sort((a, b) => a[0].localeCompare(b[0]));
   function mo(dot = dotToi()) {
     if (!dot) return; const cu = (o.don() || {})[dot], don = coDon(cu) ? cu : null;
     moChonMon({ ds: o.ds(), khoi: o.khoi(), don, moHop: o.moHop, tieuDe: "Đặt hoạ cụ", nut: don ? "Lưu thay đổi" : "Gửi cho anh",
       moTa: `Lớp mua <b>${esc(tenNgay(dot))}</b>. Đặt trước <b>${esc(tenHan(dot))}</b>.`,
       gui: async (mon, ghi) => { if (!conNhan(dot, o.hom(), o.phut())) { o.toast("Đã hết hạn đặt đợt này. Em mở lại để đặt đợt sau.", "err"); return; }
-        await o.luu(dot, { mon, ghi, luc: Date.now(), ck: don && tongDon(don.mon) === tongDon(mon) ? don.ck || 0 : 0, khong: 0 }); o.veLai();
-        const tin = o.nhan ? await o.nhan(tinDon(o.ten(), dot, { mon, ghi }, !!don, o.tinCK?.() ? nd(dot) : "")).then(() => true, () => false) : true;
+        await o.luu(dot, { mon, ghi, luc: Date.now(), ck: don && cungMon(don.mon, mon) ? don.ck || 0 : 0, khong: 0 }); o.veLai();
+        const tin = o.nhan ? await o.nhan(tinDon(o.ten(), dot, { mon, ghi }, !!don)).then(() => true, () => false) : true;
         if (!tin) o.toast("Đơn đã lưu, nhưng tin nhắn tổng chưa gửi được. Anh vẫn thấy đơn trong danh sách.", "warn"); setTimeout(() => xem(dot, tin), 80); } });
   }
+  const BUOC = [["gia", "Chờ giá"], ["tien", "Trả tiền"], ["xacnhan", "Anh kiểm tra"], ["giao", "Nhận đồ"]];
   const the = () => { const dot = dotToi(), ds = cho();
-    return `<section class="dash-o dash-hc"><h2>Hoạ cụ</h2>${ds.map(([d, x]) => { const nhan = conNhan(d, o.hom(), o.phut());
-      return `<div class="hc-don"><p><b>${esc(hoa(tenNgay(d)))}</b> · ${demMon(x.mon)} món · <b class="num">${tien(tongDon(x.mon))}</b></p><p class="muted">${esc(x.mon.map(m => m.ten + (m.sl > 1 ? " ×" + m.sl : "")).join(", "))}</p>${!x.ck && o.tinCK?.() ? `<p>Chuyển khoản: <b>${esc(o.tinCK())}</b></p>` : ""}
-        <p class="hc-nut">${x.ck ? `<span class="chip ok">Đã báo chuyển khoản</span>${o.mess?.() ? `<button type="button" class="btn small" data-hc-mess="${d}">Nhắn Messenger</button>` : ""}` : o.tinCK?.() ? `<button type="button" class="btn small primary" data-hc-xem="${d}">${tkDung(o.tk?.()) ? "Mã QR, trả tiền" : "Xem đơn, trả tiền"}</button><button type="button" class="btn small" data-hc-ck="${d}">Em đã chuyển khoản</button>` : `<span class="chip ok">Đã gửi cho anh</span>`}${nhan ? `<button type="button" class="btn small" data-hc-mo="${d}">Sửa đơn</button><button type="button" class="linkish" data-hc-huy="${d}">Huỷ</button>` : ""}</p></div>`; }).join("")}
+    return `<section class="dash-o dash-hc"><h2>Hoạ cụ</h2>${ds.map(([d, x]) => { const nhan = conNhan(d, o.hom(), o.phut()), { buoc, mon, tong, co } = tt(d, x), so = buoc === "xong" ? BUOC.length : BUOC.findIndex(b => b[0] === buoc);
+      return `<div class="hc-don"><p><b>${esc(hoa(tenNgay(d)))}</b> · ${demMon(mon)} món · ${co ? "" : "tạm tính "}<b class="num">${tien(tong)}</b></p><p class="muted">${esc(mon.map(m => m.ten + (m.sl > 1 ? " ×" + m.sl : "")).join(", "))}</p>
+        <ol class="hc-buoc" aria-label="Các bước của đơn">${BUOC.map(([, t], i) => `<li class="${i < so ? "xong" : i === so ? "nay" : ""}"${i === so ? ' aria-current="step"' : ""}>${t}</li>`).join("")}</ol>
+        <p class="hc-nut">${buoc === "tien" && o.tinCK?.() ? `<button type="button" class="btn small primary" data-hc-xem="${d}">${tkDung(o.tk?.()) ? "Mã QR, trả tiền" : "Xem giá, trả tiền"}</button><button type="button" class="btn small" data-hc-ck="${d}">Em đã chuyển khoản</button>` : chip(buoc)}${buoc === "xacnhan" && o.mess?.() ? `<button type="button" class="btn small" data-hc-mess="${d}">Nhắn Messenger</button>` : ""}${nhan && !["giao", "xong"].includes(buoc) ? `<button type="button" class="btn small" data-hc-mo="${d}">Sửa đơn</button><button type="button" class="linkish" data-hc-huy="${d}">Huỷ</button>` : ""}</p></div>`; }).join("")}
       ${dot && !ds.some(([d]) => d === dot) ? `<p>Lớp mua <b>${esc(tenNgay(dot))}</b>. Cần gì đặt trước ${esc(tenHan(dot))}.</p><button type="button" class="btn small${ds.length ? "" : " primary"}" data-hc-mo="${dot}">Xem danh sách, đặt</button>${!ds.length && nhac() ? ` <button type="button" class="linkish" data-hc-khong="${dot}">Đợt này em không cần</button>` : ""}` : ""}</section>`; };
   function gan(box) {
     box.querySelectorAll("[data-hc-mo]").forEach(b => b.onclick = () => mo(b.dataset.hcMo));
@@ -162,16 +186,45 @@ export function taoDatHoaCu(o) {
   }
   // Nhắc trên web: từ 4 ngày trước ngày mua tới hết hạn
   function nhac() {
+    const no = o.tinCK?.() && cho().find(([d, x]) => tt(d, x).buoc === "tien");   // đã có giá thì nhắc trả tiền, kể cả khi vừa hết hạn đặt
+    if (no) return { id: "hc-ck-" + no[0], icon: "🛒", muc: "gap", tieuDe: `Anh báo giá hoạ cụ: ${tien(tt(...no).tong)}`, nd: `Chuyển khoản ${conNhan(no[0], o.hom(), o.phut()) ? `trước ${tenHan(no[0])}` : "sớm"} để lớp mua cho em.`, link: "#hoa-cu" };
     const dot = dotToi(); if (!dot) return null; const x = (o.don() || {})[dot];
-    if (coDon(x)) return x.ck || !o.tinCK?.() ? null : { id: "hc-ck-" + dot, icon: "🛒", muc: "", tieuDe: `Đơn hoạ cụ ${tien(tongDon(x.mon))} chưa chuyển khoản`, nd: `Chuyển khoản trước ${tenHan(dot)} để lớp mua cho em.`, link: "#hoa-cu" };
+    if (coDon(x)) return null;
     if (x?.khong) return null;   // em đã báo đợt này không cần
     return cong(o.hom(), NHAC_WEB) >= dot && dauDot(dot, o.ngayMua(), o.nghi?.()) ? { id: "hc-" + dot, icon: "🛒", muc: "", tieuDe: `${hoa(tenNgay(dot))} lớp mua hoạ cụ`, nd: `Cần gì đặt trước ${tenHan(dot)}.`, link: "#hoa-cu" } : null;
   }
-  return { mo, the, gan, nhac };
+  // Mở từ lời nhắc hay link: đã có giá mà chưa trả thì vào thẳng chỗ trả tiền
+  const vao = () => { const no = o.tinCK?.() && cho().find(([d, x]) => tt(d, x).buoc === "tien"); no ? xem(no[0]) : mo(); };
+  return { mo: vao, the, gan, nhac };
 }
 
 /* ---------- Phía quản lý ---------- */
-// o: { em() → [{id, ten, coso, khoi, hoaCu}], dat() → kho/_dat, luuDat(patch), cauHinh() → {ds, ngayMua, nhac}, luuCauHinh(patch), hom(), phut(), moHop, toast, web }
+const NHAN = { gia: "Chờ báo giá", tien: "Chờ chuyển khoản", xacnhan: "Chờ xác nhận", giao: "Đã trả tiền" };
+// Việc quản lý phải làm với hoạ cụ, để nhắc: em chờ báo giá, em báo đã chuyển khoản
+export function viecHoaCu(em, dat, hom) {
+  const dot = [...new Set([...em.flatMap(e => Object.keys(e.hoaCu || {})), ...Object.keys(dat?.tay || {})])].filter(d => d >= cong(hom, -7)).sort(), don = dot.flatMap(d => gopDon(em, dat, d).don);
+  const ten = ds => ds.slice(0, 3).map(d => d.ten).join(", ") + (ds.length > 3 ? ` và ${ds.length - 3} em nữa` : ""), gia = don.filter(d => d.buoc === "gia" && d.dot >= hom), tra = don.filter(d => d.buoc === "xacnhan");
+  return [...(tra.length ? [{ id: `hc-xn-${tra.map(d => d.ma + d.ck).join()}`, icon: "💳", muc: "gap", tieuDe: `${tra.length} em báo đã chuyển khoản hoạ cụ`, nd: `${ten(tra)}. Kiểm tra tài khoản rồi bấm xác nhận.`, link: "#hoa-cu" }] : []),
+    ...(gia.length ? [{ id: `hc-gia-${gia.map(d => d.ma + d.luc).join()}`, icon: "🛒", muc: "gap", tieuDe: `${gia.length} em đặt hoạ cụ, chờ báo giá`, nd: `${ten(gia)}. Gửi giá bán để các em chuyển khoản.`, link: "#hoa-cu" }] : [])];
+}
+// Hộp báo giá một đơn: giá bán gửi em, giá nhập chỉ quản lý thấy
+function moBaoGia(d, o, gui) {
+  const cham = n => Number(n) ? Number(n).toLocaleString("vi-VN") : "";
+  const c = o.cauHinh(), nhap = o.dat()?.nhap || {}, gia = m => (d.buoc !== "gia" ? m.gia : c.ds.find(x => x.ten === m.ten)?.gia || m.gia);
+  const h = o.moHop(`<h3>Báo giá cho ${esc(d.ten)}</h3><p class="muted hc-mota">Lớp mua <b>${esc(tenNgay(d.dot))}</b>. Em chỉ thấy giá bán.</p>
+    <ul class="hc-bg">${d.mon.map((m, i) => `<li><span><b>${esc(m.ten)}</b><small>× ${m.sl}</small></span><label>Giá bán<input data-ban="${i}" inputmode="numeric" maxlength="9" value="${cham(gia(m))}"></label><label>Giá nhập<input data-nhap="${i}" inputmode="numeric" maxlength="9" value="${cham(nhap[m.ten])}" placeholder="chưa ghi"></label></li>`).join("")}</ul>
+    ${d.ghi ? `<p>Em ghi: <b>${esc(d.ghi)}</b></p>` : ""}<p class="hc-bg-tong"></p><details class="hc-xt"><summary>Xem tin em nhận được</summary><p class="hc-tin"></p></details>
+    <button type="button" class="btn primary hc-xong" data-gui></button>`, "Báo giá hoạ cụ");
+  const q = s => h.el.querySelector(s), so = (loai, i) => Number(q(`[data-${loai}="${i}"]`).value.replace(/\D/g, "")) || 0, mon = () => d.mon.map((m, i) => ({ ten: m.ten, sl: m.sl, gia: so("ban", i) }));
+  const nhapMoi = () => Object.fromEntries(d.mon.map((m, i) => [m.ten, so("nhap", i)]).filter(([t, g]) => g !== (Number(nhap[t]) || 0)));
+  const ve = () => { const m = mon(), t = tongDon(m), n = tienNhap(m, { ...nhap, ...nhapMoi() }), thieu = m.some(x => !x.gia);
+    q(".hc-bg-tong").innerHTML = `<span>Em trả</span><b class="num">${tien(t)}</b><small>${n.thieu ? "Điền giá nhập để thấy tiền lãi." : `Nhập ${tien(n.tien)}, lãi ${tien(t - n.tien)}.`}</small>`; q(".hc-bg-tong").classList.toggle("lo", !n.thieu && t < n.tien);
+    q(".hc-tin").textContent = tinBaoGia(d.dot, m, tkCua(d, o)); q("[data-gui]").disabled = thieu; q("[data-gui]").textContent = thieu ? "Điền đủ giá bán" : d.uid ? `Gửi giá ${tien(t)} cho em` : "Chép tin báo giá"; };
+  h.el.querySelectorAll("input").forEach(i => { i.oninput = ve; i.onblur = () => { i.value = cham(i.value.replace(/\D/g, "")); }; }); ve();
+  q("[data-gui]").onclick = async e => { const b = e.currentTarget; b.disabled = true; b.textContent = "Đang gửi…"; if (await gui(d, mon(), nhapMoi())) h.dong(false, true); else ve(); };
+}
+const tkCua = (d, o) => ({ ck: o.cauHinh().tinCK, nd: ndCK(d.ten, d.dot), ho: !!d.ho });
+// o: { em() → [{id, ten, coso, khoi, hoaCu}], dat() → kho/_dat, luuDat(patch), baoEm(gmail, tin, sửa kho/_dat, phần em thấy), cauHinh() → {ds, ngayMua, nhac}, luuCauHinh(patch), hom(), phut(), moHop, toast, web }
 let chonDot = "", chonTay = false, chiTra = false, gopTruoc = false, moKhoi = {};
 export function veHoaCu(box, o) {
   const c = o.cauHinh(), em = o.em(), dat = o.dat() || {}, nghi = o.nghi?.() || [], moi = cacDot(o.hom(), o.phut(), c.ngayMua, nghi);
@@ -181,18 +234,27 @@ export function veHoaCu(box, o) {
   const conGiao = d => coDot.has(d) && gopDon(em, dat, d).don.some(x => !x.giao);
   if (!chonTay || !cac.includes(chonDot)) { chonTay = false; chonDot = [2, 1].map(n => cong(o.hom(), -n)).find(conGiao) || toi.find(d => coDot.has(d)) || cac[0] || ""; }
   const truoc = chonDot && [2, 1].map(n => cong(chonDot, -n)).find(conGiao), g = gopDon(em, dat, truoc && gopTruoc ? [truoc, chonDot] : chonDot, chiTra), nhan = chonDot && conNhan(chonDot, o.hom(), o.phut());
-  const chuMua = () => `Hoạ cụ ${tenNgay(chonDot)}\n` + g.mon.map(m => `- ${m.ten} × ${m.sl}`).join("\n") + `\nTạm tính: ${tien(g.mon.reduce((a, m) => a + m.tien, 0))}`;
+  // Đơn anh đặt hộ: tìm tài khoản của em theo Gmail đã lưu hoặc tên không trùng ai
+  g.don.forEach(d => { const cung = em.filter(e => e.ten === d.ten); d.uid = d.ho ? d.mail || (cung.length === 1 ? cung[0].id : "") : d.ma; });
+  const dem = k => g.don.filter(d => k === "giao" ? ["giao", "xong"].includes(d.buoc) : d.buoc === k).length, choGia = g.don.filter(d => d.buoc === "gia"), n = tienNhap(g.mon, dat.nhap);
+  const chuNhap = g.mon.length ? n.thieu === g.mon.length ? "" : `Tiền nhập dự tính: ${tien(n.tien)}${n.thieu ? `, còn ${n.thieu} món chưa có giá nhập` : ""}` : "";
+  const chuMua = () => `Hoạ cụ ${tenNgay(chonDot)}\n` + g.mon.map(m => `- ${m.ten} × ${m.sl}`).join("\n") + (chuNhap ? "\n" + chuNhap : "");
   const dau = moi.find(d => dauDot(d, c.ngayMua, nghi)) || moi[0], thu = loiNhacHoaCu(dau ? moi.filter(d => d >= dau && d <= cong(dau, 2)) : [cong(o.hom(), 1)], c.ds, !!c.tinCK);
   box.innerHTML = `<div class="tabs hc-dot" role="group" aria-label="Chọn đợt mua">${cac.map(d => { const n = gopDon(em, dat, d).don.length; return `<button type="button" class="tab" data-hc-dot="${d}" aria-pressed="${d === chonDot}">${esc(hoa(tenNgay(d)))}${n ? ` <span class="nbadge num">${n}</span>` : ""}</button>`; }).join("")}</div>
-    <p class="hc-tt">${nhan ? `Nhận đặt tới <b>${esc(tenHan(chonDot))}</b>.` : "Đã hết hạn đặt."} ${g.don.length ? `<b>${g.don.length} em</b> đặt, tạm tính <b class="num">${tien(g.tong)}</b>, ${g.daTra} em đã trả hoặc báo chuyển khoản.` : "Chưa có em nào đặt."}</p>
-    <div class="hc-cot"><section class="hc-o"><div class="hc-dau"><h3>Cần mua</h3>${g.mon.length ? `<button type="button" class="btn small" id="hc-chep">Chép danh sách</button>` : ""}</div>
+    <p class="hc-tt">${nhan ? `Nhận đặt tới <b>${esc(tenHan(chonDot))}</b>.` : "Đã hết hạn đặt."} ${g.don.length ? `<b>${g.don.length} em</b> đặt, em trả <b class="num">${tien(g.tong)}</b>.` : "Chưa có em nào đặt."}</p>
+    ${g.don.length ? `<dl class="hc-dem">${Object.entries(NHAN).map(([k, t]) => `<div class="${dem(k) ? (k === "gia" || k === "xacnhan" ? "lam" : "co") : ""}"><dd class="num">${dem(k)}</dd><dt>${t}</dt></div>`).join("")}</dl>` : ""}
+    <div class="hc-cot"><section class="hc-o"><div class="hc-dau"><h3>Các em đặt</h3><button type="button" class="btn small" id="hc-ho"${chonDot ? "" : " disabled"}>+ Đặt hộ</button></div>
+      ${choGia.filter(d => d.uid).length > 1 ? `<button type="button" class="btn primary hc-xong" id="hc-gui-het">Gửi giá bán cho ${choGia.filter(d => d.uid).length} em</button>` : ""}
+      ${g.don.length ? `<ul class="hc-em">${g.don.map(d => { const k = `data-d="${d.dot}"`, ma = esc(d.ma), nhanT = (t, chinh) => `<button type="button" class="btn small${chinh ? " primary" : ""}" data-hc-thu="${ma}" ${k} aria-pressed="${!!d.thu}">${t}</button>`, suaGia = `<button type="button" class="linkish" data-hc-bg="${ma}" ${k}>Sửa giá</button>`;
+        return `<li><div><b>${esc(d.ten)}</b> <span class="muted">${esc([d.coso, d.ho ? "anh đặt hộ" : ""].filter(Boolean).join(" · "))}</span><b class="num">${tien(d.tong)}</b></div>
+        <p>${esc(d.mon.map(m => m.ten + (m.sl > 1 ? " ×" + m.sl : "")).join(", "))}${d.ghi ? `<br><i>${esc(d.ghi)}</i>` : ""}</p>
+        ${d.buoc === "xacnhan" ? `<p class="hc-bao">Em báo đã chuyển <b class="num">${tien(d.tong)}</b>. Tìm trong tài khoản: <b>${esc(ndCK(d.ten, d.dot))}</b></p>` : d.buoc === "tien" ? `<p class="muted">Đã gửi giá, chờ em chuyển khoản.</p>` : ""}
+        <p class="hc-nut">${{ gia: `<button type="button" class="btn small primary" data-hc-bg="${ma}" ${k}>Báo giá</button>${nhanT("Nhận tiền mặt")}`, tien: nhanT("Đã nhận tiền") + suaGia, xacnhan: nhanT("Xác nhận đã nhận tiền", 1) + suaGia }[d.buoc] || nhanT("✓ Đã nhận tiền")}${d.thu || d.giao || d.dot <= o.hom() ? `<button type="button" class="btn small${d.thu && !d.giao ? " primary" : ""}" data-hc-giao="${ma}" ${k} aria-pressed="${!!d.giao}">${d.giao ? "✓ Đã giao" : "Giao đồ"}</button>` : ""}${d.ho && !d.thu ? `<button type="button" class="linkish" data-hc-bo="${ma}" ${k}>Bỏ đơn</button>` : ""}</p></li>`; }).join("")}</ul>` : `<p class="muted">Em nào nhắn riêng cho anh thì bấm “Đặt hộ” để gộp chung.</p>`}</section>
+    <section class="hc-o"><div class="hc-dau"><h3>Cần mua</h3>${g.mon.length ? `<button type="button" class="btn small" id="hc-chep">Chép danh sách</button>` : ""}</div>
       ${truoc ? `<label class="cc-tick"><input type="checkbox" id="hc-gop"${gopTruoc ? " checked" : ""}> Gộp cả đơn ${esc(tenNgay(truoc))} chưa giao</label>` : ""}
       ${g.don.length ? `<label class="cc-tick"><input type="checkbox" id="hc-tra"${chiTra ? " checked" : ""}> Chỉ tính em đã trả tiền</label>` : ""}
-      ${g.mon.length ? `<ul class="hc-mua">${g.mon.map(m => `<li><span><b>${esc(m.ten)}</b><small>${esc(m.ai.join(", "))}</small></span><b class="num">× ${m.sl}</b></li>`).join("")}</ul>` : `<p class="muted">Có đơn thì món cần mua tự gộp ở đây.</p>`}</section>
-    <section class="hc-o"><div class="hc-dau"><h3>Các em đặt</h3><button type="button" class="btn small" id="hc-ho"${chonDot ? "" : " disabled"}>+ Đặt hộ</button></div>
-      ${g.don.length ? `<ul class="hc-em">${g.don.map(d => `<li><div><b>${esc(d.ten)}</b> <span class="muted">${esc([d.coso, d.ho ? "anh đặt hộ" : ""].filter(Boolean).join(" · "))}</span><b class="num">${tien(d.tong)}</b></div>
-        <p>${esc(d.mon.map(m => m.ten + (m.sl > 1 ? " ×" + m.sl : "")).join(", "))}${d.ghi ? `<br><i>${esc(d.ghi)}</i>` : ""}</p>
-        <p class="hc-nut">${!d.thu && d.ck ? `<span class="chip">Em báo đã chuyển khoản</span>` : ""}<button type="button" class="btn small" data-hc-thu="${esc(d.ma)}" data-d="${d.dot}" aria-pressed="${!!d.thu}">${d.thu ? "✓ Đã nhận tiền" : "Nhận tiền"}</button><button type="button" class="btn small" data-hc-giao="${esc(d.ma)}" data-d="${d.dot}" aria-pressed="${!!d.giao}">${d.giao ? "✓ Đã giao" : "Giao đồ"}</button>${d.ho ? `<button type="button" class="linkish" data-hc-bo="${esc(d.ma)}" data-d="${d.dot}">Bỏ đơn</button>` : ""}</p></li>`).join("")}</ul>` : `<p class="muted">Em nào nhắn riêng cho anh thì bấm “Đặt hộ” để gộp chung.</p>`}</section></div>
+      ${chuNhap ? `<p class="hc-nhap">${esc(chuNhap)}.</p>` : ""}
+      ${g.mon.length ? `<ul class="hc-mua">${g.mon.map(m => `<li><span><b>${esc(m.ten)}</b><small>${esc(m.ai.join(", "))}</small></span><b class="num">× ${m.sl}</b></li>`).join("")}</ul>` : `<p class="muted">Có đơn thì món cần mua tự gộp ở đây.</p>`}</section></div>
     <details class="hc-o" data-hc-k="nhac"${moKhoi.nhac ? " open" : ""}><summary><h3>Ngày mua và lời nhắc</h3></summary>
       <div class="hc-ngay" role="group" aria-label="Ngày lớp mua hoạ cụ">${[[6, "Thứ Bảy"], [1, "Sáng thứ Hai"]].map(([n, t]) => `<label class="cc-tick"><input type="checkbox" data-hc-ngay="${n}"${c.ngayMua.includes(n) ? " checked" : ""}> ${t}</label>`).join("")}</div>
       <p class="muted">Web nhắc học viên từ ${NHAC_WEB} ngày trước ngày mua, nhận đặt tới ${GIO_HAN}h hôm trước. Trúng ngày lớp nghỉ thì tự bỏ qua. Tối trước ngày mua, danh sách cần mua nằm trong thư báo cáo 22h.</p>
@@ -205,19 +267,30 @@ export function veHoaCu(box, o) {
       <p class="hc-nut">${"BarcodeDetector" in globalThis ? `<label class="btn small">Đọc từ ảnh QR<input type="file" id="tk-anh" accept="image/*" hidden></label>` : ""}<button type="button" class="btn small" id="tk-thu">Tạo mã quét thử</button></p><div id="tk-xem" hidden><div class="hc-qr"><canvas role="img" aria-label="Mã QR quét thử"></canvas></div>
       <p>Mở app ngân hàng quét mã này. Hiện <b>đúng tên người nhận</b> thì tích ô dưới rồi lưu, không cần chuyển tiền thử.</p><label class="cc-tick"><input type="checkbox" id="tk-dung"> Tôi đã quét và thấy đúng tên người nhận</label><p class="hc-nut"><button type="button" class="btn small primary" id="tk-luu" disabled>Lưu tài khoản</button></p></div>
       <div class="hc-tk"><label>Messenger nhận tin “đã chuyển khoản”<input id="tk-mess" maxlength="160" autocomplete="off" inputmode="url" value="${esc(c.mess ? "m.me/" + c.mess : "")}" placeholder="Dán link Facebook của người nhận"></label></div></details>
-    <details class="hc-o" data-hc-k="gia"${moKhoi.gia ? " open" : ""}><summary><h3>Danh sách và giá tham khảo</h3> <span class="muted num">${c.ds.length} món</span></summary><div id="hc-gia"></div></details>`;
+    <details class="hc-o" data-hc-k="gia"${moKhoi.gia ? " open" : ""}><summary><h3>Danh sách, giá bán, giá nhập</h3> <span class="muted num">${c.ds.length} món</span></summary><div id="hc-gia"></div></details>`;
   const q = s => box.querySelector(s), qa = s => [...box.querySelectorAll(s)], ve = () => veHoaCu(box, o);
   const lam = async (viec, bao) => { try { await viec(); if (bao) o.toast(bao); } catch (e) { o.toast("Chưa lưu được. Kiểm tra mạng rồi bấm lại.", "err"); } ve(); };
   qa("[data-hc-dot]").forEach(b => b.onclick = () => { chonDot = b.dataset.hcDot; chonTay = true; ve(); });
   if (q("#hc-gop")) q("#hc-gop").onchange = e => { gopTruoc = e.target.checked; chonTay = true; ve(); };
   if (q("#hc-tra")) q("#hc-tra").onchange = e => { chiTra = e.target.checked; ve(); };
   if (q("#hc-chep")) q("#hc-chep").onclick = async () => { try { await navigator.clipboard.writeText(chuMua()); o.toast("Đã chép danh sách cần mua ✓"); } catch (e) { o.moHop(`<h3>Danh sách cần mua</h3><textarea rows="12" readonly>${esc(chuMua())}</textarea>`, "Danh sách cần mua"); } };
-  ["thu", "giao"].forEach(k => qa(`[data-hc-${k}]`).forEach(b => b.onclick = () => { const ma = b.dataset[k === "thu" ? "hcThu" : "hcGiao"], co = ((dat.d || {})[b.dataset.d] || {})[ma] || {}; b.disabled = true; lam(() => o.luuDat({ d: { [b.dataset.d]: { [ma]: { [k]: co[k] ? 0 : Date.now() } } } })); }));
+  const donCua = b => g.don.find(d => d.ma === (b.dataset.hcThu || b.dataset.hcGiao || b.dataset.hcBg) && d.dot === b.dataset.d), sua = (d, x) => ({ d: { [d.dot]: { [d.ma]: x } } });
+  // Phần em được thấy; đơn đặt hộ không nằm trong mục Hoạ cụ của em nên chỉ nhắn tin
+  const emThay = (d, x) => d.ho ? null : { [d.dot]: x };
+  // Em đã chuyển đúng số tiền này rồi thì báo giá không làm em phải chuyển lại
+  const guiGia = async (d, mon, nhapMoi = {}) => { const luc = d.ck && tongDon(mon) === d.tong ? Math.min(d.ck, Date.now()) : Date.now(), bg = { mon, luc }, pat = { ...sua(d, { bg }), ...(Object.keys(nhapMoi).length ? { nhap: nhapMoi } : {}) }, tin = tinBaoGia(d.dot, mon, tkCua(d, o));
+    try { if (d.uid) await o.baoEm(d.uid, tin, pat, emThay(d, bg)); else { await o.luuDat(pat); await navigator.clipboard.writeText(tin).catch(() => {}); } } catch (e) { o.toast("Chưa gửi được. Kiểm tra mạng rồi bấm lại.", "err"); return false; }
+    return true; };
+  qa("[data-hc-bg]").forEach(b => b.onclick = () => moBaoGia(donCua(b), o, async (d, mon, nhapMoi) => { const ok = await guiGia(d, mon, nhapMoi); if (ok) { o.toast(d.uid ? `Đã gửi giá cho ${d.ten} ✓` : "Đã chép tin báo giá. Em này chưa có tài khoản, anh dán vào Zalo gửi em."); ve(); } return ok; }));
+  if (q("#hc-gui-het")) q("#hc-gui-het").onclick = async e => { const b = e.currentTarget, ds = choGia.filter(d => d.uid); if (!b.dataset.chac) { b.dataset.chac = 1; b.textContent = `Bấm lần nữa: gửi ${ds.length} tin theo giá bán trong danh sách`; return; }
+    b.disabled = true; let xong = 0; for (const d of ds) { b.textContent = `Đang gửi ${xong + 1}/${ds.length}…`; if (!await guiGia(d, d.mon.map(m => ({ ten: m.ten, sl: m.sl, gia: c.ds.find(x => x.ten === m.ten)?.gia || m.gia })))) break; xong++; } if (xong) o.toast(`Đã gửi giá cho ${xong} em ✓`); ve(); };
+  qa("[data-hc-thu]").forEach(b => b.onclick = () => { const d = donCua(b), thu = d.thu ? 0 : Date.now(); b.disabled = true; lam(() => thu && d.uid ? o.baoEm(d.uid, tinDaNhan(d.dot, d.tong, o.hom()), sua(d, { thu }), emThay(d, { thu })) : d.uid && !d.ho ? o.baoEm(d.uid, "", sua(d, { thu }), emThay(d, { thu })) : o.luuDat(sua(d, { thu })), thu ? (d.uid ? `Đã xác nhận, web nhắn ${d.ten} rồi ✓` : "Đã ghi nhận tiền ✓") : "Đã bỏ dấu nhận tiền."); });
+  qa("[data-hc-giao]").forEach(b => b.onclick = () => { const d = donCua(b), giao = d.giao ? 0 : Date.now(); b.disabled = true; lam(() => d.uid && !d.ho ? o.baoEm(d.uid, "", sua(d, { giao }), emThay(d, { giao })) : o.luuDat(sua(d, { giao }))); });
   qa("[data-hc-bo]").forEach(b => b.onclick = () => { if (!b.dataset.chac) { b.dataset.chac = 1; b.textContent = "Bấm lần nữa để bỏ"; return; } lam(() => o.luuDat({ tay: { [b.dataset.d]: { [b.dataset.hcBo.slice(3)]: { mon: [] } } } }), "Đã bỏ đơn."); });
   if (q("#hc-ho")) q("#hc-ho").onclick = () => moChonMon({ ds: c.ds, khoi: "", don: null, moHop: o.moHop, tieuDe: "Đặt hộ học viên", nut: "Thêm vào đợt này", moTa: `Đợt <b>${esc(tenNgay(chonDot))}</b>.`,
     dau: `<label class="hc-ghi">Học viên<input id="hc-ai" list="hc-ai-ds" autocomplete="off" placeholder="Gõ tên học viên"></label><datalist id="hc-ai-ds">${em.map(e => `<option value="${esc(e.ten)}">${esc(e.coso || "")}</option>`).join("")}</datalist>`,
     gui: async (mon, ghi, h) => { const ten = h.el.querySelector("#hc-ai").value.trim(); if (!ten) { o.toast("Chọn học viên trước.", "err"); h.el.querySelector("#hc-ai").focus(); return false; }
-      const e = em.find(x => x.ten === ten); await o.luuDat({ tay: { [chonDot]: { ["t" + Date.now().toString(36)]: { ten, coso: e?.coso || "", mon, ghi, luc: Date.now() } } } }); o.toast(`Đã thêm đơn của ${ten} ✓`); ve(); } });
+      const e = em.find(x => x.ten === ten); await o.luuDat({ tay: { [chonDot]: { ["t" + Date.now().toString(36)]: { ten, coso: e?.coso || "", mail: em.filter(x => x.ten === ten).length === 1 ? e.id : "", mon, ghi, luc: Date.now() } } } }); o.toast(`Đã thêm đơn của ${ten} ✓`); ve(); } });
   qa("[data-hc-ngay]").forEach(i => i.onchange = () => { const n = qa("[data-hc-ngay]").filter(x => x.checked).map(x => +x.dataset.hcNgay); if (!n.length) { i.checked = true; return o.toast("Chọn ít nhất một ngày mua.", "err"); } lam(() => o.luuCauHinh({ ngayMua: n }), "Đã lưu ngày mua ✓"); });
   // Tài khoản nhận tiền: phải tạo mã, quét thử thấy đúng tên rồi mới lưu được; sửa ô nào là phải quét lại
   const tkMoi = () => ({ bin: q("#tk-bin").value, so: q("#tk-so").value.replace(/[\s.-]/g, "").toUpperCase(), ten: khongDau(q("#tk-ten").value).replace(/\d/g, "").trim() });
@@ -234,12 +307,13 @@ export function veHoaCu(box, o) {
   qa("[data-hc-k]").forEach(d => d.addEventListener("toggle", () => { moKhoi[d.dataset.hcK] = d.open; if (d.open && d.dataset.hcK === "gia") veGia(); }));
   function veGia() {
     const k = q("#hc-gia"); if (!k || k.firstChild) return; const loai = [...new Set([...c.ds.map(m => m.loai), "Hình hoạ", "Màu", "MT2", "Phụ kiện"])];
-    const dong = m => `<li data-hc-dong data-can="${esc((m.can || []).join("|"))}" data-ma="${esc(m.ma || "")}"><input data-t value="${esc(m.ten)}" maxlength="80" aria-label="Tên món" placeholder="Tên món"><select data-l aria-label="Loại">${loai.map(l => `<option${l === m.loai ? " selected" : ""}>${esc(l)}</option>`).join("")}</select><input data-g value="${m.gia || ""}" inputmode="numeric" maxlength="9" aria-label="Giá" placeholder="Giá"><button type="button" class="linkish" data-x aria-label="Bỏ ${esc(m.ten)}">Bỏ</button></li>`;
-    k.innerHTML = `<ul class="hc-sua">${c.ds.map(dong).join("")}</ul><p class="hc-nut"><button type="button" class="btn small" id="hc-them">+ Thêm món</button><button type="button" class="btn small primary" id="hc-luu">Lưu danh sách</button></p>`;
+    const dong = m => `<li data-hc-dong data-can="${esc((m.can || []).join("|"))}" data-ma="${esc(m.ma || "")}"><input data-t value="${esc(m.ten)}" maxlength="80" aria-label="Tên món" placeholder="Tên món"><select data-l aria-label="Loại">${loai.map(l => `<option${l === m.loai ? " selected" : ""}>${esc(l)}</option>`).join("")}</select><label>Giá bán<input data-g value="${m.gia || ""}" inputmode="numeric" maxlength="9"></label><label>Giá nhập<input data-n value="${(dat.nhap || {})[m.ten] || ""}" inputmode="numeric" maxlength="9"></label><button type="button" class="linkish" data-x aria-label="Bỏ ${esc(m.ten)}">Bỏ</button></li>`;
+    k.innerHTML = `<p class="muted">Học viên chỉ thấy giá bán. Giá nhập chỉ quản lý thấy.</p><ul class="hc-sua">${c.ds.map(dong).join("")}</ul><p class="hc-nut"><button type="button" class="btn small" id="hc-them">+ Thêm món</button><button type="button" class="btn small primary" id="hc-luu">Lưu danh sách</button></p>`;
     const ul = k.querySelector("ul"); ul.onclick = e => { if (e.target.closest("[data-x]")) e.target.closest("li").remove(); };
     k.querySelector("#hc-them").onclick = () => { ul.insertAdjacentHTML("beforeend", dong({ ten: "", loai: "Hình hoạ", gia: "" })); ul.lastElementChild.querySelector("input").focus(); };
     k.querySelector("#hc-luu").onclick = () => { const ds = [...ul.children].map(li => ({ ma: li.dataset.ma, ten: li.querySelector("[data-t]").value.trim(), loai: li.querySelector("[data-l]").value, gia: Number(li.querySelector("[data-g]").value.replace(/\D/g, "")) || 0, can: li.dataset.can ? li.dataset.can.split("|") : [] })).filter(m => m.ten);
-      const trung = ds.find((m, i) => ds.findIndex(x => x.ten === m.ten) !== i); if (trung) return o.toast(`Món “${trung.ten}” bị trùng tên.`, "err"); lam(() => o.luuCauHinh({ ds }), "Đã lưu danh sách ✓ Học viên thấy giá mới."); };
+      const trung = ds.find((m, i) => ds.findIndex(x => x.ten === m.ten) !== i); if (trung) return o.toast(`Món “${trung.ten}” bị trùng tên.`, "err"); const nhap = Object.fromEntries([...ul.children].map(li => [li.querySelector("[data-t]").value.trim(), Number(li.querySelector("[data-n]").value.replace(/\D/g, "")) || 0]).filter(([t, g]) => t && g !== (Number((dat.nhap || {})[t]) || 0)));
+      lam(async () => { await o.luuCauHinh({ ds }); if (Object.keys(nhap).length) await o.luuDat({ nhap }); }, "Đã lưu danh sách ✓ Học viên thấy giá bán mới."); };
   }
   if (moKhoi.gia) veGia();
 }

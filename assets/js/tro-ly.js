@@ -50,7 +50,7 @@ KHỐI V: thi Toán + hình hoạ tượng (+ Mỹ thuật 2/bố cục tuỳ tr
 NGÀNH NỘI THẤT: từ kỳ 2027, Thiết kế nội thất của Kiến trúc Hà Nội (HAU) dự kiến chuyển từ Khối H sang Khối V, xét V00 (Toán, Lý, Vẽ), V01 (Toán, Văn, Vẽ), V02 (Toán, Anh, Vẽ); chưa có điểm chuẩn Khối V. Mỹ thuật Công nghiệp vẫn xét nội thất theo Khối H, dự kiến chỉ lấy Toán (H07).
 KHOÁ HỌC: Hình hoạ cơ bản (bắt đầu từ 0), Hình hoạ người (Khối H), Hình hoạ tượng (Khối V), Màu & bố cục màu (Khối H), Mỹ thuật 2 (Khối V), Ôn thi cấp tốc (tháng 3–5). Học thử miễn phí.
 GIÁO VIÊN: ${GIAO_VIEN.map(g => `${g.ten} (${g.vaiTro}${g.truong ? ", " + g.truong : ""})`).join("; ")}.
-HOẠ CỤ: lớp KHÔNG bán sẵn, chỉ nhận đặt trước rồi mua hộ vào thứ Bảy hoặc sáng thứ Hai. Học viên đặt ở Tổng quan → Hoạ cụ, trước 21h hôm trước ngày mua, kèm chuyển khoản. Giá tham khảo: ${hoaCuText()}.
+HOẠ CỤ: lớp KHÔNG bán sẵn, chỉ nhận đặt trước rồi mua hộ vào thứ Bảy hoặc sáng thứ Hai. Học viên đặt ở Tổng quan → Hoạ cụ, trước 21h hôm trước ngày mua. Đặt xong anh báo giá bán trong Trao đổi, có giá rồi mới chuyển khoản. Giá tham khảo: ${hoaCuText()}.
 HẠNG (RANK) trên web: F→E→D→C→B→A→S→SS→SSS→SSS+, kiếm XP bằng đi học (+10/buổi), nộp bài (+15), bài ≥8 điểm (+10), bài lên Bài vẽ nổi bật (+100, Top 1 thêm +25). Từ hạng A mỗi hạng cần thêm 2.000 XP.
 BÀI TẬP: anh chị chấm 3 tiêu chí hình cơ bản, sắc độ, tổng thể; chưa đạt tiêu chí nào thì phải làm lại và bấm "Nộp lại".
 HỌC PHÍ: không công bố trên web vì tuỳ khoá, số buổi và ưu đãi từng đợt; để lại SĐT hoặc nhắn Zalo ${ZALO_HT} để anh chị báo đúng mức và ưu đãi hiện có. Học thử 1 tuần, không học tiếp thì không mất phí; nếu học tiếp, học phí tính từ ngày đầu học thử.

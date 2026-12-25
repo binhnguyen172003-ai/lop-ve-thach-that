@@ -119,7 +119,7 @@ const sauKhungDau = fn => requestAnimationFrame(() => requestAnimationFrame(() =
   if ("requestIdleCallback" in window) window.requestIdleCallback(fn, { timeout: 2000 });
   else setTimeout(fn, 150);
 }));
-const troLyPromise = new Promise(resolve => sauKhungDau(() => resolve(import("./tro-ly.js?v=20261225a"))))
+const troLyPromise = new Promise(resolve => sauKhungDau(() => resolve(import("./tro-ly.js?v=20261225b"))))
   .catch(e => console.warn("Chưa tải được trợ lý", e));
 // Vận hành lớp: chỉ tải khi đã đăng nhập vào học
 let vanHanhP = null, vanHanhM = null;
@@ -3069,13 +3069,17 @@ function veKiemBai() {
     lay: () => { const hs = roster.filter(r => r.vaiTro !== "giaovien" && !teachers.some(t => t.id === r.id)); return { homework, roster: hs, progress: progressAll, feedback: feedbackAll, homNay: ngayVietNam(), giaoCho: nhanBai, kip: dsKipBai(hs.filter(r => !dangNghi(r, todayVN()))), sat: dsTheoSat(hs.filter(r => !dangNghi(r, todayVN()))) }; },
     linkAnh: (uid, hid) => (nutChua(uid, hid) + driveBaiLink(progressAll[uid], hid)) || anhTrongBai(uid, hid),
     luuDuyet: luuDuyetBai,
-    guiTin: async (uid, nd) => {
-      const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7), luc = Date.now(), b = writeBatch(db);
-      b.set(doc(db, "traodoi", uid), { vaiTro: "hocvien", cuoi: nd.slice(0, 80), cuoiTu: mail, capNhat: luc, xemLop: luc, ...(metaKenh(uid) ? {} : { ten: tenKenh(uid) }) }, { merge: true });
-      b.set(doc(db, `traodoi/${uid}/tin`, id), { tu: mail, ten: tenToi(), vt: vtCua(), nd: nd.slice(0, 1000), luc });
-      await timed("Gửi tin nhắc bài", b.commit());
-    } });
+    guiTin: (uid, nd) => guiTinEm(uid, nd, "Gửi tin nhắc bài") });
   kiemBaiM.ve(box);
+}
+// Anh chị nhắn vào kênh Trao đổi của một em. them(b): ghi thêm gì trong cùng một lượt, hỏng thì hỏng cả
+async function guiTinEm(uid, nd, viec, them) {
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7), luc = Date.now(), b = writeBatch(db); them?.(b);
+  if (nd) {
+    b.set(doc(db, "traodoi", uid), { vaiTro: "hocvien", cuoi: nd.slice(0, 80), cuoiTu: mail, capNhat: luc, xemLop: luc, ...(metaKenh(uid) ? {} : { ten: tenKenh(uid) }) }, { merge: true });
+    b.set(doc(db, `traodoi/${uid}/tin`, id), { tu: mail, ten: tenToi(), vt: vtCua(), nd: nd.slice(0, 1000), luc });
+  }
+  await timed(viec, b.commit());
 }
 function baoBaiMoi(ds) {
   if (!ds.length) return;
@@ -4932,8 +4936,8 @@ const gocHC = () => HOA_CU.map(({ ma, ten, loai, gia, can }) => ({ ma, ten, loai
 const cauHinhHC = () => ({ ds: hcM ? hcM.gopDS(hcCauHinh, gocHC()) : gocHC(), ngayMua: Array.isArray(hcCauHinh.ngayMua) && hcCauHinh.ngayMua.length ? hcCauHinh.ngayMua : [6, 1], nhac: !!hcCauHinh.nhac, tinCK: String(hcCauHinh.tinCK || ""), tk: hcCauHinh.tk && hcCauHinh.tk.so ? hcCauHinh.tk : null, mess: String(hcCauHinh.mess || (LIEN_HE.fanpage || "").split("/").filter(Boolean).pop() || "") });
 const phutVN = () => { const d = new Date(Date.now() + 7 * 36e5); return d.getUTCHours() * 60 + d.getUTCMinutes(); };
 function taiHoaCu() {
-  if (!hcM && !hcTai) hcTai = import("./hoa-cu.js?v=20261224q").then(m => { hcM = m;
-    hcHv = m.taoDatHoaCu({ ds: () => cauHinhHC().ds, ngayMua: () => cauHinhHC().ngayMua, nghi: () => ngayNghi, tinCK: () => cauHinhHC().tinCK, tk: () => cauHinhHC().tk, mess: () => cauHinhHC().mess, ten: () => (myHv && myHv.ten) || tenToi(), nhan: guiTinLop, hom: todayVN, phut: phutVN, khoi: () => khoiOf(myHv).replace("Cơ bản", ""), don: () => myProgress.hoaCu, moHop, toast, veLai: () => { renderTiles(); capNhatNhac(); }, luu: luuDonHC });
+  if (!hcM && !hcTai) hcTai = import("./hoa-cu.js?v=20261225a").then(m => { hcM = m;
+    hcHv = m.taoDatHoaCu({ ds: () => cauHinhHC().ds, ngayMua: () => cauHinhHC().ngayMua, nghi: () => ngayNghi, tinCK: () => cauHinhHC().tinCK, tk: () => cauHinhHC().tk, mess: () => cauHinhHC().mess, ten: () => (myHv && myHv.ten) || tenToi(), nhan: guiTinLop, hom: todayVN, phut: phutVN, khoi: () => khoiOf(myHv).replace("Cơ bản", ""), don: () => myProgress.hoaCu, bg: () => myFeedback._hc, moHop, toast, veLai: () => { renderTiles(); capNhatNhac(); }, luu: luuDonHC });
     renderTiles(); capNhatNhac(); veHoaCuQL(); }).catch(() => { hcTai = null; });
   if (db && mail && (approved || isTeacher) && hcCua !== mail) { hcCua = mail; hcXong = false; taiCauHinhHC(mail); }
 }
@@ -4968,10 +4972,15 @@ function veHoaCuQL() {
   const gop = (cu, them) => { const o = { ...cu }; Object.entries(them).forEach(([k, v]) => { o[k] = v && typeof v === "object" && !Array.isArray(v) ? gop(o[k] || {}, v) : v; }); return o; };
   hcM.veHoaCu(box, { em: () => roster.filter(r => r.vaiTro !== "giaovien").map(r => ({ id: r.id, ten: r.ten || r.id, coso: r.coso || "", hoaCu: progressAll[r.id]?.hoaCu })), dat: () => hcDat, cauHinh: cauHinhHC, nghi: () => ngayNghi, hom: todayVN, phut: phutVN, moHop, toast, web: location.origin + location.pathname,
     luuDat: async p => { await timed("Lưu đơn hoạ cụ", setDoc(doc(db, "kho", "_dat"), p, { merge: true })); hcDat = gop(hcDat, p); },
+    baoEm: async (uid, tin, p, thay) => { await guiTinEm(uid, tin, "Lưu đơn hoạ cụ", b => { b.set(doc(db, "kho", "_dat"), p, { merge: true }); if (thay) b.set(doc(db, "nhanxet", uid), { _hc: thay }, { merge: true }); }); hcDat = gop(hcDat, p); },
     // Đọc bản đang lưu rồi mới sửa: mở trang lúc mạng chập chờn hay sửa ở hai máy thì không ghi đè mất giá, ngày mua đã lưu
     luuCauHinh: async p => { await timed("Lưu hoạ cụ", (async () => { hcCauHinh = (await getDoc(doc(db, "giaotrinh", "_hoacu"))).data() || {}; const c = { ...hcCauHinh, ...cauHinhHC(), ...p, ...(p.ds || hcCauHinh.goc ? { goc: gocHC() } : {}), luc: Date.now() }; await setDoc(doc(db, "giaotrinh", "_hoacu"), c); hcCauHinh = c; })()); } });
 }
-// Số em đặt cho đợt sắp mua, để nhắc quản lý
+// Việc hoạ cụ của quản lý: em chờ báo giá, em báo đã chuyển khoản. Không còn việc thì nhắc số em đặt cho đợt sắp mua
+function viecHC() {
+  if (!hcM) return []; const v = hcM.viecHoaCu(roster.map(r => ({ id: r.id, ten: r.ten || r.id, hoaCu: progressAll[r.id]?.hoaCu })), hcDat, todayVN()); if (v.length) return v;
+  const x = demDonHC(); return x ? [{ id: `hc-${x.d}-${x.n}`, icon: "🛒", muc: "", tieuDe: `${x.n} em đặt hoạ cụ`, nd: `Lớp mua ${x.ten}. Bấm để xem danh sách cần mua.`, link: "#hoa-cu" }] : [];
+}
 function demDonHC() {
   if (!hcM) return null; const hom = todayVN(), dot = [...new Set([...roster.flatMap(r => Object.keys(progressAll[r.id]?.hoaCu || {})), ...Object.keys(hcDat.tay || {})])].filter(d => d >= hom).sort();
   for (const d of dot) { const n = hcM.gopDon(roster.map(r => ({ id: r.id, ten: r.ten, hoaCu: progressAll[r.id]?.hoaCu })), hcDat, d).don.length; if (n) return { d, n, ten: hcM.tenNgay(d) }; }
@@ -5062,7 +5071,7 @@ function capNhatNhac() {
       if (choCham) ds.push({ id: "cham-" + choCham, icon: "📝", muc: "gap", tieuDe: `${choCham} bài đang chờ chấm`, nd: "Có cả bài học viên đã nộp lại.", link: "#bai-tap", dich: "#hw-list" });
       if (tacVuM) ds.push(...tacVuM.nhac());
       if (isAdmin && reqCount) ds.push({ id: "duyet-" + reqCount, icon: "🙋", muc: "gap", tieuDe: `${reqCount} yêu cầu chờ duyệt`, link: "#duyet", dich: "#ql-duyet-h" });
-      if (isAdmin) { taiHoaCu(); const x = demDonHC(); if (x) ds.push({ id: `hc-${x.d}-${x.n}`, icon: "🛒", muc: "", tieuDe: `${x.n} em đặt hoạ cụ`, nd: `Lớp mua ${x.ten}. Bấm để xem danh sách cần mua.`, link: "#hoa-cu" }); }
+      if (isAdmin) { taiHoaCu(); ds.push(...viecHC()); }
     }
     // Khung giờ cố định do quản lý đặt: từ giờ đã hẹn đến hết ngày thì vẫn hiện trong Nhắc việc
     lichDenGio().forEach(x => {
@@ -5715,7 +5724,7 @@ async function onUser(u) {
     // Tiến độ đồng bộ trực tiếp: học trên điện thoại thì máy tính cũng thấy ngay, không ghi đè lẫn nhau
     listen(doc(db, "tiendo", mail), d => { const x = d.exists() ? d.data() : {};
       troLyDaTai.tienDo = true; myProgress = { bai: x.bai || {}, baitap: x.baitap || {}, xem: x.xem || {}, driveBai: x.driveBai || {}, driveHistory: x.driveHistory || {}, buoi: x.buoi || {}, buoiDang: x.buoiDang || "", dangMon: x.dangMon || {}, soLoi: x.soLoi || {}, lichEm: x.lichEm || [], hoiDi: x.hoiDi || {}, veNgay: x.veNgay || {}, mucTieu: x.mucTieu || null, diemLuu: x.diemLuu || [], hoaCu: x.hoaCu || {} }; veTinhDiem(); saveData(); renderLessons(); renderTheoBuoi(); renderResources(); renderHomework(); renderTiles(); });
-    listen(doc(db, "nhanxet", mail), d => { troLyDaTai.diem = true; myFeedback = d.exists() ? d.data() : {}; renderHomework(); renderMyProg(); saveData(); veLaiGoiY(); });
+    listen(doc(db, "nhanxet", mail), d => { troLyDaTai.diem = true; const hc = JSON.stringify(myFeedback._hc); myFeedback = d.exists() ? d.data() : {}; if (hcHv && hc !== JSON.stringify(myFeedback._hc)) { renderTiles(); capNhatNhac(); } renderHomework(); renderMyProg(); saveData(); veLaiGoiY(); });
     listen(doc(db, "anhbaitap", mail), d => { myAnhBT = d.exists() ? d.data() : {}; renderHomework(); });
     // Điểm danh của chính em (lỗi quyền thì im lặng, panel vẫn hiện hướng dẫn)
     listen(doc(db, "diemdanh", mail), d => { troLyDaTai.diemDanh = true; myDiemdanh = d.exists() ? d.data() : {}; fastData.write(mail, "student", "attendance", myDiemdanh); renderMyProg(); veLaiGoiY(); }, () => renderMyProg());
