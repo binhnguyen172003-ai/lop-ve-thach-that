@@ -1,0 +1,28 @@
+# Chỉ để chạy thử trên nhánh kiem-thu-dieu-huong, không đưa web lên.
+name: Chạy thử điều hướng
+on:
+  push:
+    branches: [kiem-thu-dieu-huong]
+permissions:
+  contents: read
+jobs:
+  thu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Chạy thử
+        env:
+          CI: "1"
+        run: npx playwright test tests/thanh-nhom.spec.mjs tests/chi-duong.spec.mjs tests/nguoi-moi.spec.mjs tests/hoc-vien-2026-12.spec.mjs tests/bon-viec.spec.mjs --project=desktop-chromium --project=mobile-chromium --reporter=list
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: anh-thu
+          path: test-results/
+          retention-days: 3
