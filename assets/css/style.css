@@ -5319,8 +5319,8 @@ main:not(#v-home) .dtn-to h2{margin:26px 0 2px;text-align:center;text-transform:
 .dtn-khoi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;margin:0 0 14px;border:1px solid var(--rule);border-radius:14px;max-width:420px}.dtn-khoi button{display:flex;align-items:baseline;justify-content:center;gap:8px;min-height:46px;border:0;border-radius:10px;background:none;color:var(--ink);font:700 1rem var(--f-body);cursor:pointer;align-content:center;flex-wrap:wrap}.dtn-khoi small{font-size:.82rem;font-weight:500;opacity:.75}.dtn-khoi [aria-pressed="true"]{background:var(--ink);color:var(--paper)}
 .dtn-ghi{margin:0 0 12px;max-width:62ch;font-size:.92rem;line-height:1.55}.dtn-to .dtn-luuy{margin-top:14px}
 
-/* Người trong lớp trên điện thoại: chuông và Bé Chì vào nút Thêm, màn hình chỉ còn thanh dưới */
-@media(max-width:760px){body.la-nv.co-tab #tl-cum>.tl-nut,body.la-nv.co-tab:not(.lb-mo) #tl-bong{display:none!important}}
+/* Người trong lớp trên điện thoại: chuông nằm trong nút Thêm, nút Bé Chì vẫn nổi ở góc phải, cuộn xuống thì tự né */
+@media(max-width:760px){body.la-nv.co-tab #tl-cum>.tl-nhac-nut,body.la-nv.co-tab:not(.lb-mo) #tl-bong{display:none!important}}
 .them-luoi button{font:inherit;font-weight:600;text-align:left;cursor:pointer}
 
 /* Vận hành → Báo cáo */
@@ -5448,3 +5448,34 @@ main:not(#v-home) .dtn-to h2{margin:26px 0 2px;text-align:center;text-transform:
 /* Ô hỏi Bé Chì đầu Tổng quan học viên */
 .dash-hoi{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;margin:0 0 10px;padding:10px 16px;border:1px solid var(--rule);border-radius:16px;background:var(--sheet);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
 .dash-hoi:hover{border-color:var(--accent)}.dash-hoi i{flex:none;font-style:normal;font-size:1.3rem;line-height:1}.dash-hoi span{flex:1;min-width:0;display:grid;gap:2px}.dash-hoi b{font-size:.98rem;line-height:1.3}.dash-hoi small{font-size:.82rem;line-height:1.35;color:var(--graphite)}
+
+/* Đăng nhập: một khung, khoảng cách đều, chữ trong ô thẳng mép với tên ô */
+#card-login:has(>#pw-box:not([hidden])){padding:0;border:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;overflow:visible}
+#card-login:has(>#pw-box:not([hidden]))>:is(.who,.account-actions,#who-status:empty,#login-status:empty){display:none}
+#v-tai-khoan #pw-box{max-width:460px;padding:28px 24px;border-radius:24px}
+#pw-box .pw-chao{gap:12px;margin:0 0 20px}#pw-box .pw-chao img{width:52px;height:52px;margin:0}#pw-box .pw-chao h3{margin:0;font-size:1.35rem;line-height:1.25}
+#pw-box .pw-chao p{margin:-6px 0 0;font-size:.92rem;line-height:1.5}#pw-box .pw-chao p:empty{display:none}
+#pw-box .gg-khu .pw-hint{margin:10px 0 0;font-size:.88rem}#pw-box .gg-khu .status{margin:8px 0 0}#pw-box .gg-khu .status:empty{display:none}
+#pw-box .pw-hoac{margin:4px 0;font-size:.88rem}#pw-box .gg-khu .pw-hoac{margin:20px 0}
+#pw-box form{gap:18px;margin:0}#pw-box form label{display:grid;gap:2px;font-size:.92rem;font-weight:600}
+#pw-box form input:not([type=checkbox]):not([type=radio]){min-height:46px;padding:8px 0}
+#pw-box form .pw-hint{font-size:.88rem;line-height:1.5}
+#pw-box .gg-vao,#pw-box form>div>.btn.primary,#pw-box .pw-doi{min-height:52px;border-radius:14px;font-size:1rem}
+/* Quên mật khẩu nằm cùng hàng với chữ Mật khẩu */
+#f-pw{grid-template-columns:minmax(0,1fr)}#f-pw>label:nth-of-type(2),#f-pw #pw-forgot{grid-row:2;grid-column:1}#f-pw>label:nth-of-type(1){grid-row:1}
+#pw-box #pw-forgot{align-self:start;justify-self:end;z-index:1;min-height:44px;margin:-11px 0 0;padding:0 0 0 12px;font-size:.92rem}
+.dn-chi{display:none}
+#card-login:has(>#pw-box:not([hidden]))>.dn-chi{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;max-width:460px;min-height:52px;margin:14px auto 0;padding:8px 16px;border:1px solid var(--rule);border-radius:16px;background:var(--sheet);color:var(--ink);font:500 .95rem var(--f-body);cursor:pointer}
+.dn-chi i{font-style:normal;font-size:1.2rem;line-height:1}
+/* Trang này đã có nút hỏi Bé Chì dưới khung, nút nổi không đè lên ô nhập nữa */
+@media(max-width:760px){body:has(#v-tai-khoan:not([hidden]) #pw-box:not([hidden])) #tl-cum>.tl-nut{display:none}}
+@media(max-width:640px){
+  #v-tai-khoan #pw-box{padding:24px 20px;border-radius:20px}
+  /* ba bước tạo tài khoản thành một hàng, ô nhập hiện ngay màn đầu */
+  #stepper{grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-bottom:16px}
+  #stepper li{flex-direction:column;justify-content:start;gap:6px;padding:0 4px;border:0;background:none;text-align:center;font-size:.8rem}
+  /* nút tìm và nút tài khoản cùng cỡ, cùng tròn */
+  nav .wrap>.nav-search,nav .wrap>a.acct{box-sizing:border-box;flex:0 0 44px;width:44px;min-width:44px;height:44px;min-height:44px;max-height:none;padding:0}nav .acct{display:grid;place-items:center}
+}
+/* nút chính nhìn rõ ở cả nền sáng lẫn nền tối */
+#pw-box form>div>.btn.primary,#pw-box form>div>.btn.primary:hover{background:var(--ink);border-color:var(--ink);color:var(--paper)}#v-tai-khoan #pw-box{box-shadow:var(--kinh-sang),0 18px 40px -30px rgba(0,0,0,.7)}

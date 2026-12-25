@@ -21,6 +21,7 @@ test("học viên quên mật khẩu: gửi thư, chờ mới được gửi l�
   await page.clock.fastForward(61000); await expect(q.locator("#qk-lai")).toBeEnabled(); await q.locator("#qk-lai").click(); await expect.poll(() => page.evaluate(() => thu.length)).toBe(2); expect((await page.evaluate(() => thu[1][1])).endsWith("#tai-khoan")).toBe(true);
   await q.locator("#qk-doi").click(); await expect(q.locator("#qk-nhap")).toBeVisible(); await q.locator("#qk-mail").fill("bi@gmail.com"); await page.evaluate(() => { window.loiThu = "auth/too-many-requests"; }); await q.locator("#qk-gui").click(); await expect(q.locator("#qk-status")).toContainText("Chờ vài phút"); await expect(q.locator("#qk-xong")).toBeHidden();
   await q.locator(".pw-doi").click(); await expect(q).toBeHidden(); await expect(page.locator("#f-pw")).toBeVisible(); await expect(page.locator("#pw-mail")).toHaveValue("an@gmail.com");
+  if (page.viewportSize().width <= 640) { await expect(page.locator("#tl-chat-nut")).toBeHidden(); await page.locator("#dn-chi").click(); await expect(page.locator("#tl-chat")).toBeVisible(); await page.locator("#tl-chat [data-dong]").click(); }
   await page.locator("#pw-forgot").click(); await expect(q.locator("#qk-mail")).toHaveValue("an@gmail.com"); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true); expect(loi).toEqual([]);
 });
 test("link quên mật khẩu mở đúng chỗ, kể cả khi đang ở trang khác", async ({ page }) => {

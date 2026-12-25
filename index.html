@@ -49,9 +49,9 @@
 <!-- Phông chữ tải sau, không bắt người xem chờ trắng màn hình -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@48,700;48,800&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@1,600;1,700;1,800&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@48,700;48,800&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@1,600;1,700;1,800&display=swap"></noscript>
-<link rel="stylesheet" href="assets/css/style.css?v=20261224r">
+<link rel="stylesheet" href="assets/css/style.css?v=20261225b">
 <link rel="stylesheet" href="assets/css/art-corner.css?v=20261013artLabels">
-<link rel="modulepreload" href="assets/js/app.js?v=20261224r">
+<link rel="modulepreload" href="assets/js/app.js?v=20261225a">
 
 <!-- Tải song song các phần của app.js (cùng ?v= với dòng import trong app.js), khỏi phải chờ nối đuôi nhau -->
 <link rel="modulepreload" href="assets/js/session-data.js?v=20261014audit1">
@@ -864,10 +864,10 @@
     </div>
     <p class="status" id="login-status"></p>
     <div class="pw-box" id="pw-box" hidden>
-      <div class="pw-chao"><img src="assets/img/brand-b1.png?v=20261009b" alt="" width="52" height="52"><h3 id="pw-chao-h">Chào mừng trở lại!</h3><p class="muted" id="pw-chao-p">Đăng nhập để tiếp tục hành trình học vẽ cùng nhau.</p></div>
+      <div class="pw-chao"><img src="assets/img/brand-b1.png?v=20261009b" alt="" width="52" height="52"><h3 id="pw-chao-h">Chào mừng trở lại!</h3><p class="muted" id="pw-chao-p"></p></div>
       <div class="gg-khu" id="gg-khu" hidden>
         <button type="button" class="btn big gg-vao" id="gg-vao"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="#4285F4" d="M22.5 12.2c0-.8-.1-1.5-.2-2.2H12v4.3h5.9a5 5 0 0 1-2.2 3.3v2.7h3.5c2-1.9 3.3-4.7 3.3-8.1z"/><path fill="#34A853" d="M12 23c3 0 5.500-1 7.300-2.700l-3.500-2.700c-1 .7-2.300 1.100-3.800 1.100-2.900 0-5.300-1.900-6.200-4.600H2.200V17A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.800 14.100a6.600 6.600 0 0 1 0-4.200V7H2.200a11 11 0 0 0 0 10z"/><path fill="#EA4335" d="M12 5.400c1.600 0 3.100.6 4.200 1.600l3.200-3.100A11 11 0 0 0 2.200 7l3.600 2.900C6.700 7.300 9.100 5.400 12 5.400z"/></svg><span>Vào bằng Google</span></button>
-        <p class="muted pw-hint">Một chạm, không cần nhớ mật khẩu hay mở thư xác nhận.</p><p class="status" id="gg-status" role="status"></p>
+        <p class="muted pw-hint">Không cần nhớ mật khẩu.</p><p class="status" id="gg-status" role="status"></p>
         <p class="pw-hoac"><span>hoặc dùng Gmail và mật khẩu</span></p>
       </div>
       <div class="pw-tabs" role="tablist">
@@ -925,6 +925,7 @@
         <button type="button" class="btn big pw-doi" data-tab="in">Quay lại đăng nhập</button>
       </form>
     </div>
+    <button type="button" class="dn-chi" id="dn-chi"><i aria-hidden="true">✏️</i><span>Không vào được? <b>Hỏi Bé Chì</b></span></button>
   </div>
 
   <section class="card step-card" id="pwa-card" hidden aria-label="Cài web lớp">
@@ -1226,7 +1227,7 @@
   }catch(e){}
 })();
 </script>
-<script type="module" src="assets/js/app.js?v=20261224r"></script>
+<script type="module" src="assets/js/app.js?v=20261225a"></script>
 <script type="module" src="assets/js/morph-icons.js?v=20261011a"></script>
 </body>
 </html>

@@ -351,6 +351,7 @@ function dung() {
   const mo = (el, nut) => {
     // Khung xem bài vẽ đang mở thì đóng lại, để khung Chì/Nhắc việc hiện trọn vẹn, không chồng lên ảnh và nút
     const lb = $("#lb"); if (lb && !lb.hidden && el.hidden) { lb.hidden = true; document.body.classList.remove("lb-mo"); }
+    w.classList.remove("tl-an");   // đang cuộn xuống thì cả cụm nằm ngoài mép phải, không kéo về là khung mở ra ngoài màn hình
     [chat, pNhac].forEach(x => x !== el && (x.hidden = true)); el.hidden = !el.hidden; $("#tl-bong").hidden = true;
     $("#tl-chat-nut").setAttribute("aria-expanded", !chat.hidden); $("#tl-nhac-nut").setAttribute("aria-expanded", !pNhac.hidden);
     if (!chat.hidden) { if (!lichSu.length && !$("#tl-tin").children.length) chao(); if (matchMedia("(hover:hover)").matches) setTimeout(() => $("#tl-nd").focus({ preventScroll: true }), 50); moAI(); }

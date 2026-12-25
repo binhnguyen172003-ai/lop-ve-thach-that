@@ -15,7 +15,7 @@ test("Giáo viên không có thẻ Báo cáo", async ({ page }) => { await mo(pa
 test("Điện thoại: chuông và Bé Chì nằm trong nút Thêm", async ({ page }) => {
   await mo(page, "ql", { hash: "#van-hanh", kho }); const hep = page.viewportSize().width <= 760; await page.evaluate(() => window.__troLy.dangNhap({ ten: "Bình", mail: "ql@x", vaiTro: "ql" }));
   if (!hep) return expect(page.locator("#tl-nhac-nut")).toBeVisible();
-  await expect(page.locator("#tl-nhac-nut")).toBeHidden(); await expect(page.locator("#tl-chat-nut")).toBeHidden();
+  await expect(page.locator("#tl-nhac-nut")).toBeHidden(); await expect(page.locator("#tl-chat-nut")).toBeVisible();
   if (process.env.CHUP) await page.screenshot({ path: `${process.env.CHUP}/thanh.png` });
   await page.locator('#tab-duoi [href="#them"]').click(); if (process.env.CHUP) await page.screenshot({ path: `${process.env.CHUP}/them.png` });
   await page.locator('[data-tl="nhac"]').click(); await expect(page.locator("#tl-nhac")).toBeVisible(); await page.locator("#tl-nhac [data-dong]").click();

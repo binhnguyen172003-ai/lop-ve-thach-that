@@ -9,7 +9,7 @@ test("em mới thấy 3 bước, làm xong tự tích; nút Thêm mở được 
   const b = page.locator(".dash-moi li"); await expect(b).toHaveCount(3); await page.locator("[data-bd-lich]").click(); await page.locator("[data-hn-buoi]").first().click(); await expect(b.nth(0)).toHaveClass(/xong/);
   await page.locator("[data-bd-mo]").click(); await expect(page).toHaveURL(/#giao-trinh$/); await page.evaluate(() => { location.hash = "#tong-quan"; }); await expect(b.nth(1)).toHaveClass(/xong/);
   if (page.viewportSize().width <= 640) {
-    await expect(page.locator("#dash-nua")).not.toHaveAttribute("open", ""); await expect(page.locator("#tl-chat-nut")).toBeHidden(); await expect(page.locator("#tab-duoi a span").nth(1)).toBeVisible();
+    await expect(page.locator("#dash-nua")).not.toHaveAttribute("open", ""); await expect(page.locator("#tl-chat-nut")).toBeVisible(); await expect(page.locator("#tab-duoi a span").nth(1)).toBeVisible();
     await page.locator('#tab-duoi [href="#them"]').click(); await page.locator('.them-luoi [href="#xep-hang"]').click(); await expect(page.locator("#xep-hang")).toBeVisible();
     await page.locator('#tab-duoi [href="#them"]').click(); await page.locator('.them-luoi [data-tl="chat"]').click(); await expect(page.locator("#tl-chat")).toBeVisible();
   }

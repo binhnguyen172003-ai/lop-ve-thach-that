@@ -119,7 +119,7 @@ const sauKhungDau = fn => requestAnimationFrame(() => requestAnimationFrame(() =
   if ("requestIdleCallback" in window) window.requestIdleCallback(fn, { timeout: 2000 });
   else setTimeout(fn, 150);
 }));
-const troLyPromise = new Promise(resolve => sauKhungDau(() => resolve(import("./tro-ly.js?v=20261224b"))))
+const troLyPromise = new Promise(resolve => sauKhungDau(() => resolve(import("./tro-ly.js?v=20261225a"))))
   .catch(e => console.warn("Chưa tải được trợ lý", e));
 // Vận hành lớp: chỉ tải khi đã đăng nhập vào học
 let vanHanhP = null, vanHanhM = null;
@@ -5946,12 +5946,13 @@ function showTab(which) {
   $("#tab-new").setAttribute("aria-selected", isNew); $("#tab-in").setAttribute("aria-selected", !isNew);
   $("#f-new").hidden = !isNew; $("#f-pw").hidden = isNew || quen; $("#f-quen").hidden = !quen;
   $("#pw-chao-h").textContent = isNew ? "Tạo tài khoản mới" : quen ? "Quên mật khẩu" : "Chào mừng trở lại!";
-  $("#pw-chao-p").textContent = isNew ? "Tham gia cộng đồng học vẽ cùng Thạch Thất." : quen ? "Web gửi thư vào Gmail để em tự đặt mật khẩu mới." : "Đăng nhập để tiếp tục hành trình học vẽ cùng nhau.";
+  $("#pw-chao-p").textContent = quen ? "Web gửi thư vào Gmail để em tự đặt mật khẩu mới." : "";
   renderAccountIntro();
 }
 const matNut = (b, hien) => { b.setAttribute("aria-pressed", hien); b.setAttribute("aria-label", hien ? "Ẩn mật khẩu" : "Hiện mật khẩu"); };
 $$(".pw-doi").forEach(b => b.onclick = () => { $("#tab-" + b.dataset.tab).click(); $("#pw-box").scrollIntoView({ block: "start", behavior: "smooth" }); });
 $("#tab-new").onclick = () => showTab("new");
+$("#dn-chi").onclick = () => troLyPromise.then(() => window.__troLy ? window.__troLy.mo("hoi") : toast("Bé Chì chưa tải xong. Kiểm tra mạng rồi thử lại.", "err"));
 $("#tab-in").onclick = () => { showTab("in"); if (!$("#pw-mail").value && $("#nw-mail").value) $("#pw-mail").value = $("#nw-mail").value.trim(); };
 // Máy này từng đăng nhập: mở sẵn mục Đăng nhập và điền sẵn Gmail.
 const lastMail = store.get(LAST_MAIL, "");
