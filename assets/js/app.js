@@ -119,7 +119,7 @@ const sauKhungDau = fn => requestAnimationFrame(() => requestAnimationFrame(() =
   if ("requestIdleCallback" in window) window.requestIdleCallback(fn, { timeout: 2000 });
   else setTimeout(fn, 150);
 }));
-const troLyPromise = new Promise(resolve => sauKhungDau(() => resolve(import("./tro-ly.js?v=20261225ac4"))))
+const troLyPromise = new Promise(resolve => sauKhungDau(() => resolve(import("./tro-ly.js?v=20261225s"))))
   .catch(e => console.warn("Chưa tải được trợ lý", e));
 // Vận hành lớp: chỉ tải khi đã đăng nhập vào học
 let vanHanhP = null, vanHanhM = null;
@@ -2296,7 +2296,7 @@ let deThiM = null;
 function veDeThi() {
   if ($("#dt-body").hidden || deSau("de-thi", veDeThi)) return;
   if (deThiM) return deThiM.ve();
-  import("./de-thi-nam.js?v=20261224a").then(m => { deThiM = m.taoDeThi($("#dt-body"), { esc }); deThiM.ve(); }).catch(() => { $("#dt-body").innerHTML = `<p class="muted">Chưa tải được đề thi. Kiểm tra mạng rồi mở lại trang.</p>`; });
+  import("./de-thi-nam.js?v=20261225s").then(m => { deThiM = m.taoDeThi($("#dt-body"), { esc }); deThiM.ve(); }).catch(() => { $("#dt-body").innerHTML = `<p class="muted">Chưa tải được đề thi. Kiểm tra mạng rồi mở lại trang.</p>`; });
 }
 
 function renderLocks(state) {
