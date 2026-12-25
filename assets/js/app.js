@@ -3452,6 +3452,7 @@ function veTinhDiem() {
 }
 
 // Mở thẳng chỗ tính điểm trong Tổng quan, từ bất kỳ màn nào
+$("#acc-nav")?.addEventListener("click", e => { if (e.target.closest('[data-acc="tinh-diem"]')) { e.preventDefault(); moTinhDiem(); } });
 function moTinhDiem() {
   const toi = () => { const t = $("#dash .dash-mt"); if (!t) return; cuonToi(t); t.classList.add("nhay"); setTimeout(() => t.classList.remove("nhay"), 1600); t.querySelector("select")?.focus({ preventScroll: true }); };
   if (location.hash === "#tong-quan") toi(); else { location.hash = "#tong-quan"; setTimeout(toi, 350); }
@@ -4372,13 +4373,16 @@ const demChoCham = () => homework.reduce((a, h) => a + roster.filter(r => { if (
 /* ================= Khu Tài khoản: thanh công cụ + ô đi nhanh ================= */
 const canLearnNow = () => !!user && !needVerify && (approved || isTeacher);
 function renderAccNav() {
-  const can = { learn: canLearnNow(), teacher: canLearnNow() && isTeacher, admin: canLearnNow() && isAdmin, khach: !canLearnNow() };   // khach: chưa vào học thì Khoá học đứng riêng; vào học rồi thì nằm trong Bài tập, giáo trình
+  const can = { learn: canLearnNow(), teacher: canLearnNow() && isTeacher, admin: canLearnNow() && isAdmin, khach: !canLearnNow(), hv: canLearnNow() && !isTeacher };   // khach: chưa vào học thì Khoá học đứng riêng; vào học rồi thì nằm trong Bài tập, giáo trình
   $$(".tabs.gom [data-hoc]").forEach(x => x.hidden = !can.learn);
   let shown = 0;
   $$("#acc-nav [data-acc]").forEach(a => { const ok = (!a.dataset.can || can[a.dataset.can]) && (a.dataset.acc !== "goc-nghe-thuat" || coArt()); a.hidden = !ok; if (ok) shown++; });
   { const vh = $('#acc-nav [data-acc="van-hanh"]'); if (vh) vh.lastChild.textContent = isTeacher ? "Vận hành" : "Trực nhật, báo sự cố"; }
-  const page = $("#acc-nav").dataset.page || "home";
-  $("#acc-nav").hidden = !user || page === "home" || shown < 2;
+  // Nhãn nhóm: ẩn khi cả nhóm không còn mục nào hiện
+  $$("#acc-nav .acc-nhom").forEach(n => { let x = n.nextElementSibling, co = false; while (x && !x.classList.contains("acc-nhom")) { if (!x.hidden) co = true; x = x.nextElementSibling; } n.hidden = !co; });
+  const page = $("#acc-nav").dataset.page || "home", veMuc = ["lich-hoc", "tinh-diem", "noi-bat", "bang-vang", "lich-thi"].includes(location.hash.slice(1));
+  // Từ thanh mục sang Lịch học, Tính điểm… (nằm ở trang chủ) thì thanh vẫn còn, bấm là quay lại được
+  $("#acc-nav").hidden = !user || (page === "home" && !(veMuc && can.learn)) || shown < 2;
 }
 function updBadges() {
   try { capNhatNhac(); } catch (e) {}
@@ -4479,16 +4483,16 @@ const icoTab = {
 // Điện thoại: mọi mục còn lại nằm sau nút Thêm ở thanh dưới, thay cho dải menu trượt ngang phía trên
 function moMucThem() {
   const co = new Set($$("#tab-duoi a").map(a => a.getAttribute("href"))), page = $("#acc-nav").dataset.page;
-  const muc = $$("#acc-nav [data-acc]").filter(a => !a.hidden && (!co.has(a.getAttribute("href")) || (a.dataset.acc === "van-hanh" && !isAdmin)))
+  const muc = $$("#acc-nav [data-acc]").filter(a => !a.hidden && a.dataset.acc !== "tinh-diem" && (!co.has(a.getAttribute("href")) || (a.dataset.acc === "van-hanh" && !isAdmin)))
     .map(a => `<a href="${a.getAttribute("href")}"${a.dataset.acc === "van-hanh" && isTeacher ? ' data-vh-mo="ca"' : ""}${a.dataset.acc === page ? ' aria-current="page"' : ""}>${a.innerHTML.replace(/ id="[^"]*"/g, "")}</a>`);
   if (isAdmin) muc.push('<a href="#hoa-cu"><i aria-hidden="true">🛒</i>Hoạ cụ</a>');
   // Trên điện thoại: chuông và Bé Chì nằm trong bảng này, không nổi trên màn hình nữa
   if (window.__troLy?.mo) muc.push(`<button type="button" data-tl="nhac"><i aria-hidden="true">🔔</i>Nhắc việc${window.__troLy.soNhac() ? ` <span class="nbadge num">${window.__troLy.soNhac()}</span>` : ""}</button>`);
   if (!isTeacher) muc.unshift('<button type="button" data-tinh-diem><i aria-hidden="true">🎯</i>Tính điểm</button>');
-  if (!isTeacher) muc.push(...[["#lich-hoc", "📅", "Lịch học"], ["#hoa-cu", "🛒", "Đặt hoạ cụ"], ["#xep-hang", "🏆", "Hạng của em"], ["#noi-bat", "🖼️", "Bài vẽ của lớp"], [PINTEREST, "📌", "Bài mẫu"], ["#khoa-hoc", "🎬", "Khoá học"], ["#ebook", "📖", "eBook"]].map(([h, i, t]) => `<a href="${esc(h)}"${h.startsWith("#") ? "" : ' target="_blank" rel="noopener"'}><i aria-hidden="true">${i}</i>${t}</a>`));
+  if (!isTeacher) muc.push(...[["#noi-bat", "🖼️", "Bài vẽ của lớp"], [PINTEREST, "📌", "Bài mẫu"], ["#khoa-hoc", "🎬", "Khoá học"], ["#ebook", "📖", "eBook"]].map(([h, i, t]) => `<a href="${esc(h)}"${h.startsWith("#") ? "" : ' target="_blank" rel="noopener"'}><i aria-hidden="true">${i}</i>${t}</a>`));
   if (window.__troLy?.mo) muc.unshift('<button type="button" data-tl="chat"><i aria-hidden="true">✏️</i>Hỏi Bé Chì</button>');   // đứng đầu: không biết mục nằm đâu thì hỏi Chì
   // Học viên: chia nhóm cho dễ tìm. Anh chị giữ một lưới như cũ
-  const NHOM = [["", ["data-tl=\"chat\"", "data-tl=\"nhac\""]], ["Lớp", ["#lam-viec", "#lich-hoc", "#hoa-cu", "#van-hanh"]], ["Thi cử", ["data-tinh-diem", "#xep-hang", "#de-thi"]], ["Xem thêm", [""]]];
+  const NHOM = [["", ["data-tl=\"chat\"", "data-tl=\"nhac\""]], ["Lớp", ["#lam-viec", "#lich-hoc", "#hoa-cu", "#van-hanh"]], ["Thi cử", ["data-tinh-diem", "#tinh-diem", "#xep-hang", "#de-thi"]], ["Xem thêm", [""]]];
   const nhomCua = h => NHOM.findIndex(([, k]) => k.some(x => x && h.includes(x.startsWith("#") ? `href="${x}"` : x))), chia = NHOM.map(() => []);
   if (!isTeacher) muc.forEach(h => chia[nhomCua(h) < 0 ? 3 : nhomCua(h)].push(h));
   const luoi = isTeacher ? `<div class="them-luoi">${muc.join("")}</div>` : NHOM.map(([t], i) => chia[i].length ? `${t ? `<h4 class="them-nhom">${t}</h4>` : ""}<div class="them-luoi">${chia[i].join("")}</div>` : "").join("");

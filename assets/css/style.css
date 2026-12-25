@@ -5570,3 +5570,8 @@ body:has(#tl-chat:not([hidden])) #toast{top:calc(10px + env(safe-area-inset-top,
 .them-nhom+.them-luoi{margin-top:8px}
 
 .tl-xem-tim{margin-top:8px}
+
+/* Thanh mục kiểu thanh tác vụ: chia nhóm Học, Lớp, Thi cử, Khác (25/12/2026) */
+.acc-nav .acc-nhom{flex:none;align-self:center;font-size:.72rem;font-weight:700;color:var(--graphite);padding:0 4px 0 12px;margin-left:6px;border-left:1px solid var(--rule);white-space:nowrap}
+.acc-nav .acc-nhom:first-of-type{border-left:0;margin-left:0;padding-left:0}
+@media(min-width:1000px){.acc-nav .wrap{justify-content:flex-start;gap:4px}}

@@ -162,15 +162,24 @@
 <!-- Thanh công cụ trong khu Tài khoản: chỉ hiện các mục người dùng được phép -->
 <div class="acc-nav" id="acc-nav" hidden>
   <div class="wrap" role="tablist" aria-label="Khu tài khoản">
-    <a href="#lam-viec" data-acc="lam-viec" data-can="learn"><i aria-hidden="true">💬</i>Trao đổi <span class="nbadge num" id="acc-lv-n" hidden></span></a>
+    <!-- Chia nhóm như thanh tác vụ: Học, Lớp, Thi cử, Khác. Nhóm không còn mục nào hiện thì nhãn tự ẩn (renderAccNav) -->
+    <span class="acc-nhom" aria-hidden="true">Học</span>
     <a href="#tong-quan" data-acc="tong-quan" data-can="learn"><i aria-hidden="true">🏠</i>Tổng quan</a>
-    <a href="#tai-khoan" data-acc="tai-khoan"><i aria-hidden="true">👤</i>Tài khoản</a>
     <a href="#bai-tap" data-acc="bai-tap" data-gom="giao-trinh theo-buoi de-thi khoa-hoc ebook" data-can="learn"><i aria-hidden="true">📝</i>Bài tập, giáo trình</a>
     <a href="#khoa-hoc" data-acc="khoa-hoc" data-gom="ebook" data-can="khach"><i aria-hidden="true">🎨</i>Khóa học, eBook</a>
-    <a href="#goc-nghe-thuat" data-acc="goc-nghe-thuat"><i aria-hidden="true">🖼️</i>Góc nghệ thuật</a>
+    <span class="acc-nhom" aria-hidden="true">Lớp</span>
+    <a href="#lam-viec" data-acc="lam-viec" data-can="learn"><i aria-hidden="true">💬</i>Trao đổi <span class="nbadge num" id="acc-lv-n" hidden></span></a>
+    <a href="#lich-hoc" data-acc="lich-hoc" data-can="learn"><i aria-hidden="true">📅</i>Lịch học</a>
+    <a href="#hoa-cu" data-acc="hoa-cu" data-can="hv"><i aria-hidden="true">🛒</i>Đặt hoạ cụ</a>
     <a href="#van-hanh" data-acc="van-hanh" data-can="learn"><i aria-hidden="true">🛠️</i>Vận hành</a>
     <a href="#diem-danh" data-acc="diem-danh" data-can="teacher"><i aria-hidden="true">✅</i>Điểm danh</a>
+    <span class="acc-nhom" aria-hidden="true">Thi cử</span>
+    <a href="#tinh-diem" data-acc="tinh-diem" data-can="hv"><i aria-hidden="true">🎯</i>Tính điểm</a>
+    <a href="#xep-hang" data-acc="xep-hang" data-can="hv"><i aria-hidden="true">🏆</i>Hạng của em</a>
+    <span class="acc-nhom" aria-hidden="true">Khác</span>
+    <a href="#goc-nghe-thuat" data-acc="goc-nghe-thuat"><i aria-hidden="true">🖼️</i>Góc nghệ thuật</a>
     <a href="#duyet" data-acc="duyet" data-can="admin"><i aria-hidden="true">⚙️</i>Quản lý <span class="nbadge num" id="acc-duyet-n" hidden></span></a>
+    <a href="#tai-khoan" data-acc="tai-khoan"><i aria-hidden="true">👤</i>Tài khoản</a>
   </div>
 </div>
 
