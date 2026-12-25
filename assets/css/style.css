@@ -5571,9 +5571,20 @@ body:has(#tl-chat:not([hidden])) #toast{top:calc(10px + env(safe-area-inset-top,
 
 .tl-xem-tim{margin-top:8px}
 
-/* Thanh mục kiểu thanh tác vụ: chia nhóm Học, Lớp, Thi cử, Khác (25/12/2026) */
-.acc-nav .acc-nhom{flex:none;align-self:center;display:flex;align-items:center;height:22px;margin:0 0 0 6px;padding:0 4px 0 12px;font:700 .72rem/1 var(--f-body);color:var(--graphite);border-left:1px solid var(--rule);white-space:nowrap}
-.acc-nav .acc-nhom:first-of-type{border-left:0;margin-left:0;padding-left:0}
-.acc-nav .acc-nhom[hidden]{display:none}
-/* Máy tính: đủ mọi mục trên thanh, không phải kéo ngang; chật thì xuống dòng thứ hai */
-@media(min-width:1000px){.acc-nav .wrap{justify-content:flex-start;flex-wrap:wrap;gap:2px 2px;overflow:visible}.acc-nav a{padding-inline:8px;font-size:.84rem;gap:5px}}
+/* Thanh mục máy tính: Tổng quan + menu thả Học, Lớp, Khác (25/12/2026). Điện thoại có thanh dưới nên thanh này ẩn */
+.acc-nav .wrap{align-items:center}
+.acc-g{position:relative;flex:none}
+.acc-g-nut{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:9px 14px;border:0;border-radius:9px;background:none;color:var(--graphite);font:600 .9rem var(--f-body);cursor:pointer;white-space:nowrap}
+.acc-g-nut::after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:translateY(-2px) rotate(45deg);transition:transform .15s}
+.acc-g.mo .acc-g-nut::after{transform:translateY(1px) rotate(-135deg)}
+.acc-g-nut:hover,.acc-g.mo .acc-g-nut{color:var(--ink);background:var(--sheet)}
+.acc-g.co-dang .acc-g-nut{color:var(--ink)}
+.acc-g-dang{font-weight:600;color:var(--accent,#f5c400)}.acc-g-dang:empty{display:none}.acc-g-dang::before{content:"· ";color:var(--graphite)}
+.acc-g-ds{display:none;position:absolute;top:calc(100% + 6px);left:0;z-index:30;min-width:220px;padding:6px;border:1px solid var(--rule);border-radius:14px;background:var(--paper);box-shadow:0 12px 32px rgba(0,0,0,.35)}
+.acc-g.mo .acc-g-ds{display:grid;gap:2px}
+.acc-nav .acc-g-ds a{border-radius:9px;min-height:42px}
+.acc-g[hidden]{display:none}
+@media(min-width:761px){.acc-nav .wrap{overflow:visible}}
+@media(min-width:1000px){.acc-nav .wrap{justify-content:flex-start;gap:4px}}
+/* Máy hẹp không có thanh dưới (hiếm): bày phẳng các mục như cũ */
+@media(max-width:760px){.acc-g-nut{display:none}.acc-g,.acc-g-ds{display:contents}}
