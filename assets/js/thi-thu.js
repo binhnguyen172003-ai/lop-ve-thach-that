@@ -56,13 +56,13 @@ export function taoThiThu(goc, c) {   // c: { esc, moHop, toast, nenAnh, ai() �
   const giayLop = t => { const d = t.deMa && c.de.theoMa(t.deMa); return d ? c.de.giay(d, t.tieuDe) : `<article class="dtn-to"><p class="dtn-tren"><b>VẼ KHÔNG VUI</b><b>THI THỬ</b></p><h2>${esc(t.mon || "Đề thi thử")}</h2><div class="dtn-nd"><div><p class="tt-debai">${esc(t.deBai || "")}</p><p><b>Thời gian:</b> ${Number(t.phut) || 0} phút</p></div></div>${/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(t.anhDe || "") ? `<img class="tt-anhde" src="${t.anhDe}" alt="Ảnh đề thi">` : ""}<p class="dtn-het">Hết</p></article>`; };
   const giuSang = async () => { try { khoaMan = await navigator.wakeLock?.request("screen"); } catch (e) {} }, thaSang = () => { try { khoaMan?.release(); } catch (e) {} khoaMan = null; };
   document.addEventListener("visibilitychange", () => { if (phong && document.visibilityState === "visible") giuSang(); });
-  function moPhong({ ten, moTu, het, giay, nut }) {
+  function moPhong({ ten, moTu, het, giay, nut, chang = 0 }) {
     const h = moHop(`<div class="tt-phong"><div class="tt-gio" role="timer" aria-label="Thời gian còn lại"><small></small><b class="num"></b><p aria-live="polite"></p></div><div class="tt-giay"></div><div class="tt-chan"></div></div>`, ten), o = h.el, el = s => o.querySelector(s);
     o.classList.add("tt-hop"); phong = h; giuSang(); let truoc = "", nhac = null, khoaH = 0;
     const buoc = () => {
       if (!o.isConnected) return; const bay = Date.now(), s = bay < moTu ? "cho" : bay < het ? "thi" : "het", con = s === "cho" ? moTu - bay : het - bay;
       if (s !== truoc) { const doi = !!truoc; truoc = s; o.dataset.tt = s; el(".tt-gio small").textContent = s === "cho" ? "Phát đề sau" : s === "thi" ? "Còn lại" : "Hết giờ"; el(".tt-giay").innerHTML = s === "cho" ? `<p class="tt-cho">Chuẩn bị giấy, bút, hoạ cụ. Đúng ${gio(moTu)} đề tự hiện ở đây.</p>` : giay; h.ganLai = () => { el(".tt-chan").innerHTML = nut.ve(truoc); nut.gan(o, h, truoc); }; if (!o.dataset.nop) h.ganLai(); if (doi) try { navigator.vibrate?.([300, 150, 300]); } catch (e) {} }
-      el(".tt-gio b").textContent = dongHo(con); const n = s === "het" ? "Dừng bút, chụp bài và nộp." : s === "thi" ? nhacGio(con, het - moTu) : ""; if (n !== nhac) { nhac = n; el(".tt-gio p").textContent = n; }
+      el(".tt-gio b").textContent = dongHo(con); const n = s === "het" ? "Dừng bút, chụp bài và nộp." : s !== "thi" ? "" : chang ? (con > het - moTu - chang * PHUT ? `Bài 1, còn ${Math.ceil((con - (het - moTu - chang * PHUT)) / PHUT)} phút` : `Sang bài 2, còn ${Math.ceil(con / PHUT)} phút`) : nhacGio(con, het - moTu); if (n !== nhac) { nhac = n; el(".tt-gio p").textContent = n; }
       khoaH = setTimeout(buoc, 1000 - Date.now() % 1000);
     };
     h.khiDong = () => { clearTimeout(khoaH); phong = null; thaSang(); ve(); }; buoc(); return h;
@@ -86,14 +86,14 @@ export function taoThiThu(goc, c) {   // c: { esc, moHop, toast, nenAnh, ai() �
     if (!cu || cu.het < Date.now()) return chay();
     const h = moHop(`<h3>Em đang thi dở một đề</h3><p>${esc(c.de.theoMa(cu.ma).ten)}, còn ${dongHo(cu.het - Date.now())}.</p><div class="tt-nut"><button type="button" class="btn primary" data-a>Vào thi tiếp</button><button type="button" class="btn" data-b>Bỏ, thi đề mới</button></div>`, "Đang thi dở"); h.el.querySelector("[data-a]").onclick = () => { h.dong(true); vaoTu(cu); }; h.el.querySelector("[data-b]").onclick = () => { h.dong(true); chay(); }; };
   function theoTruong(truong, khoi, m, boc) {
-    const ten = c.de.mon({ mon: m.mon }), gioChon = m.phut ? [m.phut] : [150, 180, 240];
-    const h = moHop(`<h3>${esc(ten)} · ${esc(truong.ten)}</h3><ul class="tt-luat"><li>Khối ${khoi}${m.phut ? `, ${m.phut} phút` : ""}${m.giay ? `, giấy ${esc(m.giay)}` : ""}.</li><li>Bấm bắt đầu thì đề hiện ra và đồng hồ chạy luôn, không dừng giữa chừng.</li><li>Hết giờ, chụp bài và nộp vào Drive của lớp.</li></ul>${m.phut ? "" : '<p class="muted">Lớp chưa tìm được nguồn ghi thời gian môn này của trường, em tự chọn.</p>'}
+    const ten = m.ten || c.de.mon({ mon: m.mon }), gioChon = m.phut ? [m.phut] : [150, 180, 240];
+    const h = moHop(`<h3>${esc(ten)} · ${esc(truong.ten)}</h3><ul class="tt-luat"><li>Khối ${khoi}${m.phut ? `, ${m.phut} phút` : ""}${m.giay ? `, giấy ${esc(m.giay)}` : ""}.${m.nguon ? ` <a href="${esc(m.nguon)}" target="_blank" rel="noopener">${m.phu ? "Nguồn tham khảo" : "Thông báo của trường"} ↗</a>` : ""}</li>${m.bai ? `<li>Hai bài: ${esc(m.bai.join(", "))}, mỗi bài ${m.moiBai} phút. Đồng hồ nhắc khi hết giờ bài 1.</li>` : ""}<li>Bấm bắt đầu thì đề hiện ra và đồng hồ chạy luôn, không dừng giữa chừng.</li><li>Hết giờ, chụp bài và nộp vào Drive của lớp.</li></ul>${m.phut ? "" : '<p class="muted">Lớp chưa tìm được nguồn ghi thời gian môn này của trường, em tự chọn.</p>'}
       <div class="tt-nut">${gioChon.map(p => `<button type="button" class="btn primary" data-p="${p}">${m.phut ? "Bốc đề và bắt đầu" : p + " phút"}</button>`).join("")}</div>`, "Thi thử theo trường");
     h.el.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { h.dong(true); batDau(boc(), +b.dataset.p); });
   }
   function vaoTu(t) {
     const d = c.de.theoMa(t.ma), tong = t.phut || Math.round((t.het - t.tu) / PHUT), mon = c.de.mon(d), ma = `buoi-thi-${d.truong}-${d.mon}-${t.tu.toString(36)}-lop`, nopDuoc = c.nop.duoc(), xong = () => { ghi(null); c.de.daLam(d); };
-    moPhong({ ten: "Phòng thi: " + d.ten, moTu: t.tu, het: t.het, giay: c.de.giay({ ...d, phut: d.phut || tong }), nut: {
+    moPhong({ ten: "Phòng thi: " + d.ten, moTu: t.tu, het: t.het, chang: d.chang, giay: c.de.giay({ ...d, phut: d.phut || tong }), nut: {
       ve: s => (s === "thi" ? '<button type="button" class="btn" data-dung>Dừng thi</button>' : '<button type="button" class="btn" data-xong>Không nộp</button>') + (nopDuoc ? O_CHUP : s === "thi" ? '<button type="button" class="btn primary" data-xong>Em vẽ xong</button>' : ""),
       gan: (o, h) => { const x = o.querySelector("[data-dung]"), y = o.querySelector("[data-xong]"); if (x) x.onclick = () => { if (x.dataset.chac) { ghi(null); h.dong(); } else { x.dataset.chac = 1; x.textContent = "Bấm lần nữa để bỏ"; } };
         if (y) y.onclick = () => { const p = phutVe(t.tu, t.het); xong(); h.dong(); toast(`Em vẽ xong trong ${p} phút. Đã đánh dấu đề này ✓`); };

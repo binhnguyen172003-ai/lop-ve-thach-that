@@ -126,7 +126,7 @@ const sauKhungDau = fn => requestAnimationFrame(() => requestAnimationFrame(() =
   else if ("requestIdleCallback" in window) window.requestIdleCallback(fn, { timeout: 2000 });
   else setTimeout(fn, 150);
 }));
-const troLyPromise = new Promise(resolve => sauKhungDau(() => resolve(import("./tro-ly.js?v=20261225ae2"))))
+const troLyPromise = new Promise(resolve => sauKhungDau(() => resolve(import("./tro-ly.js?v=20261225z"))))
   .catch(e => console.warn("Chưa tải được trợ lý", e));
 // Vận hành lớp: chỉ tải khi đã đăng nhập vào học
 let vanHanhP = null, vanHanhM = null;
@@ -2326,7 +2326,7 @@ function veDeThi() {
   if ($("#dt-body").hidden) { thiThuM?.nghi(); return; }
   if (deSau("de-thi", veDeThi)) return;
   if (deThiM) { deThiM.ve(); thiThuM.mo(); return; }
-  Promise.all([import("./de-thi-nam.js?v=20261225y"), import("./thi-thu.js?v=20261225y")]).then(([m, t]) => {
+  Promise.all([import("./de-thi-nam.js?v=20261225z"), import("./thi-thu.js?v=20261225z")]).then(([m, t]) => {
     if (deThiM) return;
     deThiM = m.taoDeThi($("#dt-body"), { esc, thi: { batDau: (d, p) => thiThuM.batDau(d, p), theoTruong: (...a) => thiThuM.theoTruong(...a) } });
     thiThuM = t.taoThiThu($("#tt-body"), { esc, moHop, toast, nenAnh, de: deThiM.kho, nop: nopThi, ai: () => ({ mail, ten: (myHv && myHv.ten) || user?.displayName || mail, laGV: isTeacher, laQL: isAdmin }), fs: () => ({ db, collection, doc, getDoc, setDoc, deleteDoc, onSnapshot, query, orderBy, where, limit, lay: getDocsFromServer }) });

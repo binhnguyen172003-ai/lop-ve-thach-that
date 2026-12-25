@@ -9,7 +9,7 @@ export const TRUONG_DE = [
   { ma: "hau", ten: "Kiến trúc Hà Nội", day: "Trường Đại học Kiến trúc Hà Nội" },
   { ma: "mtcn", ten: "Mỹ thuật Công nghiệp", day: "Trường Đại học Mỹ thuật Công nghiệp" },
   { ma: "huce", ten: "Xây dựng Hà Nội", day: "Trường Đại học Xây dựng Hà Nội", ghi: "Khối V vẽ tĩnh vật và phác thảo không gian. Từ 2026 trường nhận thêm khối H (H00, H07): vẽ tĩnh vật và một bài bố cục, ví dụ trường đưa ra vẽ sắc độ đen trắng. Mỗi bài 120 phút, giấy A3. Năm 2026 thi hai đợt, 29/3 và 10/5; nguồn không ghi đề đang có thuộc đợt nào." },
-  { ma: "nuae", ten: "Sư phạm Nghệ thuật TW", day: "Trường Đại học Sư phạm Nghệ thuật Trung ương", ghi: "Môn màu là bài trang trí hình cơ bản (vuông, tròn, chữ nhật, đường diềm), giấy 30 × 40 cm, màu bột hoặc gouache. Đề chính thức mới tìm được năm 2010, còn lại là đề luyện của lớp." },
+  { ma: "nuae", ten: "Sư phạm Nghệ thuật TW", day: "Trường Đại học Sư phạm Nghệ thuật Trung ương", ghi: "Môn màu là bài trang trí hình cơ bản (vuông, tròn, chữ nhật, đường diềm), giấy 30 × 40 cm, màu bột hoặc gouache, 240 phút. Đề chính thức mới tìm được năm 2010, còn lại là đề luyện của lớp." },
   { ma: "sis", ten: "SIS · ĐHQGHN", day: "Trường Khoa học liên ngành và Nghệ thuật, ĐHQGHN", ghi: "Trường chỉ công bố đề tham khảo, không công bố đề đã thi. Hình hoạ luôn là ba mẫu vật in nét trên đề. Khối V có thêm phỏng vấn 15 phút. Bấm vào từng đề để xem cách chấm." },
   { ma: "hou", ten: "ĐH Mở Hà Nội", day: "Trường Đại học Mở Hà Nội" },
   { ma: "uah", ten: "Kiến trúc TP.HCM", day: "Trường Đại học Kiến trúc TP.HCM", ghi: "Đề thường trang trí một đồ vật có thật và hay yêu cầu ghi một dòng chữ." },
@@ -28,8 +28,24 @@ const AT_V = "https://arttree.edu.vn/de-thi-mon-ve-my-thuat-dai-hoc-kien-truc.ht
   SIS = "https://sis.vnu.edu.vn/Images/images/2026/260303_%C4%90%E1%BB%81%20tham%20kh%E1%BA%A3o/3_1_DethamkhaoNangkhieumythuat.pdf";
 const SO2 = "https://www.studocu.vn/vn/document/truong-dai-hoc-fpt/history-of-art/de-thi-nang-khieu-my-thuat-so-2-thiet-ke-sang-tao-dh-quoc-gia-ha-noi/150315262";
 const SIS_TK = "https://sis.vnu.edu.vn/Images/images/2026/260303_%C4%90%E1%BB%81%20tham%20kh%E1%BA%A3o/", SIS_DT = "https://sis.vnu.edu.vn/Images/images/2026/260212_D%E1%BA%A1ng%20th%E1%BB%A9c%20thi%20n%C4%83ng%20khi%E1%BA%BFu/";
+// THỂ THỨC THI theo trường, khối, môn (dùng cho Thi thử theo trường). Môn không có ở đây thì web lấy số phút của đề thật gần nhất.
+// bai: các bài thi liền trong một buổi, mỗi bài bốc một đề; phu: nguồn không phải trang của trường
+const HOU_DA = "https://hou.edu.vn/wp-content/uploads/2026/02/De-an-to-chuc-thi-nang-khieu-2026.pdf", XD_TB = "https://tuyensinh.huce.edu.vn/thong-bao-to-chuc-thi-mon-nang-khieu-ky-tuyen-sinh-dai-hoc-nam-2026", TDT_TB = "https://admission.tdtu.edu.vn/dai-hoc/thong-bao-chuc-thi-mon-nang-khieu-nam-2026";
+export const THE_THUC = [
+  { truong: "huce", khoi: "V", mon: "kh", ten: "Tĩnh vật + phác thảo", phut: 240, giay: "A3", bai: ["tĩnh vật", "phác thảo"], moiBai: 120, nguon: XD_TB },
+  { truong: "huce", khoi: "H", mon: "mt2", ten: "Tĩnh vật + bố cục", phut: 240, giay: "A3", bai: ["tĩnh vật", "bố cục"], moiBai: 120, nguon: XD_TB },
+  { truong: "hou", khoi: "H", mon: "hh", phut: 240, giay: "A2", nguon: HOU_DA },
+  { truong: "hou", khoi: "H", mon: "mau", phut: 240, giay: "A2", nguon: HOU_DA },
+  { truong: "nuae", khoi: "H", mon: "hh", phut: 240, giay: "30 × 40 cm", nguon: "https://diemthi.tuyensinh247.com/de-an-tuyen-sinh/dai-hoc-su-pham-nghe-thuat-trung-uong-GNT.html", phu: true },
+  { truong: "nuae", khoi: "H", mon: "mau", phut: 240, giay: "30 × 40 cm", nguon: "https://diemthi.tuyensinh247.com/de-an-tuyen-sinh/dai-hoc-su-pham-nghe-thuat-trung-uong-GNT.html", phu: true },
+  { truong: "vlu", khoi: "H", mon: "hh", phut: 240, giay: "A3", nguon: "https://jolla.vn/ve-trang-tri-mau-kien-truc/", phu: true },
+];
 // CÁCH CHẤM trường công bố, theo trường rồi theo môn: dong = [tiêu chí, điểm]; ghi = lời giải thích ngắn
 export const CACH_CHAM = {
+  hou: {
+    hh: { dong: [["Bố cục, tỷ lệ", 2], ["Hình và cấu trúc", 3], ["Không gian, đậm nhạt", 3], ["Kỹ thuật, chất liệu, bóng đổ", 2]], ghi: "Theo đề án thi năng khiếu 2026 của trường.", nguon: HOU_DA },
+    mau: { dong: [["Hoạ tiết cách điệu", 2], ["Bố cục", 2], ["Màu sắc", 3], ["Rõ chính, phụ", 2], ["Kỹ thuật", 1]], ghi: "Theo đề án thi năng khiếu 2026 của trường.", nguon: HOU_DA },
+  },
   sis: {
     hh: { dong: [["Đáp ứng đủ yêu cầu của đề", 2], ["Quan sát, ghi nhớ, tưởng tượng", 4], ["Kỹ năng tái hiện", 4]], ghi: "Mỗi dòng đều xét bốn mặt: bố cục và tỷ lệ, dựng hình, chất liệu và không gian, kỹ thuật.", nguon: SIS_DT + "260211_DangthucbaithinangkhieuMythuatnam2026.pdf" },
     mau: { dong: [["Năng lực thẩm mỹ", 4], ["Tư duy, ý tưởng sáng tạo, tính ứng dụng", 4], ["Truyền tải cảm xúc", 2]], ghi: "Mỗi dòng đều xét bốn mặt: bố cục và tạo hình, chất liệu và không gian, màu sắc, kỹ thuật.", nguon: SIS_DT + "260211_DangthucbaithinangkhieuMythuatnam2026.pdf" },
@@ -213,12 +229,14 @@ export const DE_THI = [
   { truong: "sis", nam: 2026, mon: "hh", khoi: "H", thamKhao: true, toGoc: true, ten: "Bình sữa, khối hộp, quả cam", de: "Vẽ bằng chì đen nhóm ba mẫu vật in trên đề (bình sữa, khối hộp, quả cam cắt miếng), tự sắp xếp bố cục.", yc: ["Rõ đặc điểm, tỷ lệ, cấu trúc, chất liệu và chiều sáng", "Hình trên đề chỉ để minh hoạ: được vẽ theo trí nhớ, được xoay chiều mẫu"], giay: "A3", cl: CHI, phut: 90, nguon: SIS },
   // ---- ĐH Mở
   { truong: "hou", nam: 2016, mon: "mau", khoi: "H", ten: "Con vật cách điệu", de: "Dùng hoạ tiết con vật cách điệu, bố cục tự do không đăng đối.", yc: ["Hoà sắc tự chọn"], khung: { k: "vuong", a: 30, b: 30 }, giay: "A2", cl: BOT, phut: 240, nguon: "https://tuyensinh.hou.edu.vn/bantin?read=BT063", thamKhao: true },
+  { truong: "hou", nam: 2026, mon: "hh", khoi: "H", ten: "Tĩnh vật đồ dùng hằng ngày", de: "Vẽ nhóm đồ vật quen thuộc bày sẵn, khác nhau về hình dáng, chất liệu và đậm nhạt.", yc: ["Ở nhà: tự bày 3 đến 4 đồ vật khác chất liệu, chiếu đèn một phía"], giay: "A2", cl: CHI, phut: 240, nguon: HOU_DA, thamKhao: true },
   { truong: "hou", nam: 2015, mon: "hh", khoi: "H", ten: "Vẽ khối", de: "Vẽ khối theo mẫu.", nguon: "https://greenart.edu.vn/de-thi-khoi-h-cua-truong-dai-hoc-mo-nam-2009-2010-2011201320132014202152016/" },
   { truong: "hou", nam: 2009, mon: "mau", khoi: "H", ten: "Thuyền và biển", de: "Trang trí màu với hoạ tiết thuyền và biển.", nguon: "https://mythuatms.com/hoc-ve--d322.html" },
   { truong: "hou", nam: 2015, mon: "mau", khoi: "H", ten: "Đường diềm con cá", de: "Dùng hình con cá trang trí đường diềm.", yc: ["Hoà sắc tuỳ ý"], khung: { k: "cn", a: 26, b: 8 }, cl: BOT, nguon: MS },
   // ---- ĐH Mở, đề cũ
   { truong: "hou", nam: 2010, mon: "mau", khoi: "H", ten: "Con voi trong hình tam giác", de: "Trang trí hình tam giác cạnh 27 cm bằng con voi và hoa lá cách điệu.", yc: ["Bố cục không đăng đối", "Màu tự do"], nguon: VIO + "de-thi-mon-trang-tri-dai-hoc-mo-hn-nam-2010-5895928.html" },
   // ---- Kiến trúc TP.HCM
+  { truong: "uah", nam: 2025, mon: "hh", khoi: "V", ten: "Đầu tượng", de: "Vẽ đầu tượng theo mẫu bày sẵn trong phòng thi.", giay: "A3", cl: CHI, phut: 240, nguon: "https://muctim.tuoitre.vn/tuyen-sinh-2025-lich-thi-nang-khieu-cua-cac-truong-dai-hoc-tai-tphcm-101250409163502493.htm", thamKhao: true },
   { truong: "uah", nam: 2026, mon: "mau", khoi: "H", ten: "Giao diện điện thoại UAH", de: "Dùng chữ UAH làm hình chính, trang trí một giao diện điện thoại mang thông điệp về thiết kế sáng tạo.", yc: ["Có dòng chữ “Truyền thống - Sáng tạo - Chuyên nghiệp”", "Bốn góc bo tròn bán kính 1 cm"], khung: { k: "cn", a: 14, b: 30 }, cl: NUOC, phut: 270, nguon: SA + "de-dh-kien-truc-tphcm-trang-tri-mau-2026" },
   { truong: "uah", nam: 2025, mon: "mau", khoi: "H", ten: "Túi xách rau, củ, quả", de: "Dùng hình rau, củ, quả trang trí mặt trước một túi xách, chủ đề an toàn thực phẩm.", yc: ["Có dòng chữ “An toàn thực phẩm”", "Quai túi rộng 12 cm, mỗi bên cách mép 5 cm"], khung: { k: "vuong", a: 22, b: 22 }, cl: NUOC, phut: 270, nguon: SA + "dai-hoc-kien-truc-tphcm-2025" },
   { truong: "uah", nam: 2024, mon: "mau", khoi: "H", ten: "Bảo vệ môi trường", de: "Dùng hình động vật làm hoạ tiết chính, vẽ tranh cổ động bảo vệ môi trường.", yc: ["Có dòng chữ “Bảo vệ môi trường”"], khung: { k: "cn", a: 18, b: 28 }, cl: NUOC, phut: 270, nguon: SA + "dai-hoc-kien-truc-tp-hcm-2024" },
@@ -252,6 +270,7 @@ export const DE_THI = [
   { truong: "ufa", nam: 2017, mon: "mau", khoi: "H", ten: "Chậu cây cảnh", de: "Trang trí chậu cây cảnh theo hình trong đề.", cl: NUOC, phut: 300, nguon: SA + "de-thi-trang-tri-mau-dai-hoc-my-thuat-tp-hcm-2017" },
   { truong: "ufa", nam: 2016, mon: "mau", khoi: "H", ten: "Chiếc túi xách", de: "Trang trí chiếc túi xách theo mẫu trong đề.", yc: ["Quai túi cao 7,5 cm"], khung: { k: "cn", a: 35, b: 25 }, cl: NUOC, phut: 300, nguon: SA + "dai-hoc-my-thuat-tphcm-qua-cac-nam" },
   // ---- Tôn Đức Thắng
+  { truong: "tdt", nam: 2026, mon: "hh", khoi: "H", ten: "Tĩnh vật hoặc đầu tượng", de: "Chọn một trong hai: vẽ tĩnh vật từ đồ vật quen thuộc trong cuộc sống, hoặc vẽ đầu tượng.", yc: ["Ngành Kiến trúc, Quy hoạch xét môn này"], giay: "A3", cl: CHI, phut: 240, nguon: TDT_TB, thamKhao: true },
   { truong: "tdt", nam: 2026, mon: "mau", khoi: "H", ten: "Sống xanh (đợt 1)", de: "Trang trí hình chữ nhật về chủ đề “Sống xanh”, dùng hình ảnh thiên nhiên.", yc: ["Có dòng chữ “Sống xanh”"], khung: { k: "cn", a: 20, b: 28 }, cl: NUOC, phut: 240, nguon: SA + "dai-hoc-ton-duc-thang-2026-dot-1-trang-tri-mau" },
   { truong: "tdt", nam: 2026, mon: "mau", khoi: "H", ten: "Thành phố hai mùa mưa nắng (đợt 3)", de: "Trang trí hình chữ nhật chia làm hai mảng, chủ đề thành phố hai mùa mưa nắng.", yc: ["Được dùng điểm, đường nét"], khung: { k: "cn", a: 28, b: 16 }, cl: NUOC, phut: 240, nguon: SA + "dai-hoc-ton-duc-thang-2026-dot-3-trang-tri-mau" },
   { truong: "tdt", nam: 2025, mon: "mau", khoi: "H", ten: "Cửa sổ thành phố tương lai (đợt 1)", de: "Trang trí cửa sổ hình bán nguyệt về chủ đề “Thành phố tương lai”.", yc: ["Bán nguyệt bán kính 15 cm"], cl: NUOC, phut: 240, nguon: SA + "dai-hoc-ton-duc-thang-2025-dot-1" },

@@ -1,6 +1,6 @@
 // ĐỀ THI CÁC NĂM. Điện thoại: chọn trường một lần rồi gập lại, hai năm mới nhất mở sẵn, năm cũ và đề luyện gập. Máy tính: cột trường bên trái.
 // Trường đang chọn và đề đã làm nhớ trên máy của em (localStorage), không gửi đi đâu.
-import { DE_THI, TRUONG_DE, MON_DE, LUU_Y, CACH_CHAM } from "../../data/de-thi-nam.js?v=20261225s";
+import { DE_THI, TRUONG_DE, MON_DE, LUU_Y, CACH_CHAM, THE_THUC } from "../../data/de-thi-nam.js?v=20261225z";
 const so = n => String(n).replace(".", ",");
 export const chuKhung = k => !k ? "" : k.k === "tron" ? `Hình tròn đường kính ${so(k.a)} cm` : k.k === "thang" ? `Hình thang cân, đáy lớn ${so(k.a)} cm, đáy nhỏ ${so(k.c)} cm, cao ${so(k.b)} cm`
   : `Hình ${k.k === "vuong" ? "vuông" : "chữ nhật"} ${so(k.a)} × ${so(k.b)} cm`;
@@ -26,24 +26,24 @@ export function taoDeThi(goc, { esc, thi }) {   // thi: { batDau(đề, phút) }
   const phu = d => [MON_DE[d.mon], chuKhung(d.khung) || (d.giay && "Giấy " + d.giay), d.phut && `${d.phut} phút`].filter(Boolean).join(" · ");
   const cham = d => { const c = !d.khongCham && (CACH_CHAM[d.truong] || {})[d.mon]; return !c ? "" : `<details class="dtn-cham"><summary>Trường chấm đề này thế nào? <small>Thang 10</small></summary><table><tbody>${c.dong.map(([t, n]) => `<tr><th scope="row">${esc(t)}</th><td class="num">${so(n)}</td></tr>`).join("")}</tbody></table><p>${esc(c.ghi)} <a href="${esc(c.nguon)}" target="_blank" rel="noopener">Xem bản của trường ↗</a></p></details>`; };
   const lenDau = () => { const y = goc.getBoundingClientRect().top; if (y < 0) goc.scrollIntoView({ block: "start" }); };
-  // Thể thức thi: số phút, khổ giấy lấy từ đề thật gần nhất có ghi của đúng trường, khối, môn. Không nguồn nào ghi thì để 0, em tự chọn giờ.
-  const theThuc = (ma, k) => Object.keys(MON_DE).filter(m => m !== "pv").map(m => { const l = cua(ma).filter(d => d.khoi === k && d.mon === m), that = l.filter(d => !d.luyen); return l.length && { mon: m, phut: that.find(d => d.phut)?.phut || 0, giay: that.find(d => d.giay)?.giay || "" }; }).filter(Boolean);
-  const GHEP = " ++ ";   // Xây dựng khối V thi hai câu trong một buổi: ghép một đề tĩnh vật với một đề phác thảo
-  const ghep = (a, b) => ({ truong: a.truong, nam: 0, luyen: true, mon: a.mon, khoi: a.khoi, ten: b.ten, de: "Câu 1 (6 điểm). " + a.de + " Câu 2 (4 điểm). " + b.de, cl: a.cl, giay: b.giay || a.giay || "A3", phut: 240, ma2: khoa(a) + GHEP + khoa(b) });
+  // Thể thức thi: theo bảng THE_THUC; môn chưa có thì lấy số phút, khổ giấy của đề thật gần nhất. Không nguồn nào ghi thì để 0, em tự chọn giờ.
+  const theThuc = (ma, k) => Object.keys(MON_DE).filter(m => m !== "pv").map(m => { const co = THE_THUC.find(t => t.truong === ma && t.khoi === k && t.mon === m), l = cua(ma).filter(d => d.khoi === k && d.mon === m), that = l.filter(d => !d.luyen); return l.length && (co || { mon: m, phut: that.find(d => d.phut)?.phut || 0, giay: that.find(d => d.giay)?.giay || "" }); }).filter(Boolean);
+  const GHEP = " ++ ";   // Xây dựng thi hai bài liền trong một buổi: ghép một đề tĩnh vật với một đề phác thảo (khối V) hoặc bố cục (khối H)
+  const ghep = (a, b) => ({ truong: a.truong, nam: 0, luyen: true, ghep: true, mon: b.mon, khoi: b.khoi, ten: b.ten, de: "", bai: [a.de, b.de], cl: a.cl, giay: "A3", phut: 240, chang: 120, ma2: khoa(a) + GHEP + khoa(b) });
   const maDe = d => d.ma2 || khoa(d), theoMa = m => { const v = String(m || "").split(GHEP).map(x => DE_THI.find(d => khoa(d) === x)); return v.includes(undefined) ? undefined : v[1] ? ghep(v[0], v[1]) : v[0]; };
   // Bốc đề: ưu tiên đề chưa làm. Hình hoạ thì ưu tiên đề có ảnh tượng hoặc tờ mẫu để ở nhà cũng vẽ được
   function boc(ma, k, m) {
     const ngau = l => { const con = l.filter(d => !lam.has(khoa(d))), c = con.length ? con : l; return c[Math.floor(Math.random() * c.length)]; }, l = cua(ma).filter(d => d.khoi === k && d.mon === m);
-    if (ma === "huce" && m === "kh") { const don = l.filter(d => !/^câu 1/i.test(d.de)), tv = don.filter(d => /tĩnh vật/i.test(d.de)), pt = don.filter(d => !/tĩnh vật/i.test(d.de)); if (tv.length && pt.length) return ghep(ngau(tv), ngau(pt)); }
+    if (ma === "huce") { const v = cua(ma).filter(d => d.khoi === "V" && !/^câu 1/i.test(d.de)), tv = v.filter(d => /tĩnh vật/i.test(d.de)), hai = k === "V" ? v.filter(d => !/tĩnh vật/i.test(d.de)) : l; if (tv.length && hai.length) return ghep(ngau(tv), ngau(hai)); }
     const co = m === "hh" ? l.filter(d => d.tuong || d.toGoc) : []; return ngau(co.length ? co : l);
   }
   // Tờ đề, dùng chung cho trang đọc đề và phòng thi
   function giay(d) {
     const t = TRUONG_DE.find(x => x.ma === d.truong), dong = (a, b) => b ? `<p><b>${a}:</b> ${esc(b)}</p>` : "";
-    return `<article class="dtn-to" tabindex="-1" aria-labelledby="dtn-h"><p class="dtn-tren"><b>VẼ KHÔNG VUI</b><b class="num">${d.luyen ? "ĐỀ LUYỆN" : (d.thamKhao ? "ĐỀ THAM KHẢO " : "ĐỀ THI NĂM ") + d.nam}</b></p>
+    return `<article class="dtn-to" tabindex="-1" aria-labelledby="dtn-h"><p class="dtn-tren"><b>VẼ KHÔNG VUI</b><b class="num">${d.ghep ? "HAI BÀI LIỀN" : d.luyen ? "ĐỀ LUYỆN" : (d.thamKhao ? "ĐỀ THAM KHẢO " : "ĐỀ THI NĂM ") + d.nam}</b></p>
         <h2 id="dtn-h">${esc(MON_DE[d.mon])}</h2><p class="dtn-truong">${esc(t.day)} · Khối ${esc(d.khoi)}</p>
         <h3>${esc(d.ten)}</h3>
-        <div class="dtn-nd${d.khung ? " co-khung" : ""}"><div><p><b>Đề bài:</b> ${esc(d.de)}</p>${dong("Khung hình", chuKhung(d.khung))}${dong("Khổ giấy", d.giay)}${dong("Chất liệu", d.cl)}${dong("Thời gian", d.phut && d.phut + " phút")}
+        <div class="dtn-nd${d.khung ? " co-khung" : ""}"><div>${d.bai ? d.bai.map((x, i) => `<p><b>Bài ${i + 1} (${d.chang} phút):</b> ${esc(x)}</p>`).join("") : `<p><b>Đề bài:</b> ${esc(d.de)}</p>`}${dong("Khung hình", chuKhung(d.khung))}${dong("Khổ giấy", d.giay)}${dong("Chất liệu", d.cl)}${dong("Thời gian", d.phut && d.phut + " phút")}
           ${d.yc ? `<p><b>Yêu cầu:</b></p><ul>${d.yc.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}${luuY(d).length ? `<p class="dtn-luuy"><b>Lưu ý:</b></p><ul>${luuY(d).map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}</div>${hinhKhung(d.khung)}</div>
         ${d.toGoc ? `<p class="dtn-tuong"><a class="btn small" href="${esc(d.nguon)}" target="_blank" rel="noopener">Mở tờ đề gốc của trường ↗</a></p>` : ""}
         ${d.tuong ? `<p class="dtn-tuong"><a class="btn small" href="https://drive.google.com/file/d/${d.tuong}/view" target="_blank" rel="noopener">${d.tuongGan ? "Xem tượng gần giống" : "Xem ảnh tượng"} ↗</a></p>` : ""}
@@ -69,7 +69,7 @@ export function taoDeThi(goc, { esc, thi }) {   // thi: { batDau(đề, phút) }
     const all = cua(truong).filter(d => d.khoi === khoi), kc = khoiCo(truong), ghi = TRUONG_DE.find(t => t.ma === truong).ghi, monCo = Object.keys(MON_DE).filter(m => all.some(d => d.mon === m)), l = ds(), nam = [...new Set(l.map(d => d.nam))], xong = l.filter(d => lam.has(khoa(d))).length, thu = 2;
     const tt = thi ? theThuc(truong, khoi) : [];
     return `${kc.length > 1 ? `<div class="dtn-khoi" role="group" aria-label="Chọn khối">${kc.map(k => `<button type="button" data-dtn-khoi="${k}" aria-pressed="${k === khoi}">Khối ${k}<small class="num">${cua(truong).filter(d => d.khoi === k).length} đề</small></button>`).join("")}</div>` : ""}${tt.length ? `<section class="tt-truong" aria-label="Thi thử theo trường"><h2>Thi thử như thi thật</h2><p class="muted">Chọn môn, web bốc ngẫu nhiên một đề và bấm giờ đúng thể thức ${esc(TRUONG_DE.find(t => t.ma === truong).ten)}.</p>
-      <div class="tt-mon">${tt.map(m => `<button type="button" class="btn primary" data-dtn-boc="${m.mon}"><span>${esc(MON_DE[m.mon])}</span><small class="num">${m.phut ? m.phut + " phút" : "Chọn giờ"}${m.giay ? " · " + esc(m.giay) : ""}</small></button>`).join("")}</div></section>` : ""}${monCo.length > 1 ? `<div class="tabs nho" role="group" aria-label="Lọc theo môn"><button class="tab" type="button" data-dtn-mon="" aria-pressed="${!mon}" aria-selected="${!mon}">Tất cả</button>${monCo.map(m => `<button class="tab" type="button" data-dtn-mon="${m}" aria-pressed="${mon === m}" aria-selected="${mon === m}">${MON_DE[m]}</button>`).join("")}</div>` : ""}
+      <div class="tt-mon">${tt.map(m => `<button type="button" class="btn primary" data-dtn-boc="${m.mon}"><span>${esc(m.ten || MON_DE[m.mon])}</span><small class="num">${m.phut ? m.phut + " phút" : "Chọn giờ"}${m.giay ? " · " + esc(m.giay) : ""}</small></button>`).join("")}</div></section>` : ""}${monCo.length > 1 ? `<div class="tabs nho" role="group" aria-label="Lọc theo môn"><button class="tab" type="button" data-dtn-mon="" aria-pressed="${!mon}" aria-selected="${!mon}">Tất cả</button>${monCo.map(m => `<button class="tab" type="button" data-dtn-mon="${m}" aria-pressed="${mon === m}" aria-selected="${mon === m}">${MON_DE[m]}</button>`).join("")}</div>` : ""}
       <div class="dtn-luyen"><p>Em đã làm <b class="num">${xong}/${l.length}</b> đề</p></div>
       ${nam.map((n, k) => `<details class="dtn-nam"${k < thu && n ? " open" : ""}><summary><h2 class="num">${n ? "Năm " + n : "Đề luyện của lớp"}</h2><small class="num">${l.filter(d => d.nam === n).length} đề</small></summary><ul class="dtn-ds">${l.filter(d => d.nam === n).map(d => dongDe(d)).join("")}</ul></details>`).join("")}
       ${ghi ? `<details class="dtn-nam dtn-ghi"><summary><h2>Trường này thi thế nào?</h2></summary><p>${esc(ghi)}</p></details>` : ""}`;
