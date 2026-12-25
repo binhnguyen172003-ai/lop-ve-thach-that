@@ -4377,7 +4377,7 @@ function renderAccNav() {
   $$(".tabs.gom [data-hoc]").forEach(x => x.hidden = !can.learn);
   let shown = 0;
   $$("#acc-nav [data-acc]").forEach(a => { const ok = (!a.dataset.can || can[a.dataset.can]) && (a.dataset.acc !== "goc-nghe-thuat" || coArt()); a.hidden = !ok; if (ok) shown++; });
-  { const vh = $('#acc-nav [data-acc="van-hanh"]'); if (vh) vh.lastChild.textContent = isTeacher ? "Vận hành" : "Trực nhật, báo sự cố"; }
+  { const vh = $('#acc-nav [data-acc="van-hanh"]'); if (vh) vh.lastChild.textContent = isTeacher ? "Vận hành" : "Trực nhật"; }
   // Nhãn nhóm: ẩn khi cả nhóm không còn mục nào hiện
   $$("#acc-nav .acc-nhom").forEach(n => { let x = n.nextElementSibling, co = false; while (x && !x.classList.contains("acc-nhom")) { if (!x.hidden) co = true; x = x.nextElementSibling; } n.hidden = !co; });
   const page = $("#acc-nav").dataset.page || "home", veMuc = ["lich-hoc", "tinh-diem", "noi-bat", "bang-vang", "lich-thi"].includes(location.hash.slice(1));
