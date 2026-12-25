@@ -191,5 +191,7 @@ export function traLoiEm(q, E) {
 }
 // Không chắc thì đưa vài câu gần nhất để em bấm
 export function goiYGan(q) { const co = new Set(); return giong(chuan(q)).ds.filter(({ x, n }) => x.ma && n > .2 && !co.has(x.ma) && co.add(x.ma)).slice(0, 3).map(({ x }) => CAU_CHUAN[x.ma] || x.q); }
+// Bản tóm tắt cách dùng web cho AI đọc (không có số liệu của ai)
+export const huongDanWeb = () => CACH.filter(x => typeof x[2] !== "function" && x[0] !== "chi").map(([ma, , a]) => `[${CAU_CHUAN[ma]}] ${[...(a.p || []), ...(a.ol || []).map((x, i) => `${i + 1}) ${x}`), ...(a.ul || []), a.cuoi || ""].join(" ")}`).join("\n").replace(/\*\*/g, "");
 // Câu chào đầu khung chat: nói luôn việc gấp nhất
 export function chaoEm(E) { if (!E?.sanSang || E.tamNghi) return ""; const v = viecCua(E), d = E.chon && E.buoi?.n === 0 ? `Hôm nay em có buổi ${E.buoi.mon} lúc ${String(E.buoi.gio).split(/[–-]/)[0]}. ` : ""; return d + (v.length ? `Em còn ${v.length} việc, làm trước: ${v[0].chu}.` : d ? "" : "Em không nợ bài nào."); }

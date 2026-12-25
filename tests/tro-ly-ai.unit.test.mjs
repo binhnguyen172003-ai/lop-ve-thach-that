@@ -1,0 +1,4 @@
+import test from "node:test"; import assert from "node:assert/strict"; import { readFile } from "node:fs/promises"; import { huongDanWeb } from "../assets/js/hoi-dap.js";
+const s = await readFile(new URL("../assets/js/tro-ly.js", import.meta.url), "utf8");
+test("không gửi tên, Gmail, điểm, điểm danh của học viên cho AI", () => { const gui = s.slice(s.indexOf("sendMessageStream("), s.indexOf("sendMessageStream(") + 600), nen = s.slice(s.indexOf("const SYSTEM = "), s.indexOf("Câu trả lời có sẵn (khi")); for (const x of [gui, nen]) assert.doesNotMatch(x, /hocTap|nguoi\.ten|nguoi\.mail|diemDanh/); assert.match(s, /JSON\.stringify\(\{ ten: b\.ten, yeuCau: b\.yeuCau, nhanXet: b\.nhanXet \}\)/); });
+test("bản hướng dẫn cho AI đủ cách dùng web", () => { const h = huongDanWeb(); for (const x of ["Nộp bài", "Đổi mật khẩu", "Trả tiền hoạ cụ", "Xin nghỉ"]) assert.ok(h.includes(x), x); assert.doesNotMatch(h, /undefined|\*\*/); assert.ok(h.length < 12000); });
