@@ -35,6 +35,21 @@ const monCua = ma => (dayDu && dayDu[ma]) || BUOI_MON[ma];
 export const soBuoi = (ma, chinh = false) => (monCua(ma)?.phan || []).reduce((a, p) => a + (chinh && p.tuChon ? 0 : p.buoi.length), 0);
 // Buổi này thuộc môn nào ("hhcb", "tuong", "mau"…)
 export const maCuaBuoi = id => Object.keys(BUOI_MON).find(ma => danhSachBuoi(monCua(ma).phan).some(b => b.id === id)) || "";
+// Bé Chì tra câu hỏi chuyên môn trong giáo trình: câu này thuộc chuyên đề nào, những ý kiến thức sát câu hỏi nhất. mas: các môn em được học
+const khongDau = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase();
+const CHUNG = /^(điểm|hình cơ bản|hình tự do|đầu|nét|diện|tuyến|quan hệ|kiến trúc|mtcn|mỹ thuật công nghiệp|giới thiệu|nâng cao|nhịp|bình|lon)$/, BO_QUA = new Set("the nao sao cho dep em anh chi oi ve la gi cach lam de khi co khong nhu duoc phai nen va voi thi o can bi kho qua cua minh hay hoc buoi bai".split(" "));
+const NHAM = / (kết quả|hiệu quả|trung bình|anh bình|thầy bình|bình phú|bình thường|bình luận|có mặt|mặt khác|mặt bằng|vắng mặt|bắt đầu) /g;   // chữ trùng từ khoá mà không hỏi về vẽ
+export function traCuu(q, mas = Object.keys(BUOI_MON)) {
+  const co = /[à-ỹđ]/i.test(q), chuan = t => ` ${(co ? String(t).normalize("NFC").toLowerCase() : khongDau(t)).split(/[^\p{L}\p{N}]+/u).filter(Boolean).join(" ")} `, s = chuan(q).replace(NHAM, "  "), tuong = / (tượng|tuong) /.test(s); let hay = null;
+  // Gõ không dấu: "mat" là mắt, mặt hay mất đều được, nên từ một tiếng phải đứng sau chữ vẽ, phác, xương…
+  const khop = k => { if (/^(nóng|lạnh)$/.test(k)) k = "màu " + k; const c = chuan(k); return s.includes(c) && (co || c.trim().includes(" ") || new RegExp(` (ve|phac|dung|xuong|ty le|ti le|khoi|cau tao|danh bong|phan)${c}`).test(s)) ? k.length : 0; };
+  mas.filter(ma => monCua(ma)).forEach(ma => monCua(ma).phan.forEach((p, n) => { const kho = String(p.tuKhoa || ""), dacBiet = /[(^[]/.test(kho);
+    let d = dacBiet ? (co && new RegExp(kho, "i").exec(s.trim()) ? 4 : 0) : Math.max(0, ...kho.split("|").filter(k => k && !CHUNG.test(k)).map(khop));
+    if (d) d += (ma === "tuong") === tuong ? .5 : 0; if (d && (!hay || d > hay.d)) hay = { d, ma, n, p }; }));
+  if (!hay) return null;
+  const tu = khongDau(q).split(/[^a-z0-9]+/).filter(t => t && !BO_QUA.has(t)), y = (hay.p.kienThuc || []).filter(x => x.length > 1).map(([a, b], i) => { const ta = khongDau(a), chu = Array.isArray(b) ? b.join(", ") : String(b), tb = khongDau(chu); return { a, b: chu, i, d: tu.reduce((m, t) => m + (ta.includes(t) ? 2 : tb.includes(t) ? 1 : 0), 0) }; });
+  return { ma: hay.ma, n: hay.n, phan: hay.p.phan, so: hay.p.buoi.length, buoi: hay.p.buoi[0]?.id, y: [...y].sort((a, b) => b.d - a.d || a.i - b.i).slice(0, 4).sort((a, b) => a.i - b.i).map(({ a, b }) => [a, b]), con: Math.max(0, y.length - 4) };
+}
 export const dangCua = (tienDo, ma) => ((tienDo || {}).dangMon || {})[ma] || (ma === "hhcb" ? (tienDo || {}).buoiDang || "" : "");
 export function tomTat(ds, tienDo = {}) {
   const xong = tienDo.buoi || {}, chinh = ds.filter(b => !b.tuChon);

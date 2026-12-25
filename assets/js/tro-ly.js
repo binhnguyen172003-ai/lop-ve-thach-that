@@ -5,7 +5,7 @@
 // =====================================================================
 import { firebaseConfig, EMAIL_NHAN_THONG_BAO } from "../../config/firebase-config.js?v=20261009b";
 import { LIEN_HE, LICH_THI, CA_HOC, THOI_GIAN_BIEU, TRUONG, GIAO_VIEN, HOA_CU, NAM_THI } from "../../data/noi-dung.js?v=20261225i";
-import { MUC, mucCua, timMuc, hoiDuong } from "./chi-duong.js?v=20261225a";
+import { MUC, mucCua, timMuc, hoiDuong } from "./chi-duong.js?v=20261225m";
 
 const AI_SDK = "https://www.gstatic.com/firebasejs/12.0.0/";
 const AI_MODEL = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
@@ -51,7 +51,7 @@ NGÀNH NỘI THẤT: từ kỳ 2027, Thiết kế nội thất của Kiến trú
 KHOÁ HỌC: Hình hoạ cơ bản (bắt đầu từ 0), Hình hoạ người (Khối H), Hình hoạ tượng (Khối V), Màu & bố cục màu (Khối H), Mỹ thuật 2 (Khối V), Ôn thi cấp tốc (tháng 3–5). Học thử miễn phí.
 GIÁO VIÊN: ${GIAO_VIEN.map(g => `${g.ten} (${g.vaiTro}${g.truong ? ", " + g.truong : ""})`).join("; ")}.
 HOẠ CỤ: lớp KHÔNG bán sẵn, chỉ nhận đặt trước rồi mua hộ vào thứ Bảy hoặc sáng thứ Hai. Học viên đặt ở Tổng quan → Hoạ cụ, trước 21h hôm trước ngày mua. Đặt xong anh báo giá bán trong Trao đổi, có giá rồi mới chuyển khoản. Giá tham khảo: ${hoaCuText()}.
-HẠNG (RANK) trên web: F→E→D→C→B→A→S→SS→SSS→SSS+, kiếm XP bằng đi học (+10/buổi), nộp bài (+15), bài ≥8 điểm (+10), bài lên Bài vẽ nổi bật (+100, Top 1 thêm +25). Từ hạng A mỗi hạng cần thêm 2.000 XP.
+HẠNG (RANK) trên web: F→E→D→C→B→A→S→SS→SSS→SSS+, kiếm XP bằng đi học (+10/buổi), nộp bài (+15), bài ≥8 điểm (+10), xong một buổi giáo trình (+5). Từ hạng A mỗi hạng cần thêm 2.000 XP.
 BÀI TẬP: anh chị chấm 3 tiêu chí hình cơ bản, sắc độ, tổng thể; chưa đạt tiêu chí nào thì phải làm lại và bấm "Nộp lại".
 HỌC PHÍ: không công bố trên web vì tuỳ khoá, số buổi và ưu đãi từng đợt; để lại SĐT hoặc nhắn Zalo ${ZALO_HT} để anh chị báo đúng mức và ưu đãi hiện có. Học thử 1 tuần, không học tiếp thì không mất phí; nếu học tiếp, học phí tính từ ngày đầu học thử.
 ƯU ĐÃI HIỆN TẠI: học thử MỘT TUẦN ưu đãi, có tặng HỘP TÚI BÚT. Đây là ưu đãi trước mắt; các ưu đãi khác sẽ cập nhật sau. Nếu khách hỏi thêm về ưu đãi thì nói đúng những gì trên và mời để lại SĐT để anh chị báo chi tiết, không tự bịa thêm.
@@ -82,7 +82,8 @@ KIẾN THỨC LỚP:
 BÁO GIÁ HOẠ CỤ: nói combo trước (người mới: bộ bút chì), rồi món lẻ chia nhóm hình hoạ, giấy, màu vẽ, dụng cụ vẽ màu, Mỹ thuật 2; lớp học màu dùng bộ Pentel, màu bột chỉ nói khi được hỏi; chỉ ghi tên và giá từng món, không tự cộng tổng.
 ${kienThuc()}`;
 
-/* ---------- Câu trả lời có sẵn (khi chưa bật AI) ---------- */
+/* ---------- Câu trả lời có sẵn (khi chưa bật AI) ----------
+   hv: 0 là câu mà hoi-dap.js đã trả lời học viên bằng số liệu thật, chỉ dùng cho anh chị */
 const P = (...x) => x.map(t => `<p>${t}</p>`).join("");
 const UL = ds => `<ul>${ds.map(t => `<li>${t}</li>`).join("")}</ul>`;
 const CAU = [
@@ -93,8 +94,8 @@ const CAU = [
   { k: ["hoa cu", "can mua", "mua gi", "dung cu", "but chi", "mau bot", "giay", "tay"], t: () => goiYHoaCu() },
   { k: ["truong", "kien truc", "mtcn", "my thuat cong nghiep", "xay dung", "su pham", "dhqg"], t: () => P(`Các trường học viên lớp hay thi:`) + UL(Object.values(TRUONG).map(v => esc(v.ten))) + P(`Xem điểm anh chị đi trước ở <a href="#bang-vang">Bảng vàng</a> — nhìn mà thèm, thèm thì vẽ.`) },
   { k: ["giao vien", "thay co", "ai day", "tro giang"], t: () => P(`Đội hình anh chị:`) + UL(GIAO_VIEN.map(g => `<b>${esc(g.ten)}</b>${g.vaiTro ? ` · ${esc(g.vaiTro)}` : ""}`)) + P(`Toàn người từng ngồi đúng ghế bạn đang ngồi, đừng hòng giấu bài xấu nha.`) },
-  { k: ["rank", "hang", "xp", "len hang", "thanh tuu"], t: () => P(`Cách kiếm XP để leo rank:`) + UL([`Đi học: <b>+10</b>/buổi`, `Nộp bài: <b>+15</b>`, `Bài ≥ 8 điểm: <b>+10</b>`, `Lên Bài vẽ nổi bật: <b>+100</b> (Top 1 thêm +25)`]) + P(`Từ hạng A, mỗi hạng cần thêm <b>2.000 XP</b> — phải cày thật. Bấm vào huy hiệu rank để xem bảng đầy đủ.`) },
-  { k: ["lam lai", "nop lai", "chua dat", "bai tap", "nop bai"], t: () => P(`Bài bị trả về là do chưa đạt 1 trong 3 tiêu chí:`) + UL([`Hình cơ bản`, `Sắc độ`, `Tổng thể`]) + P(`Vẽ lại đúng chỗ anh chị nhắc rồi bấm <b>Nộp lại</b> ở mục <a href="#bai-tap">Bài tập</a>.`, `Bị trả bài không xấu, không làm lại mới xấu 😤`) },
+  { hv: 0, k: ["rank", "hang", "xp", "len hang", "thanh tuu"], t: () => P(`Cách kiếm XP để leo rank:`) + UL([`Đi học: <b>+10</b>/buổi`, `Nộp bài: <b>+15</b>`, `Bài ≥ 8 điểm: <b>+10</b>`, `Xong một buổi giáo trình: <b>+5</b>`]) + P(`Từ hạng A, mỗi hạng cần thêm <b>2.000 XP</b> — phải cày thật. Bấm vào huy hiệu rank để xem bảng đầy đủ.`) },
+  { hv: 0, k: ["lam lai", "nop lai", "chua dat", "bai tap", "nop bai"], t: () => P(`Bài bị trả về là do chưa đạt 1 trong 3 tiêu chí:`) + UL([`Hình cơ bản`, `Sắc độ`, `Tổng thể`]) + P(`Vẽ lại đúng chỗ anh chị nhắc rồi bấm <b>Nộp lại</b> ở mục <a href="#bai-tap">Bài tập</a>.`, `Bị trả bài không xấu, không làm lại mới xấu 😤`) },
   // Từ khoá chào có dấu cách đứng trước để chỉ khớp đầu từ ("hi " từng khớp nhầm vào chữ "nhỉ" → "nhi ").
   { k: [" chao", " hello", " hi ", " hi!", " alo", " hey"], t: () => khach()
     ? P(`Dạ em chào anh/chị ạ! Em là tư vấn viên của lớp.`, `Anh/chị muốn hỏi về <b>khoá học, lịch học, học phí</b> hay <b>học thử 1 tuần</b> ạ?`)
@@ -103,7 +104,7 @@ const CAU = [
   { k: ["ve dep khong", "ve co dep", "ve xau khong", "co nang khieu khong", "gioi khong", "dinh khong"], t: () => P(`Đẹp hay không Chì chịu, Chì chỉ là cây bút chì thôi chứ có phải giám khảo đâu 😏`) + UL([`Muốn biết thật thì nộp bài cho anh chị chấm — xem nhận xét ở mục <a href="#bai-tap">Bài tập</a>.`, `So bài tuần này với bài tuần trước, thấy khác là đang tiến bộ rồi.`]) + P(`Tự khen không ăn thua, bài đẹp lên theo thời gian mới ăn thua 🎨`) },
   { k: ["chi la ai", "ten chi la gi", "chi la gi", "ai tao ra chi", "chi co phai ai"], t: () => P(`Chì là trợ lý của Lớp Vẽ Thạch Thất nè — cây bút chì biết chat, không biết vẽ 😄`) + P(`Hỏi Chì về lịch học, bài tập, khối thi hay hoạ cụ là đúng bài nhất.`) },
   { k: ["luoi", "chan", "nan", "met", "kho qua", "khong ve duoc"], t: () => P(`Ai mà chẳng có ngày muốn ném bút chì đi.`) + UL([`Hẹn giờ <b>20 phút</b>, vẽ đúng 20 phút thôi.`, `Xong rồi mới tính tiếp.`]) + P(`Bài xấu hôm nay là bậc thang cho bài đẹp tuần sau. Chì tin bạn làm được 💪`) },
-  { k: ["bai tap", "bai ve tuan nay", "lam bai gi", "giao bai"], t: () => P(`Bài tập tuần này em xem ở mục <b>Bài tập</b> trong Tài khoản nha:`) + UL(['Đọc kỹ đề và số bài cần nộp.', 'Chụp ảnh đủ sáng, không lệch khung rồi đăng lên web.', 'Có chỗ chưa hiểu thì ghi lại để hỏi anh chị buổi học tới.']) + P(`Bài nào làm xong thì nhớ đánh dấu, để Chì còn theo dõi tiến độ của em 📚`) },
+  { hv: 0, k: ["bai tap", "bai ve tuan nay", "lam bai gi", "giao bai"], t: () => P(`Bài tập tuần này em xem ở mục <b>Bài tập</b> trong Tài khoản nha:`) + UL(['Đọc kỹ đề và số bài cần nộp.', 'Chụp ảnh đủ sáng, không lệch khung rồi đăng lên web.', 'Có chỗ chưa hiểu thì ghi lại để hỏi anh chị buổi học tới.']) + P(`Bài nào làm xong thì nhớ đánh dấu, để Chì còn theo dõi tiến độ của em 📚`) },
   { k: ["sua bai", "nhan xet bai", "bai bi sai", "sua the nao", "phe bai"], t: () => P(`Muốn sửa bài cho nhanh tiến bộ, em làm theo 3 bước:`) + UL(['<b>Tìm một lỗi lớn nhất</b>: tỷ lệ, bố cục hay sắc độ.', '<b>Sửa đúng lỗi đó</b> trên bài cũ, đừng vẽ lại từ đầu ngay.', '<b>So sánh</b> bài trước và bài sau, rồi mang tới hỏi anh chị nếu còn vướng.']) + P(`Sửa một chỗ cho thật kỹ vẫn tốt hơn sửa mười chỗ qua loa 😉`) },
   { k: ["tuong thach cao", "ve tuong", "ve tuong the nao", "tuong ve"], t: () => P(`Vẽ tượng thạch cao, em nhớ 3 điều:`) + UL(['<b>Dựng khối trước</b>: vẽ khối lớn, bỏ chi tiết, rồi mới đến đường nét.', '<b>Tìm đường sáng tối chính</b> trước khi tô, đừng tô từng mảng rời rạc.', '<b>Kiểm tra tỷ lệ</b> bằng cách so đầu, mũi và mắt với khung hình.']) + P(`Vẽ chậm mà chắc, tượng sẽ tự lên hình 🗿`) },
   { k: ["cham the nao", "cham bai", "tieu chi cham", "diem bai", "cham diem"], t: () => P(`Bài được chấm dựa trên các tiêu chí chính:`) + UL(['Bố cục và tỷ lệ.', 'Hình khối và đường nét.', 'Sắc độ, độ sáng tối và sự chỉn chu.']) + P(`Điểm của từng bài anh chị sẽ ghi trong nhận xét. Em có thắc mắc về điểm nào thì hỏi Chì nhé.`) },
@@ -149,7 +150,7 @@ function traLoiSan(q) {
   if (/luoi/.test(b)) return P('Lười thì nhận, nhưng đừng để cây bút chăm nằm hơn bạn chăm vẽ 😏') + UL(['Chọn đúng một lỗi anh chị nhắc trong bài gần nhất.', 'Hẹn 20 phút sửa phần đó, không cần ôm cả bài cùng lúc.', 'Chụp kết quả hoặc mang tới buổi học để anh chị kiểm tra.']) + P(hocTap?.quaHan ? `Web đang ghi nhận <b>${hocTap.quaHan}</b> bài quá hạn chưa đánh dấu nộp. Làm một bài trước, nếu đã nộp rồi thì cập nhật lại nhé.` : 'Làm xong một phần rồi quay lại, Chì cổ vũ tiếp.');
   if (/met|nan|chan|buon|ap luc/.test(b)) return P('Có hôm mệt hoặc nản là bình thường, Chì không cà khịa chuyện này đâu.') + UL(['Nghỉ một chút, rồi chọn phần nhỏ vừa sức để làm.', 'Nếu đang mắc lỗi, mang bài hỏi anh chị một chỗ cụ thể.', 'Nếu lịch quá tải, trao đổi với anh Bình để điều chỉnh.']);
   const lap = lichSu.filter(t => t.role === 'user' && bo(t.text).trim() === bo(q).trim()).length;
-  const hit = CAU.map(c => ({ c, n: c.k.filter(k => b.includes(k)).length })).filter(x => x.n).sort((a, b2) => b2.n - a.n)[0];
+  const hit = CAU.filter(c => c.hv !== 0 || nguoi?.vaiTro !== "hv").map(c => ({ c, n: c.k.filter(k => b.includes(k)).length })).filter(x => x.n).sort((a, b2) => b2.n - a.n)[0];
   if (hit) return hit.c.t() + (lichSu.filter(t => t.role === "user").length > 10 && lap > 1 ? P("Câu này quay lại như bài chưa sửa vậy 😏 Chì trả lời tiếp nè; bạn đang vướng cụ thể ở ý nào?") : "");
   // Tin nhắn ngắn kiểu bắt chuyện (ê, ơi, hihi, ...) không khớp từ khoá nào: đáp lại tự nhiên thay vì đẩy qua Zalo ngay,
   // để dành lời mời nhắn anh Bình cho câu hỏi thật sự ngoài tầm Chì.
@@ -168,6 +169,7 @@ function traLoiSan(q) {
     ];
     return DUA[Math.abs(soTu + q.length) % DUA.length];
   }
+  if (nguoi?.vaiTro === "hv") return "";   // để khongBiet() gợi ý câu gần nhất
   return P(lichSu.filter(t => t.role === 'user').length > 10 && lap > 1 ? 'Hỏi xoáy hơn 10 câu rồi mà cây bút chưa được lên sóng 😏 Chốt giúp Chì một vấn đề học vẽ cụ thể nhé.' : `Câu này hơi khó với cái đầu bút chì của Chì 😅`, `Chì rành nhất: <i>lịch học, lịch thi, khối H/V, trường, hoạ cụ, rank</i>.`, `Còn lại nhắn anh Bình qua Zalo <b>${esc(ZALO_HT)}</b> cho chắc nha.`);
 }
 
@@ -408,9 +410,11 @@ function dung() {
     if (b.dataset.tab === "bt") veBT();
     if (b.dataset.tab === "dk") veDK();
   });
-  chat.addEventListener("click", e => { const b = e.target.closest("[data-muc]"); if (b) moMuc(b.dataset.muc); });
+  chat.addEventListener("click", e => { const b = e.target.closest("[data-muc],[data-hoi],[data-nop-nhanh]"); if (!b) return;
+    if (b.dataset.hoi) return hoi(b.dataset.hoi); if (b.dataset.muc) return moMuc(b.dataset.muc);
+    chat.hidden = true; $("#tl-chat-nut").setAttribute("aria-expanded", "false"); });   // nút nộp bài: đóng khung chat, app.js mở khung nộp ảnh
   // Bàn phím điện thoại bật lên: co khung chat vào phần màn hình còn lại, ô nhập luôn nằm trên bàn phím
-  $("#tl-nd").addEventListener("focus", () => { [80, 300, 600].forEach(t => setTimeout(() => { if (!chat.hidden) { datKhung(chat); $("#tl-tin").scrollTop = $("#tl-tin").scrollHeight; } }, t)); });
+  $("#tl-nd").addEventListener("focus", () => { const dem = lichSu.length; [80, 300, 600].forEach(t => setTimeout(() => { if (!chat.hidden) { datKhung(chat); if (dem === lichSu.length) $("#tl-tin").scrollTop = $("#tl-tin").scrollHeight; } }, t)); });
   $("#tl-go").addEventListener("submit", e => { e.preventDefault(); const q = $("#tl-nd").value.trim(); if (q) { $("#tl-nd").value = ""; hoi(q); } });
   veGoi();
 }
@@ -502,7 +506,7 @@ function ganKeo(cum, ...khung) {
   requestAnimationFrame(() => datCum(cum));
 }
 function veGoi() {
-  const g = nguoi?.vaiTro === "ql" && window.__quanGia ? window.__quanGia.goi() : khach() ? ["Học phí thế nào?", "Con chưa biết vẽ học được không?", "Lớp online khi nào mở?", "Lịch học", "Lịch thi năm 2027?", "Khối H hay Khối V?", "Hoạ cụ cần chuẩn bị gì?"] : ["Nộp bài ở đâu?", "Lịch học tuần này?", "Hoạ cụ cần mua gì?", "Lịch thi dự kiến?", "Lên rank thế nào?", "Bài tập tuần này?", "Cách sửa bài vẽ?", "Vẽ tượng thạch cao thế nào?", "Tiến độ học của em?", "Bài này được chấm thế nào?", "Mẹo vẽ bố cục?"];
+  const g = nguoi?.vaiTro === "ql" && window.__quanGia ? window.__quanGia.goi() : khach() ? ["Học phí thế nào?", "Con chưa biết vẽ học được không?", "Lớp online khi nào mở?", "Lịch học", "Lịch thi năm 2027?", "Khối H hay Khối V?", "Hoạ cụ cần chuẩn bị gì?"] : nguoi?.vaiTro === "hv" ? ["Em cần làm gì?", "Tình hình học của em?", "Em học tới đâu rồi?", "Điểm của em?", "Hôm nay có học không?", "Em hay sai gì?", "Em vắng mấy buổi?", "Nộp bài thế nào?", "Đặt hoạ cụ thế nào?", "Lịch học tuần này?", "Đổi mật khẩu thế nào?", "Em hạng mấy?", "Chì làm được gì?"] : ["Nộp bài ở đâu?", "Lịch học tuần này?", "Hoạ cụ cần mua gì?", "Lịch thi dự kiến?", "Lên rank thế nào?", "Bài tập tuần này?", "Cách sửa bài vẽ?", "Vẽ tượng thạch cao thế nào?", "Tiến độ học của em?", "Bài này được chấm thế nào?", "Mẹo vẽ bố cục?"];
   $("#tl-goi").innerHTML = g.map(t => `<button type="button">${esc(t)}</button>`).join("");
   $("#tl-goi").querySelectorAll("button").forEach(b => b.onclick = () => { if (!b.textContent.endsWith(":")) return hoi(b.textContent); const o = $("#tl-nd"); o.value = b.textContent + " "; o.focus(); });
 }
@@ -514,6 +518,10 @@ function chao() {
   if (khach()) { themTin(true, `Chào anh/chị và các bạn! Em là <b>tư vấn viên của Lớp Vẽ Thạch Thất</b> 🎨<br>Em giải đáp mọi câu hỏi về khoá học, lịch học, khối H/V, trường thi và học thử <b>miễn phí</b>. Anh/chị cho em hỏi con đang học lớp mấy và muốn thi khối nào ạ?`); return; }
   const ten = (nguoi && nguoi.ten) ? esc(nguoi.ten.split(" ").slice(-1)[0]) : "đồng chí hoạ sĩ";
   if (nguoi?.vaiTro === "ql") return themTin(true, `Chào anh ${ten}! Anh nhắn việc như nói chuyện, Chì hiện ra sẽ làm gì, anh bấm <b>Làm luôn</b> thì mới lưu.<ul><li>Linh dạy thay Đức tối mai</li><li>Bỏ ca sáng Chủ nhật ở Kim Quan</li><li>Lớp nghỉ ngày 1/1</li><li>Thông báo: mai lớp vẽ tượng</li></ul>`);
+  if (nguoi?.vaiTro === "hv") {
+    const t = themTin(true, `<p>Chào ${ten}! <b>Bé Chì</b> đây ✏️ Hỏi Chì em cần làm gì, học tới đâu, điểm bao nhiêu, hay cách dùng web đều được.</p>${luoiMuc(mucCua("hv").filter(m => m.chinh))}`), mail = nguoi.mail;
+    layHoiDap().then(m => { const c = nguoi?.mail === mail && m?.chaoEm(window.__emHoc?.()); if (c) t.querySelector("p").insertAdjacentHTML("afterend", `<p class="tl-viec">${dam(c)}</p>`); }); return;
+  }
   themTin(true, `Chào ${ten}! <b>Bé Chì</b> đây ✏️ Tìm mục nào thì bấm nút bên dưới, hoặc gõ kiểu “nộp bài ở đâu”, Chì đưa tới tận nơi. Hỏi về bài vẽ, lịch thi, tiến độ học cũng được nha!${luoiMuc(mucCua(vaiTro()).filter(m => m.chinh))}`);
 }
 /* Định dạng câu trả lời AI: đoạn ngắn, gạch đầu dòng, in đậm */
@@ -539,6 +547,15 @@ async function hoi(q) {
   try {
   themTin(false, esc(q));
   lichSu.push({ role: "user", text: q });
+  if (/ (khong muon song|k muon song|ko muon song|khong thiet song|tu tu|tu sat|tu hai|tu lam dau|ket thuc cuoc doi|(?<!(met|kho|nong|doi|nhieu|chan|lanh|buon ngu) )muon chet) /.test(` ${bo(q).replace(/[^a-z0-9]+/g, " ")} `)) {   // chuyện nặng: không đùa, đưa tới người thật
+    const t = themTin(true, P("Chì nghe em. Chuyện này quan trọng hơn bài vở nhiều, và em không phải chịu một mình.", "Em nói ngay với bố mẹ, anh chị ở lớp hoặc một người lớn em tin. Muốn nói với người lạ thì gọi <b>111</b>, tổng đài bảo vệ trẻ em, miễn phí, trực cả ngày đêm. Thấy mình đang không an toàn thì gọi <b>115</b> hoặc ra chỗ có người ngay.") + `<div class="tl-muc mot">${nguoi ? nutMuc(MUC.find(x => x.id === "tin"), "Nhắn anh chị ngay") : `<a class="tl-lich-nut chinh" href="tel:111">Gọi 111</a>`}</div>`); lichSu.push({ role: "model", text: t.textContent }); return;
+  }
+  let hd = null;
+  if (nguoi?.vaiTro === "hv" && !baiDuocHoi(q)) {   // học viên: Chì trả lời từ dữ liệu của chính em và cách dùng web, không cần AI
+    hd = await layHoiDap(); if (nguoi?.mail !== taiKhoan) return; const h = hd?.hieu(q), duong = hoiDuong(q, "hv") && !/ (den|toi|sai|loi|yeu|kem|dat|xau) (o )?(dau|cho nao) /.test(" " + bo(q).replace(/[^a-z0-9]+/g, " ") + " ");
+    const coMuc = duong && timMuc(q, "hv").length;   // hỏi "ở đâu" mà có đúng mục thì chỉ đường; việc nhiều bước thì chỉ cả các bước
+    if (h?.ma && !(coMuc && (h.ma.startsWith("tra") || !hd.traLoiEm(q, null)?.ol))) { const a = hd.traLoiEm(q, window.__emHoc?.()); if (a) { const t = veDap(a, h.chac ? [] : hd.goiYGan(q).slice(1, 3)); lichSu.push({ role: "model", text: t.textContent }); return; } }
+  }
   if (hoiDuong(q, vaiTro())) { const ds = timMuc(q, vaiTro()); if (ds.length) { const html = chiDuong(ds); themTin(true, html); lichSu.push({ role: "model", text: html.replace(/<[^>]*>/g, " ") }); return; } }
   if (nguoi?.vaiTro === "ql" && window.__quanGia) { let el = null; try { el = await window.__quanGia(q); } catch (e) { console.warn("Quản gia:", e); } if (nguoi?.mail !== taiKhoan) return; if (el) { const t = themTin(true, ""); t.classList.add("qg-bub"); t.append(el); $("#tl-tin").scrollTop = $("#tl-tin").scrollHeight; lichSu.push({ role: "model", text: el.textContent }); return; } }
   if (hoiDo(q)) { const html = nhanXetHocTap(); themTin(true, html); lichSu.push({ role: 'model', text: html.replace(/<[^>]*>/g, ' ') }); return; }
@@ -561,20 +578,46 @@ Câu hỏi người dùng: ${q}`);
       return;
     } catch (e) {
       aiChat = null; const m = String(e && e.message);
-      if (/permission|403|api.*not.*(enabled|used)|billing/i.test(m)) aiLoi = true;            // chưa bật AI: dùng câu trả lời sẵn
+      if (/permission|40[13]|app.?check|api.*not.*(enabled|used)|billing/i.test(m)) aiLoi = true;            // chưa bật AI: dùng câu trả lời sẵn
       else if (/429|quota|resource.*exhausted/i.test(m)) { cho.dataset.ban = 1; }               // nhiều người hỏi cùng lúc: trả lời sẵn lần này
     }
   }
   await new Promise(resolve => setTimeout(resolve, 300));
   if (nguoi?.mail !== taiKhoan) { cho.remove(); return; }
   cho.classList.remove("dang");
-  const html = traLoiSan(q);
+  if (nguoi?.vaiTro === "hv" && !baiDuocHoi(q)) {   // câu chuyên môn: lấy đúng phần trong giáo trình của lớp
+    let g = null; try { g = await window.__traGT?.(q); } catch (e) { console.warn("Tra giáo trình:", e); } if (nguoi?.mail !== taiKhoan) { cho.remove(); return; }
+    if (g) { veGT(cho, g); lichSu.push({ role: "model", text: cho.textContent }); return; }
+  }
+  const html = traLoiSan(q) || khongBiet(q, hd);
   cho.innerHTML = (cho.dataset.ban ? `<small class="tl-ban">Chì đang bị hỏi dồn quá, trả lời nhanh bản có sẵn nha:</small><br>` : "") + html;
   lichSu.push({ role: 'model', text: html.replace(/<[^>]*>/g, ' ') });
   if (/hoa cu|mua/.test(bo(q))) themNutMua(cho);
   moiDK(cho); themNutMuc(cho, q);
   $("#tl-tin").scrollTop = $("#tl-tin").scrollHeight;
   } finally { dangTraLoi = false; }
+}
+/* ---------- Trả lời học viên: tình hình của em, cách dùng web (luật và câu mẫu ở hoi-dap.js, cau-mau.js) ---------- */
+let hoiDapM = null;
+const layHoiDap = async () => { try { return hoiDapM ||= await import("./hoi-dap.js?v=20261225m"); } catch (e) { return null; } };
+const dam = t => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>"), nutHoi = ds => ds.length ? `<div class="tl-chon">${ds.map(x => `<button type="button" data-hoi="${esc(x)}">${esc(x)}</button>`).join("")}</div>` : "";
+function veDap(a, khac = []) {
+  const li = ds => ds.map(x => `<li>${dam(x)}</li>`).join(""), muc = (a.muc || []).map(id => MUC.find(m => m.id === id)).filter(Boolean);
+  const t = themTin(true, (a.p || []).map(x => `<p>${dam(x)}</p>`).join("") + (a.ol?.length ? `<ol>${li(a.ol)}</ol>` : "") + (a.ul?.length ? `<ul>${li(a.ul)}</ul>` : "") + (a.cuoi?.trim() ? `<p>${dam(a.cuoi.trim())}</p>` : "")
+    + (a.nop ? `<button type="button" class="tl-lich-nut chinh tl-nut-mua" data-nop-nhanh="${esc(a.nop.id)}">📷 ${esc(a.nop.chu)}</button>` : "")
+    + (muc.length === 1 && !a.nop ? `<div class="tl-muc mot">${nutMuc(muc[0], "Mở " + muc[0].ten)}</div>` : muc.length ? luoiMuc(muc) : "") + (khac.length ? `<p class="tl-khac">Hay em hỏi:</p>` + nutHoi(khac) : ""));
+  const o = $("#tl-tin"), cau = t.previousElementSibling || t;   // trả lời dài thì đứng ở câu hỏi, em đọc từ đầu
+  o.scrollTo({ top: Math.min(o.scrollHeight - o.clientHeight, cau.getBoundingClientRect().top - o.getBoundingClientRect().top + o.scrollTop - 8), behavior: "instant" });
+  return t;
+}
+function veGT(el, g) {
+  el.innerHTML = `<p>Phần này học ở chuyên đề <b>${esc(g.phan)}</b>, môn ${esc(g.mon)}, ${g.so} buổi.${g.y.length ? " Ý cần nhớ:" : ""}</p>${g.y.length ? `<ul>${g.y.map(([a, b]) => `<li><b>${esc(a)}:</b> ${esc(b.length > 220 ? b.slice(0, 217).trimEnd() + "…" : b)}</li>`).join("")}</ul>` : ""}${g.con ? `<p>Còn ${g.con} ý nữa trong giáo trình. Vướng chỗ nào thì mang bài hỏi anh chị.</p>` : ""}`;
+  const b = document.createElement("button"); b.type = "button"; b.className = "tl-lich-nut chinh tl-nut-mua"; b.textContent = `📖 Mở chuyên đề ${g.phan}`;
+  b.onclick = () => { $("#tl-chat").hidden = true; $("#tl-chat-nut").setAttribute("aria-expanded", "false"); g.mo(); }; el.append(b); $("#tl-tin").scrollTop = $("#tl-tin").scrollHeight;
+}
+function khongBiet(q, m) {
+  const gan = m?.goiYGan(q) || [];
+  return P(gan.length ? "Chì chưa chắc em hỏi gì. Có phải câu này không?" : "Câu này Chì không biết chắc nên không nói bừa. Em nhắn anh chị, hoặc thử hỏi:") + nutHoi(gan.length ? gan : ["Em cần làm gì?", "Tình hình học của em thế nào?", "Chì làm được gì?"]) + `<div class="tl-muc mot">${nutMuc(MUC.find(x => x.id === "tin"), "Hỏi anh chị")}</div>`;
 }
 /* ---------- Chỉ đường: nút mở thẳng mục trên web (danh sách mục ở chi-duong.js) ---------- */
 const nutMuc = (m, chu = m.ten) => `<button type="button" data-muc="${m.id}"><i aria-hidden="true">${m.icon}</i><span>${esc(chu)}</span></button>`;
@@ -593,6 +636,7 @@ function moMuc(id) {
   const m = MUC.find(x => x.id === id); if (!m) return;
   $("#tl-chat").hidden = true; $("#tl-chat-nut").setAttribute("aria-expanded", "false");
   if (m.hoaCu && window.__hoaCu?.mo()) return;
+  if (m.album) { const b = document.createElement("button"); b.dataset.album = ""; b.hidden = true; document.body.append(b); b.click(); b.remove(); return; }
   if (location.hash === m.link) dispatchEvent(new HashChangeEvent("hashchange"));   // đang ở đúng trang nhưng đã cuộn đi chỗ khác
   diDen(m);
 }
@@ -733,7 +777,7 @@ function hopVaiTro() {
   $('#tl-chat [data-tab="bt"]').hidden = nguoi?.vaiTro !== "hv"; veBT();
   $('#tl-chat [data-tab="dk"]').hidden = !k; $('#tl-chat [data-tab="tim"]').hidden = k; veTim();
   const dang = $('#tl-chat [data-tab][aria-selected="true"]'); if (dang && dang.hidden) $('#tl-chat [data-tab="hoi"]').click();
-  $("#tl-nd").placeholder = k ? "Hỏi về khoá học, học phí, lịch học…" : ql ? "Giao việc hoặc hỏi lịch dạy…" : "Hỏi Chì về lớp, khối thi, hoạ cụ…";
+  $("#tl-nd").placeholder = k ? "Hỏi về khoá học, học phí, lịch học…" : ql ? "Giao việc hoặc hỏi lịch dạy…" : nguoi?.vaiTro === "hv" ? "Gõ câu hỏi cho Chì…" : "Hỏi Chì về lớp, khối thi, hoạ cụ…";
   veGoi();
 }
 // Khách vừa mở web: hiện ngay nút chat tư vấn (không chờ đăng nhập)

@@ -5552,3 +5552,8 @@ main:not(#v-home) .dtn-to h2{margin:26px 0 2px;text-align:center;text-transform:
 .dtn-cham{margin:16px 0 0;padding:16px clamp(16px,4vw,28px);border:1px solid var(--rule);border-radius:16px;background:var(--sheet);color:var(--ink)}.dtn-cham h4{margin:0 0 6px;font:700 1.05rem var(--f-body)}.dtn-cham table{width:100%;border-collapse:collapse}.dtn-cham :is(th,td){padding:9px 0;border:0;border-bottom:1px solid var(--rule);background:none;color:inherit;font:400 1rem/1.45 var(--f-body);text-align:left;text-transform:none;letter-spacing:0}.dtn-cham td{width:3.5em;text-align:right;font-weight:700}.dtn-cham p{margin:10px 0 0;font-size:.92rem;line-height:1.55;color:var(--graphite)}
 /* Bé Chì trả lời hoạ cụ: món lẻ gập theo nhóm */
 .tl-hc{border-top:1px solid rgba(255,255,255,.14)}.tl-hc summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;cursor:pointer;font-weight:600}.tl-hc small{font-weight:400}.tl-hc ul{margin-top:0}
+/* Bé Chì trả lời học viên: câu gợi ý để bấm, việc gấp nhất trong lời chào */
+.tl-chon{display:grid;gap:6px;margin-top:8px}.tl-chon button{min-height:44px;padding:8px 12px;border:1px solid rgba(127,209,255,.4);border-radius:12px;background:rgba(127,209,255,.08);color:#d9f1ff;font:600 .88rem/1.35 var(--f-body);text-align:left;cursor:pointer}
+.tl-khac{margin-top:10px;font-size:.84rem;color:rgba(238,241,246,.72)}.tl-bub .tl-viec{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:rgba(255,207,58,.12)}
+.tl-bub .tl-nut-mua{min-height:44px}
+body:has(#tl-chat:not([hidden])) #toast{top:calc(10px + env(safe-area-inset-top,0px));bottom:auto} /* đang chat với Chì thì thông báo hiện ở trên, không che câu trả lời */

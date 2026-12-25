@@ -119,7 +119,7 @@ const sauKhungDau = fn => requestAnimationFrame(() => requestAnimationFrame(() =
   if ("requestIdleCallback" in window) window.requestIdleCallback(fn, { timeout: 2000 });
   else setTimeout(fn, 150);
 }));
-const troLyPromise = new Promise(resolve => sauKhungDau(() => resolve(import("./tro-ly.js?v=20261225i"))))
+const troLyPromise = new Promise(resolve => sauKhungDau(() => resolve(import("./tro-ly.js?v=20261225m"))))
   .catch(e => console.warn("Chưa tải được trợ lý", e));
 // Vận hành lớp: chỉ tải khi đã đăng nhập vào học
 let vanHanhP = null, vanHanhM = null;
@@ -1380,7 +1380,7 @@ let veLoTrinh = () => {};
     const mo = body.querySelector("[data-lt-mo]"); if (mo) mo.onclick = () => { khoaMuon = khoa.split(" · ")[0]; if (lessonId) dongBai(true); lessonId = null; gtLoc = "tat"; location.hash = "#giao-trinh"; requestAnimationFrame(renderLessons); };
   };
   // Giáo trình nặng khoảng 100 KB nên chỉ tải khi kéo tới mục này
-  const nap = () => tai = tai || import("./theo-buoi.js?v=20261224g").then(m => { mod = m; buoiMod = buoiMod || m; ve(); }).catch(() => { tai = null; body.innerHTML = `<p>Chưa tải được lộ trình. <button type="button" class="btn small" data-lt-lai>Tải lại</button></p>`; body.querySelector("[data-lt-lai]").onclick = nap; });
+  const nap = () => tai = tai || import("./theo-buoi.js?v=20261225m").then(m => { mod = m; buoiMod = buoiMod || m; ve(); }).catch(() => { tai = null; body.innerHTML = `<p>Chưa tải được lộ trình. <button type="button" class="btn small" data-lt-lai>Tải lại</button></p>`; body.querySelector("[data-lt-lai]").onclick = nap; });
   veLoTrinh = () => { if (mod && !$("#lo-trinh").hidden) ve(); };
   const moThe = () => { if (location.hash === "#lo-trinh") { $("#lt-wrap").open = true; nap(); } };
   addEventListener("hashchange", moThe);
@@ -2510,7 +2510,7 @@ function renderLessons() {
   const cap = khoaDuocCap(), csGT = MON_HOC.map(m => m.khoa).concat(csAll.filter(c => !monCua(c)));
   let cs = isTeacher ? csGT : csGT.filter(c => cap.some(k => cungMon(k, c)));
   if (!cs.length) cs = csGT;
-  if (khoaMuon && csAll.length) { const k = cs.find(c => goc(c) === khoaMuon); if (k) course = k; khoaMuon = null; }
+  if (khoaMuon && (csAll.length || monCua(khoaMuon))) { const k = cs.find(c => goc(c) === khoaMuon); if (k) course = k; khoaMuon = null; }
   const hien = lessons.filter(l => cs.includes(l.khoa));
   // Quản lý luôn thấy khung này: lần đầu để nạp, về sau để cập nhật bài có sẵn (bài tự thêm không bị đụng tới).
   $("#seed-box").hidden = !isAdmin;
@@ -2638,7 +2638,7 @@ async function napNoiDungBuoi(tep) {
   const st = $("#nd-buoi-st"); st.textContent = "Đang kiểm tra tệp…";
   try {
     const chuoi = await tep.text(); let d = null; try { d = JSON.parse(chuoi); } catch (e) {}
-    buoiMod = buoiMod || await import("./theo-buoi.js?v=20261224g");
+    buoiMod = buoiMod || await import("./theo-buoi.js?v=20261225m");
     if (!buoiMod.hopLe(d)) { st.textContent = "Tệp này không phải tệp nội dung giáo trình. Chọn lại đúng tệp."; return; }
     if (chuoi.length > 600000) { st.textContent = "Tệp quá lớn, chưa nạp được."; return; }
     await timed("Nạp nội dung theo buổi", setDoc(doc(db, "giaotrinh", "_lotrinh"), { json: chuoi, luc: Date.now(), nguoi: mail }));
@@ -3478,7 +3478,7 @@ document.addEventListener("click", e => { const a = e.target.closest?.("[data-dt
 let dsBuoiNhac = null, tomTatNhac = null, dsBuoiTai = null;
 function taiDsBuoi() {
   if (dsBuoiNhac || dsBuoiTai) return;
-  dsBuoiTai = import("./theo-buoi.js?v=20261224g").then(m => { dsBuoiNhac = m.danhSachBuoi(); tomTatNhac = m.tomTat;
+  dsBuoiTai = import("./theo-buoi.js?v=20261225m").then(m => { dsBuoiNhac = m.danhSachBuoi(); tomTatNhac = m.tomTat;
     try { capNhatNhac(); } catch (e) {} if (isTeacher) try { veKiemBai(); } catch (e) {} }).catch(() => { dsBuoiTai = null; });
 }
 const baiTiepCua = p => dsBuoiNhac ? tomTatNhac(dsBuoiNhac, { buoi: (p || {}).buoi || {}, buoiDang: (p || {}).buoiDang || "" }).dang : null;
@@ -3486,7 +3486,7 @@ const baiTiepCua = p => dsBuoiNhac ? tomTatNhac(dsBuoiNhac, { buoi: (p || {}).bu
 let tdTai = null;
 function tienDoGT(khoa, p) {
   if (buoiMod) return buoiMod.tienDoMon(MON_HOC.filter(m => khoa.some(k => cungMon(k, m.khoa))), p || {});
-  tdTai = tdTai || import("./theo-buoi.js?v=20261224g").then(m => { buoiMod = buoiMod || m; [renderTiles, renderQL, renderRoster].forEach(f => { try { f(); } catch (e) { console.warn(e); } }); }).catch(() => { tdTai = null; });
+  tdTai = tdTai || import("./theo-buoi.js?v=20261225m").then(m => { buoiMod = buoiMod || m; [renderTiles, renderQL, renderRoster].forEach(f => { try { f(); } catch (e) { console.warn(e); } }); }).catch(() => { tdTai = null; });
   return null;
 }
 const ngayNopCua = p => Object.values((p || {}).baitap || {}).map(v => ngayVNCua(nopLuc(v))).filter(Boolean);
@@ -3522,7 +3522,7 @@ let theoBuoi = null, theoBuoiTai = null, theoBuoiMail = "";
 function renderTheoBuoi() {
   if (location.hash !== "#giao-trinh" || $("#gt-buoi").hidden || $("#tbuoi-body").hidden || !gtBuoi) return;
   if (!theoBuoi) {
-    theoBuoiTai = theoBuoiTai || import("./theo-buoi.js?v=20261224g").then(m => {
+    theoBuoiTai = theoBuoiTai || import("./theo-buoi.js?v=20261225m").then(m => {
       buoiMod = m;
       theoBuoi = m.taoTheoBuoi($("#tbuoi-body"), { danhDauDang: danhDauBuoiDang, cuonToi, nutNop: hid => nutNopDrive({ id: hid }), nutChua,
         nop: (hid, files, ten) => { baiBuoi[hid] = { ten, mon: MON_HOC.find(m => m.ma === gtBuoi?.ma)?.khoa || "" }; nopAnhDrive(hid, files); }, ghiNop: hid => ghiNopDrive(hid, choGhiDrive[hid]).catch(() => toast("Chưa ghi nhận được. Kiểm tra mạng rồi bấm lại.", "err")),
@@ -4447,8 +4447,8 @@ function buoiToi(coso, lichEm) {
   const now = new Date(), vn = new Date(now.getTime() + (now.getTimezoneOffset() + 420) * 60000), phut = vn.getHours() * 60 + vn.getMinutes();
   const het = ca => { const m = String(ca.gio).split(/[–-]/).pop().match(/(\d+)h(\d*)/); return m ? +m[1] * 60 + +(m[2] || 0) : 1440; };
   const i = DAYS.indexOf(todayKey());
-  for (let n = 0; n < 8; n++) {
-    const d = DAYS[(i + n) % 7];
+  for (let n = 0; n < 15; n++) {
+    const d = DAYS[(i + n) % 7]; if (ngayNghi.includes(congNgay(todayVN(), n))) continue;   // lớp nghỉ hôm đó
     for (const ca of CA_HOC) {
       if (n === 0 && het(ca) <= phut || lichEm && lichEm.length && !lichEm.includes(`${d}-${ca.ma}`)) continue;
       for (const k of dsK) { const mon = ((THOI_GIAN_BIEU[k] || {})[ca.ma] || {})[d]; if (mon) return { n, d, ca, mon, cs: k.replace("Cơ sở ", "") }; }
@@ -4601,7 +4601,7 @@ function renderDash(show) {
         ${batDau(can[0], dang) || lamTruoc(can, dang, b)}
         <section class="dash-o dash-buoi"><h2>Buổi học tiếp theo</h2>
           ${b ? `<p class="dash-mon"><span class="slot ${SLOT[b.mon] || "mt2"}">${esc(b.mon)}</span></p>
-            <ul class="dash-tt"><li>📅 ${b.n === 0 ? "Hôm nay" : b.n === 1 ? "Ngày mai" : esc(TEN_NGAY[b.d])}</li><li>📍 ${esc(b.cs)}</li><li class="num">🕒 ${esc(b.ca.gio)}</li></ul>
+            <ul class="dash-tt"><li>📅 ${b.n === 0 ? "Hôm nay" : b.n === 1 ? "Ngày mai" : esc(TEN_NGAY[b.d]) + (b.n > 6 ? ` ${ngayVN(congNgay(todayVN(), b.n))}` : "")}</li><li>📍 ${esc(b.cs)}</li><li class="num">🕒 ${esc(b.ca.gio)}</li></ul>
             ${DO_MANG[b.mon] ? `<p class="muted dash-mang">Mang theo: ${esc(DO_MANG[b.mon])}</p>` : ""}` : `<p class="muted">Chưa có lịch học.</p>`}
           <a class="dash-them" href="#lich-hoc">Xem lịch tuần →</a></section>
         ${theHomNay()}
@@ -4936,7 +4936,7 @@ const gocHC = () => HOA_CU.map(({ ma, ten, loai, gia, can }) => ({ ma, ten, loai
 const cauHinhHC = () => ({ ds: hcM ? hcM.gopDS(hcCauHinh, gocHC()) : gocHC(), ngayMua: Array.isArray(hcCauHinh.ngayMua) && hcCauHinh.ngayMua.length ? hcCauHinh.ngayMua : [6, 1], nhac: !!hcCauHinh.nhac, tinCK: String(hcCauHinh.tinCK || ""), tk: hcCauHinh.tk && hcCauHinh.tk.so ? hcCauHinh.tk : null, mess: String(hcCauHinh.mess || (LIEN_HE.fanpage || "").split("/").filter(Boolean).pop() || "") });
 const phutVN = () => { const d = new Date(Date.now() + 7 * 36e5); return d.getUTCHours() * 60 + d.getUTCMinutes(); };
 function taiHoaCu() {
-  if (!hcM && !hcTai) hcTai = import("./hoa-cu.js?v=20261225i").then(m => { hcM = m;
+  if (!hcM && !hcTai) hcTai = import("./hoa-cu.js?v=20261225m").then(m => { hcM = m;
     hcHv = m.taoDatHoaCu({ ds: () => cauHinhHC().ds, ngayMua: () => cauHinhHC().ngayMua, nghi: () => ngayNghi, tinCK: () => cauHinhHC().tinCK, tk: () => cauHinhHC().tk, mess: () => cauHinhHC().mess, ten: () => (myHv && myHv.ten) || tenToi(), nhan: guiTinLop, hom: todayVN, phut: phutVN, khoi: () => khoiOf(myHv).replace("Cơ bản", ""), don: () => myProgress.hoaCu, bg: () => myFeedback._hc, moHop, toast, veLai: () => { renderTiles(); capNhatNhac(); }, luu: luuDonHC });
     renderTiles(); capNhatNhac(); veHoaCuQL(); }).catch(() => { hcTai = null; });
   if (db && mail && (approved || isTeacher) && hcCua !== mail) { hcCua = mail; hcXong = false; taiCauHinhHC(mail); }
@@ -5041,6 +5041,30 @@ function capNhatHocTapTroLy() {
     baiTap: baiTapChoTroLy(),
     nhanXetGanNhat: diem.slice(0, 3).map(x => ({ diem: soDiem(x.diem), nhanXet: String(x.nhanXet || '').slice(0, 350) })) });
 }
+// Dữ liệu học của chính em cho Bé Chì trả lời (hoi-dap.js). Gom ngay lúc em hỏi nên luôn là số mới nhất, không gửi đi đâu
+window.__emHoc = () => {
+  if (!user || isTeacher || !approved || !myHv) return null;
+  taiHoaCu(); const hom = todayVN(), o = homNayCuaEm(), t = thongKe(myDiemdanh, myHv, myFeedback), r = tinhRank(myDiemdanh, myProgress, myFeedback, myHv.ten), b = buoiToi(myHv.coso, myProgress.lichEm), moc = mocThiCuaToi(), ngThi = moc?.ngay || ngayThiHV(myHv);
+  const dem = ks => ({ co: ks.filter(k => coMat(myDiemdanh[k])).length, vang: ks.filter(k => myDiemdanh[k] === "vang").length, phep: ks.filter(k => myDiemdanh[k] === "phep").length });
+  const bai = [...homework].sort(thuTuLam).map(h => { const fb = myFeedback[h.id], nop = myProgress.baitap[h.id], con = h.han ? ngayConLai(h.han) : null, d = fb ? soDiem(fb.diem) : null, lai = canLamLai(fb, nop);
+    return { id: h.id, ten: String(h.ten || "Bài tập"), han: h.han || "", con, nop: !!nop, tt: lai ? "lamlai" : daNopLai(fb, nop) ? "nop" : fb ? "cham" : nop ? "nop" : con !== null && con < 0 ? "tre" : "chua",
+      diem: d !== null && d >= 0 && d <= 10 ? d : null, luc: fb?.luc || 0, nx: String(fb?.nhanXet || "").trim(), loi: chuaDat(fb), chuaDat: lai ? chuaDat(fb) : [], hanLai: lai ? fb.hanLamLai || "" : "" }; });
+  return { sanSang: troLyDaTai.diemDanh && troLyDaTai.diem && troLyDaTai.bai, hom, ten: myHv.ten || tenToi(), coso: myHv.coso || "", lop: myHv.lop || "", khoi: khoiOf(myHv) || myHv.khoi || "", truong: TRUONG[myHv.truongThi]?.ten || myHv.truongThi || "", tamNghi: !!dangNghi(myHv, hom), bai,
+    dd: { ...dem(t.keys), thang: dem(t.keys.filter(k => k.startsWith(hom.slice(0, 7)))), ngayVang: t.keys.filter(k => myDiemdanh[k] === "vang").map(k => k.slice(0, 10)).slice(-5).reverse(), lien: t.streak || 0 },
+    gt: { mon: (tienDoGT(khoaDuocCap(), myProgress)?.mon || []).map(m => ({ ten: m.ten, xong: m.xong, tong: m.tong, dang: m.dang ? `${m.dang.nhan}: ${m.dang.ten}` : "" })) },
+    hang: { ma: r.r.ma, ten: r.r.ten, xp: r.xp, ke: r.next && { ma: r.next.ma, xp: r.next.xp } }, xp: XP, chon: o.lichEm.length > 0, nghi: ngayNghi,
+    buoi: b && { n: b.n, thu: b.d, ca: b.ca.ten, gio: b.ca.gio, noi: b.cs, mon: b.mon, mang: DO_MANG[b.mon] || "" }, tuan: o.buoi.map(x => ({ thu: x.thu, ca: x.tenCa, gio: x.gio, mon: x.mon, noi: x.noi, chon: o.lichEm.includes(maBuoi(x)), mang: DO_MANG[x.mon] || "" })),
+    thi: { ngay: ngThi, con: daysUntil(ngThi), ten: moc?.truong || "" }, dich: MUC_TIEU.diemDat, hc: hcHv?.donCua?.() || [], tin: lvUnreadMsgs(), tb: lvUnreadTB() };
+};
+// Câu hỏi chuyên môn: tìm trong giáo trình các môn em được học rồi mở đúng chuyên đề
+window.__traGT = async q => {
+  if (!user || !(approved || isTeacher)) return null;
+  buoiMod = buoiMod || await import("./theo-buoi.js?v=20261225m"); await Promise.race([taiNoiDungBuoi(), new Promise(r => setTimeout(r, 2500))]);
+  const cap = khoaDuocCap(), x = buoiMod.traCuu(q, MON_HOC.filter(m => cap.some(k => cungMon(k, m.khoa))).map(m => m.ma)); if (!x) return null;
+  const mon = MON_HOC.find(m => m.ma === x.ma).khoa.split(" · ")[0];
+  return { ...x, mon, mo: () => { khoaMuon = mon; if (lessonId) dongBai(true); lessonId = null; gtLoc = "tat"; location.hash = "#giao-trinh"; let lan = 0;
+    const tim = () => { if (!lan) renderLessons(); const b = gtBuoi?.ma === x.ma && $(`#tbuoi-body [data-tbuoi-kt="${x.n}"], #tbuoi-body [data-tbuoi="${CSS.escape(x.buoi)}"]`); if (b) b.click(); else if (++lan < 25) setTimeout(tim, 200); }; setTimeout(tim, 80); } };
+};
 const THU = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
 let henNghi = 0;
 function capNhatNhac() {

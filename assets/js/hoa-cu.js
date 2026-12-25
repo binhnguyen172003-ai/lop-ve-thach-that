@@ -200,7 +200,9 @@ export function taoDatHoaCu(o) {
   }
   // Mở từ lời nhắc hay link: đã có giá mà chưa trả thì vào thẳng chỗ trả tiền
   const vao = () => { const no = o.tinCK?.() && cho().find(([d, x]) => tt(d, x).buoc === "tien"); no ? xem(no[0]) : mo(); };
-  return { mo: vao, the, gan, nhac };
+  // Các đơn chưa nhận đồ và đơn gần nhất, để Bé Chì trả lời "đơn của em đến đâu rồi"
+  const donCua = () => { const ds = Object.entries(o.don() || {}).filter(([, x]) => coDon(x)).map(([dot, x]) => { const t = tt(dot, x); return { dot, mon: demMon(t.mon), tong: t.tong, buoc: t.buoc }; }).sort((a, b) => b.dot.localeCompare(a.dot)); return ds.filter((x, i) => !i || x.buoc !== "xong").slice(0, 3); };
+  return { mo: vao, the, gan, nhac, donCua };
 }
 
 /* ---------- Phía quản lý ---------- */
