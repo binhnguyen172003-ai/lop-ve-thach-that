@@ -10,18 +10,26 @@ const mo = async (page, hash) => {
 };
 const tran = page => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
 
-test("máy tính: thanh mục chia nhóm Học, Lớp, Thi cử, Khác; sang Lịch học vẫn còn thanh để quay lại", async ({ page }, info) => {
+test("máy tính: Tổng quan và 3 menu thả Học, Lớp, Khác; mở menu là thấy mục, bấm là tới; sang Lịch học vẫn còn thanh", async ({ page }, info) => {
   test.skip(page.viewportSize().width <= 760, "chỉ máy tính");
   const loi = await mo(page, "#tong-quan"); const nav = page.locator("#acc-nav");
   await expect(nav).toBeVisible();
-  await expect(nav.locator(".acc-nhom:visible")).toHaveText(["Học", "Lớp", "Thi cử", "Khác"]);
-  for (const h of ["#tong-quan", "#bai-tap", "#lam-viec", "#lich-hoc", "#hoa-cu", "#tinh-diem", "#xep-hang", "#tai-khoan"]) await expect(nav.locator(`a[href="${h}"]`)).toBeVisible();
-  await expect(nav.locator('a[href="#diem-danh"], a[href="#duyet"]')).toHaveCount(2); await expect(nav.locator('a[href="#diem-danh"]:visible, a[href="#duyet"]:visible')).toHaveCount(0);   // mục của anh chị không hiện với học viên
+  await expect(nav.locator(".acc-g-nut:visible span")).toHaveText(["Học", "Lớp", "Khác"]);
+  await expect(nav.locator('a[href="#tong-quan"]')).toBeVisible(); await expect(nav.locator('a[href="#lich-hoc"]')).toBeHidden();   // mục nằm trong menu thả, chưa mở thì chưa thấy
   await page.screenshot({ path: info.outputPath("may-tinh-tong-quan.png") });
-  await nav.locator('a[href="#lich-hoc"]').click(); await expect(page).toHaveURL(/#lich-hoc$/); await expect(page.locator("#lich-hoc")).toBeVisible(); await expect(nav).toBeVisible();
+  const nhom = t => nav.locator(".acc-g-nut", { hasText: t });
+  await nhom("Lớp").click(); for (const h of ["#lam-viec", "#lich-hoc", "#hoa-cu", "#van-hanh"]) await expect(nav.locator(`a[href="${h}"]`)).toBeVisible();
+  await expect(nav.locator('a[href="#diem-danh"]:visible, a[href="#duyet"]:visible')).toHaveCount(0);   // mục của anh chị không hiện với học viên
+  await page.screenshot({ path: info.outputPath("may-tinh-menu-lop.png") });
+  await nhom("Học").click(); await expect(nav.locator('a[href="#lich-hoc"]')).toBeHidden(); await expect(nav.locator('a[href="#xep-hang"]')).toBeVisible();   // mở nhóm này thì nhóm kia đóng
+  await page.mouse.click(5, 400); await expect(nav.locator('a[href="#xep-hang"]')).toBeHidden();   // bấm ra ngoài thì đóng
+  await nhom("Lớp").click(); await nav.locator('a[href="#lich-hoc"]').click(); await expect(page).toHaveURL(/#lich-hoc$/); await expect(page.locator("#lich-hoc")).toBeVisible(); await expect(nav).toBeVisible();
+  await expect(nav.locator('a[href="#lich-hoc"]')).toBeHidden();   // bấm xong menu tự đóng
   await page.waitForTimeout(600); await page.screenshot({ path: info.outputPath("may-tinh-lich-hoc.png") });
-  await nav.locator('a[href="#bai-tap"]').click(); await expect(page).toHaveURL(/#bai-tap$/); await expect(nav.locator('a[href="#bai-tap"]')).toHaveAttribute("aria-current", "page");
-  await nav.locator('a[href="#tinh-diem"]').click(); await page.waitForTimeout(500); await page.screenshot({ path: info.outputPath("may-tinh-tinh-diem.png") });
+  await nhom("Học").click(); await nav.locator('a[href="#bai-tap"]').click(); await expect(page).toHaveURL(/#bai-tap$/);
+  await expect(nhom("Học")).toContainText("Bài tập");   // nút nhóm ghi mục đang mở
+  await page.keyboard.press("Escape"); await nhom("Học").click(); await page.keyboard.press("Escape"); await expect(nav.locator('a[href="#xep-hang"]')).toBeHidden();
+  await nhom("Học").click(); await nav.locator('a[href="#tinh-diem"]').click(); await page.waitForTimeout(500); await page.screenshot({ path: info.outputPath("may-tinh-tinh-diem.png") });
   expect(await tran(page)).toBeLessThanOrEqual(1); expect(loi).toEqual([]);
 });
 
@@ -32,7 +40,7 @@ test("điện thoại: không có thanh mục trên, bảng Thêm chia nhóm kh�
   await expect(page.locator(".dash-nhanh")).toHaveCount(0);
   await page.screenshot({ path: info.outputPath("dien-thoai-tong-quan.png"), fullPage: true });
   await page.locator('#tab-duoi [href="#them"]').click(); const hop = page.locator(".hop-ov");
-  await expect(hop.locator(".them-nhom")).toHaveText(["Lớp", "Thi cử", "Xem thêm"]);
+  await expect(hop.locator(".them-nhom")).toHaveText(["Học", "Lớp", "Khác"]);
   const href = await hop.locator(".them-luoi a").evaluateAll(ds => ds.map(a => a.getAttribute("href")));
   expect(href.length).toBe(new Set(href).size);   // không mục nào lặp lại
   for (const h of ["#lich-hoc", "#hoa-cu", "#xep-hang", "#tai-khoan"]) expect(href).toContain(h);

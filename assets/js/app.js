@@ -504,6 +504,7 @@ function route() {
   danhDauTab(page);
   viTriTab();
   $$("#acc-nav [data-acc]").forEach(a => { if (a.dataset.acc === page || (a.dataset.gom || "").split(" ").includes(page)) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  dongNhom();
   // Thanh tài khoản cuộn ngang: luôn kéo mục đang mở vào giữa, không để bị cắt nửa chữ
   { const on = $("#acc-nav [aria-current='page']"), w = $("#acc-nav .wrap"); if (on && w) requestAnimationFrame(() => (matchMedia("(max-width:760px)").matches && document.body.classList.contains("co-tab")) || w.scrollTo({ left: on.offsetLeft - (w.clientWidth - on.offsetWidth) / 2, behavior: "smooth" })); }
   if (page === "home") $("#nav-acct").removeAttribute("aria-current"); else $("#nav-acct").setAttribute("aria-current", "page");
@@ -3452,7 +3453,16 @@ function veTinhDiem() {
 }
 
 // Mở thẳng chỗ tính điểm trong Tổng quan, từ bất kỳ màn nào
-$("#acc-nav")?.addEventListener("click", e => { if (e.target.closest('[data-acc="tinh-diem"]')) { e.preventDefault(); moTinhDiem(); } });
+function dongNhom(tru) { $$("#acc-nav .acc-g.mo").forEach(g => { if (g !== tru) { g.classList.remove("mo"); g.querySelector(".acc-g-nut").setAttribute("aria-expanded", "false"); } }); }
+$("#acc-nav")?.addEventListener("click", e => {
+  const nut = e.target.closest(".acc-g-nut");
+  if (nut) { const g = nut.parentElement, mo = !g.classList.contains("mo"); dongNhom(g); g.classList.toggle("mo", mo); nut.setAttribute("aria-expanded", mo); if (mo) g.querySelector(".acc-g-ds a:not([hidden])")?.focus({ preventScroll: true }); return; }
+  if (e.target.closest('[data-acc="tinh-diem"]')) { e.preventDefault(); moTinhDiem(); }
+  if (e.target.closest(".acc-g-ds a")) dongNhom();
+  if (window.__lvReady) renderAccNav();
+});
+document.addEventListener("click", e => { if (!e.target.closest("#acc-nav .acc-g")) dongNhom(); });
+addEventListener("keydown", e => { if (e.key === "Escape" && $("#acc-nav .acc-g.mo")) { const n = $("#acc-nav .acc-g.mo .acc-g-nut"); dongNhom(); n?.focus(); } });
 function moTinhDiem() {
   const toi = () => { const t = $("#dash .dash-mt"); if (!t) return; cuonToi(t); t.classList.add("nhay"); setTimeout(() => t.classList.remove("nhay"), 1600); t.querySelector("select")?.focus({ preventScroll: true }); };
   if (location.hash === "#tong-quan") toi(); else { location.hash = "#tong-quan"; setTimeout(toi, 350); }
@@ -4379,7 +4389,8 @@ function renderAccNav() {
   $$("#acc-nav [data-acc]").forEach(a => { const ok = (!a.dataset.can || can[a.dataset.can]) && (a.dataset.acc !== "goc-nghe-thuat" || coArt()); a.hidden = !ok; if (ok) shown++; });
   { const vh = $('#acc-nav [data-acc="van-hanh"]'); if (vh) vh.lastChild.textContent = isTeacher ? "Vận hành" : "Trực nhật"; }
   // Nhãn nhóm: ẩn khi cả nhóm không còn mục nào hiện
-  $$("#acc-nav .acc-nhom").forEach(n => { let x = n.nextElementSibling, co = false; while (x && !x.classList.contains("acc-nhom")) { if (!x.hidden) co = true; x = x.nextElementSibling; } n.hidden = !co; });
+  // Menu thả: nhóm không còn mục nào thì ẩn; nút nhóm ghi tên mục đang mở trong nhóm đó
+  $$("#acc-nav .acc-g").forEach(g => { const ds = [...g.querySelectorAll("a[data-acc]")].filter(a => !a.hidden), dang = ds.find(a => a.hasAttribute("aria-current")); g.hidden = !ds.length; g.classList.toggle("co-dang", !!dang); g.querySelector(".acc-g-dang").textContent = dang ? [...dang.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join("").trim() : ""; });
   const page = $("#acc-nav").dataset.page || "home", veMuc = ["lich-hoc", "tinh-diem", "noi-bat", "bang-vang", "lich-thi"].includes(location.hash.slice(1));
   // Từ thanh mục sang Lịch học, Tính điểm… (nằm ở trang chủ) thì thanh vẫn còn, bấm là quay lại được
   $("#acc-nav").hidden = !user || (page === "home" && !(veMuc && can.learn)) || shown < 2;
@@ -4492,7 +4503,7 @@ function moMucThem() {
   if (!isTeacher) muc.push(...[["#noi-bat", "🖼️", "Bài vẽ của lớp"], [PINTEREST, "📌", "Bài mẫu"], ["#khoa-hoc", "🎬", "Khoá học"], ["#ebook", "📖", "eBook"]].map(([h, i, t]) => `<a href="${esc(h)}"${h.startsWith("#") ? "" : ' target="_blank" rel="noopener"'}><i aria-hidden="true">${i}</i>${t}</a>`));
   if (window.__troLy?.mo) muc.unshift('<button type="button" data-tl="chat"><i aria-hidden="true">✏️</i>Hỏi Bé Chì</button>');   // đứng đầu: không biết mục nằm đâu thì hỏi Chì
   // Học viên: chia nhóm cho dễ tìm. Anh chị giữ một lưới như cũ
-  const NHOM = [["", ["data-tl=\"chat\"", "data-tl=\"nhac\""]], ["Lớp", ["#lam-viec", "#lich-hoc", "#hoa-cu", "#van-hanh"]], ["Thi cử", ["data-tinh-diem", "#tinh-diem", "#xep-hang", "#de-thi"]], ["Xem thêm", [""]]];
+  const NHOM = [["", ["data-tl=\"chat\"", "data-tl=\"nhac\""]], ["Học", ["data-tinh-diem", "#tinh-diem", "#xep-hang", "#de-thi", "#khoa-hoc", "#ebook"]], ["Lớp", ["#lam-viec", "#lich-hoc", "#hoa-cu", "#van-hanh"]], ["Khác", [""]]];
   const nhomCua = h => NHOM.findIndex(([, k]) => k.some(x => x && h.includes(x.startsWith("#") ? `href="${x}"` : x))), chia = NHOM.map(() => []);
   if (!isTeacher) muc.forEach(h => chia[nhomCua(h) < 0 ? 3 : nhomCua(h)].push(h));
   const luoi = isTeacher ? `<div class="them-luoi">${muc.join("")}</div>` : NHOM.map(([t], i) => chia[i].length ? `${t ? `<h4 class="them-nhom">${t}</h4>` : ""}<div class="them-luoi">${chia[i].join("")}</div>` : "").join("");
