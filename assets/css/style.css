@@ -5506,3 +5506,11 @@ main:not(#v-home) .dtn-to h2{margin:26px 0 2px;text-align:center;text-transform:
 .hc-bg-tong{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:2px 12px;margin:14px 0}.hc-bg-tong b{font-size:1.5rem;font-weight:800}.hc-bg-tong small{grid-column:1/-1;color:var(--graphite);font-size:.9rem}.hc-bg-tong.lo small{color:var(--warn);font-weight:700}
 .hc-xt summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
 @media(max-width:460px){.hc-bg li{grid-template-columns:repeat(2,minmax(0,1fr))}.hc-bg li>span{grid-column:1/-1;display:flex;gap:8px;align-items:baseline}}
+.tl-tat-ca{display:block;min-height:44px;margin:4px 0 -6px}
+#tl-tin .tl-tat-ca{color:inherit}.dash-truoc>.dash-buoi{display:flex;flex-direction:column;gap:10px;margin-top:6px;padding-top:16px;border-top:1px solid var(--rule)}
+
+/* Nhãn trường, số bước, nút Khối: canh giữa theo đúng chiều cao chữ, máy dùng phông nào cũng không lệch lên */
+@supports(text-box:trim-both cap alphabetic){
+  i.tr{display:inline-block;box-sizing:border-box;height:20px;padding-block:calc((20px - 1cap)/2);text-align:center;text-box:trim-both cap alphabetic}
+  .dt-tr button>span,.dt-kh .tab>span,.dt-b h3>i>span{display:block;text-box:trim-both cap alphabetic}
+}
