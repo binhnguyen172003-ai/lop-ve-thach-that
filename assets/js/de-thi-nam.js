@@ -1,5 +1,5 @@
 // ĐỀ THI CÁC NĂM — bố cục như Giáo trình: chọn trường bên trái, chọn đề bên phải, bấm vào thì mở tờ đề dựng bằng chữ.
-import { DE_THI, TRUONG_DE, MON_DE, LUU_Y } from "../../data/de-thi-nam.js?v=20261225c";
+import { DE_THI, TRUONG_DE, MON_DE, LUU_Y, CACH_CHAM } from "../../data/de-thi-nam.js?v=20261225d";
 const so = n => String(n).replace(".", ",");
 export const chuKhung = k => !k ? "" : k.k === "tron" ? `Hình tròn đường kính ${so(k.a)} cm` : k.k === "thang" ? `Hình thang cân, đáy lớn ${so(k.a)} cm, đáy nhỏ ${so(k.c)} cm, cao ${so(k.b)} cm`
   : `Hình ${k.k === "vuong" ? "vuông" : "chữ nhật"} ${so(k.a)} × ${so(k.b)} cm`;
@@ -15,10 +15,11 @@ export function hinhKhung(k) {
 export function taoDeThi(goc, { esc }) {
   let truong = TRUONG_DE[0].ma, khoi = "H", mon = "", mo = -1;
   const khoiCo = ma => ["H", "V"].filter(k => DE_THI.some(d => d.truong === ma && d.khoi === k));
-  const luuY = d => [...((LUU_Y[d.truong] || {})[d.mon] || []), ...LUU_Y.chung.slice(0, d.khung ? 3 : 2)];
+  const luuY = d => [...((LUU_Y[d.truong] || {})[d.mon] || []), ...(d.mon === "pv" ? [] : d.mon === "yt" ? LUU_Y.chung.slice(1, 2) : LUU_Y.chung.slice(0, d.khung ? 3 : 2))];
   const cua = ma => DE_THI.map((d, i) => ({ ...d, i })).filter(d => d.truong === ma).sort((x, y) => y.nam - x.nam);
   const ds = () => cua(truong).filter(d => d.khoi === khoi && (!mon || d.mon === mon));
   const phu = d => [MON_DE[d.mon], chuKhung(d.khung) || (d.giay && "Giấy " + d.giay), d.phut && `${d.phut} phút`].filter(Boolean).join(" · ");
+  const cham = d => { const c = !d.khongCham && (CACH_CHAM[d.truong] || {})[d.mon]; return !c ? "" : `<section class="dtn-cham"><h4>Cách chấm, thang 10</h4><table><tbody>${c.dong.map(([t, n]) => `<tr><th scope="row">${esc(t)}</th><td class="num">${so(n)}</td></tr>`).join("")}</tbody></table><p>${esc(c.ghi)} <a href="${esc(c.nguon)}" target="_blank" rel="noopener">Xem bản của trường ↗</a></p></section>`; };
   const lenDau = () => { const y = goc.getBoundingClientRect().top; if (y < 0) goc.scrollIntoView({ block: "start" }); };
   function to(d) {
     const t = TRUONG_DE.find(x => x.ma === d.truong), l = ds(), v = l.findIndex(x => x.i === d.i), dong = (a, b) => b ? `<p><b>${a}:</b> ${esc(b)}</p>` : "";
@@ -28,10 +29,12 @@ export function taoDeThi(goc, { esc }) {
         <h2 id="dtn-h">${esc(MON_DE[d.mon])}</h2><p class="dtn-truong">${esc(t.day)} · Khối ${esc(d.khoi)}</p>
         <h3>${esc(d.ten)}</h3>
         <div class="dtn-nd${d.khung ? " co-khung" : ""}"><div><p><b>Đề bài:</b> ${esc(d.de)}</p>${dong("Khung hình", chuKhung(d.khung))}${dong("Khổ giấy", d.giay)}${dong("Chất liệu", d.cl)}${dong("Thời gian", d.phut && d.phut + " phút")}
-          ${d.yc ? `<p><b>Yêu cầu:</b></p><ul>${d.yc.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}<p class="dtn-luuy"><b>Lưu ý:</b></p><ul>${luuY(d).map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>${hinhKhung(d.khung)}</div>
+          ${d.yc ? `<p><b>Yêu cầu:</b></p><ul>${d.yc.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}${luuY(d).length ? `<p class="dtn-luuy"><b>Lưu ý:</b></p><ul>${luuY(d).map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}</div>${hinhKhung(d.khung)}</div>
+        ${d.toGoc ? `<p class="dtn-tuong"><a class="btn small" href="${esc(d.nguon)}" target="_blank" rel="noopener">Mở tờ đề gốc của trường ↗</a></p>` : ""}
         ${d.tuong ? `<p class="dtn-tuong"><a class="btn small" href="https://drive.google.com/file/d/${d.tuong}/view" target="_blank" rel="noopener">${d.tuongGan ? "Xem tượng gần giống" : "Xem ảnh tượng"} ↗</a></p>` : ""}
         <p class="dtn-het">Hết</p></article>
-      <p class="muted dtn-nguon">${d.tuong ? d.tuongGan ? "Kho ảnh của lớp chưa có đúng con tượng này, ảnh gắn kèm là con gần giống để luyện." : "Ảnh là tượng cùng mẫu trong kho của lớp, góc nhìn có thể khác phòng thi." : d.luyen ? "Đề luyện của lớp, không phải đề đã thi." : d.lop ? "Chép lại từ tệp đề của lớp, không phải bản chụp đề gốc." : "Lớp chép lại gọn yêu cầu của đề, không phải bản chụp đề gốc."}${d.tuong || d.luyen || d.phut && (d.khung || d.giay) ? "" : " Mục nào nguồn không ghi thì để trống."} ${d.nguon ? `<a href="${esc(d.nguon)}" target="_blank" rel="noopener">Xem nguồn ↗</a>` : ""}</p>
+      ${cham(d)}
+      <p class="muted dtn-nguon">${d.tuong ? d.tuongGan ? "Kho ảnh của lớp chưa có đúng con tượng này, ảnh gắn kèm là con gần giống để luyện." : "Ảnh là tượng cùng mẫu trong kho của lớp, góc nhìn có thể khác phòng thi." : d.luyen ? "Đề luyện của lớp, không phải đề đã thi." : d.lop ? "Chép lại từ tệp đề của lớp, không phải bản chụp đề gốc."  : "Lớp chép lại gọn yêu cầu của đề, không phải bản chụp đề gốc."}${d.tuong || d.luyen || d.phut && (d.khung || d.giay) ? "" : " Mục nào nguồn không ghi thì để trống."} ${d.nguon ? `<a href="${esc(d.nguon)}" target="_blank" rel="noopener">Xem nguồn ↗</a>` : ""}</p>
       <nav class="dtn-chuyen" aria-label="Chuyển đề">${nut(l[v - 1], "‹ Đề trước")}${nut(l[v + 1], "Đề sau ›")}</nav>`;
   }
   function danhSach() {

@@ -5548,3 +5548,5 @@ main:not(#v-home) .dtn-to h2{margin:26px 0 2px;text-align:center;text-transform:
 @media(min-width:641px){.dt-them{display:none}}
 @media(max-width:640px){.dt-ng.gon button:nth-of-type(n+6):not([aria-pressed="true"]){display:none}.dt-ng-h,.dt-ng button{grid-template-columns:minmax(0,1fr) auto}.dt-ng button{font-size:1rem}.dt-ng-h{font-size:.94rem}:is(.dt-ng-h,.dt-ng button)>span:last-child{display:none}.dt-ng button em,.dt-ng button small{font-size:.94rem}}
 .dt-b.dt-kq h3>i>span{font-size:inherit}
+/* Bảng cách chấm dưới tờ đề */
+.dtn-cham{margin:16px 0 0;padding:16px clamp(16px,4vw,28px);border:1px solid var(--rule);border-radius:16px;background:var(--sheet);color:var(--ink)}.dtn-cham h4{margin:0 0 6px;font:700 1.05rem var(--f-body)}.dtn-cham table{width:100%;border-collapse:collapse}.dtn-cham :is(th,td){padding:9px 0;border:0;border-bottom:1px solid var(--rule);background:none;color:inherit;font:400 1rem/1.45 var(--f-body);text-align:left;text-transform:none;letter-spacing:0}.dtn-cham td{width:3.5em;text-align:right;font-weight:700}.dtn-cham p{margin:10px 0 0;font-size:.92rem;line-height:1.55;color:var(--graphite)}
