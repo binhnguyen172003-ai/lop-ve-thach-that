@@ -222,32 +222,33 @@ export function taoTinhDiem(box, o) {
     if (v != null && v > max) return max === 5 && v <= 10 ? `<em class="loi">Bài này chấm thang 5. ${vn(v)}/10 là ${vn(lam2(v / 2))}/5.</em> <button type="button" class="linkish" data-dt-doi5="${k}">Đổi thành ${vn(lam2(v / 2))}</button>` : `<em class="loi">Điểm cao nhất là ${max}. Em xem lại dấu phẩy.</em>`;
     return [c.hs && c.hs[k] ? `Nhân ${c.hs[k]}` : "", max === 5 ? (v == null ? "chấm thang 5" : `bằng ${vn(lam2(v * 2))}/10 ở lớp`) : ""].filter(Boolean).join(" · "); };
   const tbChu = (c, s) => s == null ? "–" : vn1(len1(keHoach(c, { kv: d.kv }, s).tbCan));
-  const kvChu = () => { const x = KHU_VUC[d.kv]; return !x ? "Chọn trường, web tự biết khu vực và cộng điểm" : `${x[0]}, ${x[1] ? `cộng tối đa ${vn(uuTien(cachXet(d.cach), 0, d.kv))} trên thang ${cachXet(d.cach).thang}` : "không có điểm cộng"}`; };
+  const kvChu = () => { const x = KHU_VUC[d.kv]; return !x ? "Chọn trường em học lâu nhất để cộng điểm" : `${x[0]}, ${x[1] ? `cộng tối đa ${vn(uuTien(cachXet(d.cach), 0, d.kv))} trên thang ${cachXet(d.cach).thang}` : "không có điểm cộng"}`; };
   const luaTHPT = () => { const chon = timTHPT(d.thpt)?.[2] === d.kv ? d.thpt : d.kv ? "kv" + d.kv : "", o1 = (v, ten) => `<option value="${v}"${v === chon ? " selected" : ""}>${esc(ten)}</option>`;
     return o1("", "Chọn trường của em") + TRUONG_THPT.map(([vung, ds]) => `<optgroup label="${esc(vung)}">${ds.map(([ma, ten, kv]) => o1(ma, `${ten} · ${KHU_VUC[kv][0]}`)).join("")}</optgroup>`).join("") + `<optgroup label="Trường khác, chọn khu vực">${["1", "2nt", "2", "3"].map(k => o1("kv" + k, KHU_VUC[k][0])).join("")}</optgroup>`; };
+  const NG_GON = 6; let ngMo = false;   // trên 6 ngành thì điện thoại chỉ hiện 5 ngành đầu và ngành đang chọn
   function ve() {
     const c = cachXet(d.cach), t = TRUONG_THI[c.truong], cach = CACH_XET.filter(x => x.truong === c.truong); d.nganh = (timNganh(c, d.nganh) || c.nganh[0])[0];
-    const cham = o.diemCham ? o.diemCham() || {} : {}, toi = f => vn1(c.tinh(Object.fromEntries([...c.vh.map(([k]) => [k, f ? 0 : 10]), ...c.ve.map(([k, , max]) => [k, f ? max : 0])])));
+    const cham = o.diemCham ? o.diemCham() || {} : {};
     const o1 = (k, ten, max, loai) => { const g = cham[loai] && lam2(cham[loai] / 10 * max); return `<label><span>${esc(ten)}<small data-dt-phu="${k}">${phuChu(c, k, max)}</small>${g ? `<button type="button" class="linkish" data-dt-dung="${k}" data-v="${vn(g)}">Điểm anh chị chấm: ${vn(g)}${max === 10 ? "" : "/" + max} · dùng</button>` : ""}</span><span class="dt-o"><input data-dd="${k}" inputmode="decimal" maxlength="5" autocomplete="off" placeholder="–" value="${esc(d[k] ?? "")}"><small>/${max}</small></span></label>`; };
     const luuY = [["Văn hoá", t.y.vh], ["Bài vẽ", t.y.ve], ["Dự kiến 2027", t.y.moi]].map(([ten, ds]) => [ten, cuaKhoi(c, ds)]).filter(x => x[1].length);
     box.innerHTML = `<div class="dt-cot"><div>
       <section class="dt-b"><h3><i><span>1</span></i>Em thi trường nào?</h3>
         <div class="dt-tr" role="group" aria-label="Chọn trường">${Object.entries(TRUONG_THI).map(([ma, x]) => `<button type="button" data-dt-truong="${ma}" aria-pressed="${ma === c.truong}" style="--c:${x.mau}"><i class="tr">${ma}</i><span>${esc(x.ten)}</span></button>`).join("")}</div>
         ${cach.length > 1 ? `<div class="dt-kh" role="group" aria-label="Chọn khối">${cach.map(x => `<button type="button" class="tab" data-dt-cach="${x.id}" aria-pressed="${x === c}"><span>${esc(tenKhoi(x))}</span></button>`).join("")}</div>` : ""}
-        <p class="dt-ct"><span>Tổ hợp ${esc(c.th)}</span><b>${esc(c.cong)}</b><small>Thang ${c.thang}${c.san ? ` · mỗi bài vẽ từ ${vn(c.san)}/10 trở lên` : ""}</small></p>
-        <details class="dt-luuy"${rong() ? " open" : ""}><summary>Lưu ý khi thi ${esc(t.ten)}</summary>${luuY.map(([ten, ds]) => `<h4>${ten}</h4><ul>${ds.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`).join("")}<a class="dt-nguon" href="${t.nguon}" target="_blank" rel="noopener">Xem thông báo gốc ↗</a></details></section>
+        <details class="dt-luuy"${rong() ? " open" : ""}><summary>Cách tính điểm và lưu ý khi thi</summary><p class="dt-ct"><span>Tổ hợp ${esc(c.th)}</span><b>${esc(c.cong)}</b><small>Thang ${c.thang}${c.san ? ` · mỗi bài vẽ từ ${vn(c.san)}/10 trở lên` : ""}</small></p>${luuY.map(([ten, ds]) => `<h4>${ten}</h4><ul>${ds.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`).join("")}<a class="dt-nguon" href="${t.nguon}" target="_blank" rel="noopener">Xem thông báo gốc ↗</a></details></section>
       <section class="dt-b"><h3><i><span>2</span></i>Ngành em muốn vào</h3>
-        <div class="dt-ng" role="group" aria-label="Chọn ngành"><p class="dt-ng-h" aria-hidden="true"><span>Ngành</span><span>Điểm chuẩn 2026</span><span>Trung bình cần, thang 10</span></p>
-        ${c.nganh.map(([ten, s, ghi]) => `<button type="button" data-dt-nganh="${esc(ten)}" aria-pressed="${ten === d.nganh}"><span><b>${esc(ten)}</b>${ghi ? `<small>${esc(ghi)}</small>` : ""}<em data-dt-so="${esc(ten)}"></em></span><b class="num">${s == null ? "Chưa có" : vn2(s)}</b><span class="num"><i data-dt-tb="${esc(ten)}">${tbChu(c, s)}</i></span></button>`).join("")}</div></section></div><div>
-      <section class="dt-b"><h3><i><span>3</span></i>Điểm của em</h3><p class="muted">Nhập điểm thi thử gần nhất hoặc điểm em tự ước. Môn nào chưa có thì để trống.</p>
-        <div class="dt-nhap"><p class="dt-nhom"><b>Văn hoá</b><span>${esc(c.laVh)} · tối đa ${toi(false)}/${c.thang}</span></p>${c.vh.map(([k, ten, loai]) => o1(k, ten, 10, loai)).join("")}
-        <p class="dt-nhom"><b>Bài vẽ</b><span>tối đa ${toi(true)}/${c.thang}</span></p>${c.ve.map(x => o1(...x)).join("")}
-        <p class="dt-nhom"><b>Ưu tiên khu vực</b><span>theo trường em học lâu nhất, không theo nơi ở</span></p>
+        <div class="dt-ng${!ngMo && c.nganh.length > NG_GON ? " gon" : ""}" role="group" aria-label="Chọn ngành"><p class="dt-ng-h" aria-hidden="true"><span>Ngành</span><span>Điểm chuẩn 2026</span><span>Trung bình cần, thang 10</span></p>
+        ${c.nganh.map(([ten, s, ghi]) => `<button type="button" data-dt-nganh="${esc(ten)}" aria-pressed="${ten === d.nganh}"><span><b>${esc(ten)}</b>${ghi ? `<small>${esc(ghi)}</small>` : ""}<em data-dt-so="${esc(ten)}"></em></span><b class="num">${s == null ? "Chưa có" : vn2(s)}</b><span class="num"><i data-dt-tb="${esc(ten)}">${tbChu(c, s)}</i></span></button>`).join("")}</div>${!ngMo && c.nganh.length > NG_GON ? `<button type="button" class="linkish dt-them" data-dt-them>Xem tất cả ${c.nganh.length} ngành</button>` : ""}</section></div><div>
+      <section class="dt-b"><h3><i><span>3</span></i>Điểm của em</h3><p class="muted">Môn nào chưa có điểm thì để trống.</p>
+        <div class="dt-nhap"><p class="dt-nhom"><b>Văn hoá</b><span>${esc(c.laVh)}</span></p>${c.vh.map(([k, ten, loai]) => o1(k, ten, 10, loai)).join("")}
+        <p class="dt-nhom"><b>Bài vẽ</b></p>${c.ve.map(x => o1(...x)).join("")}
+        <p class="dt-nhom"><b>Ưu tiên khu vực</b></p>
         <label class="dt-thpt"><span>Trường THPT của em<small data-dt-phu="kv">${kvChu()}</small></span><select data-dt-kv>${luaTHPT()}</select></label></div></section>
       <section class="dt-b dt-kq" role="status" aria-live="polite"></section></div>
       <section class="dt-b dt-muc" aria-labelledby="dt-muc-t"></section></div>`;
     box.dataset.cach = c.id; ketQua();
     box.querySelectorAll("[data-dt-truong]").forEach(b => b.onclick = () => { if (b.dataset.dtTruong === c.truong) return; d.cach = goiYCachXet(b.dataset.dtTruong, c.khoi); doi(`[data-dt-truong="${b.dataset.dtTruong}"]`); });
+    { const b = box.querySelector("[data-dt-them]"); if (b) b.onclick = () => { ngMo = true; box.querySelector(".dt-ng").classList.remove("gon"); b.remove(); }; }
     box.querySelectorAll("[data-dt-cach]").forEach(b => b.onclick = () => { d.cach = b.dataset.dtCach; doi(`[data-dt-cach="${d.cach}"]`); });
     box.querySelectorAll("[data-dt-nganh]").forEach(b => b.onclick = () => { d.nganh = b.dataset.dtNganh; o.luu(d); box.querySelectorAll("[data-dt-nganh]").forEach(x => x.setAttribute("aria-pressed", x === b)); ketQua(); });
     box.querySelectorAll("[data-dd]").forEach(el => el.oninput = () => { const k = el.dataset.dd, max = (c.ve.find(x => x[0] === k) || [0, 0, 10])[2]; d[k] = el.value.replace(/[^\d.,]/g, ""); if (el.value !== d[k]) el.value = d[k];
@@ -268,7 +269,7 @@ export function taoTinhDiem(box, o) {
   const bangMuc = c => `<details${mucMo ? " open" : ""}><summary id="dt-muc-t">Mỗi mức điểm là bài như thế nào?</summary><div>${c.ve.map(([k, ten, max, loai]) => { const co = so(d[k]), toi = co == null || co > max ? -1 : bacVe(co / max * 10);
     return `<div><h4>${esc(ten)}</h4><ol>${LOI_VE[loai].map(([viec], i) => `<li${i === toi ? ' class="dang" aria-current="step"' : i < toi ? ' class="qua"' : ""}><span class="num">${thangMon({ max }, MOC_VE[i])}${max === 10 ? " điểm" : ""}</span><b>${esc(viec)}</b>${i === toi ? "<em>Mốc tiếp theo của em</em>" : ""}</li>`).join("")}</ol></div>`; }).join("")}</div></details>`;
   const motMon = (m, phai) => { const l = loiKhuyen(m), g = m.laVe && o.moMon ? o.moMon(m.loai, m.co) : null;
-    return `<li><p><b>${esc(m.ten)}</b><span class="num">${phai}</span></p><p class="dt-viec">${l.moc ? `<span class="num">Muốn lên ${thangMon(m, l.moc)}</span>` : ""}<b>${esc(l.ten)}</b></p><p class="dt-khuyen">${esc(l.cach)}</p>${l.sau.length ? `<p class="dt-sau">Rồi ${l.sau.map(x => `lên ${thangMon(m, x.moc)}: ${esc(x.ten[0].toLowerCase() + x.ten.slice(1))}`).join("; ")}.</p>` : ""}${g ? `<button type="button" class="linkish" data-dt-mon="${m.k}">Mở giáo trình ${esc(g.ten)} →</button>` : ""}</li>`; };
+    return `<li><details><summary><span class="dt-ten"><b>${esc(m.ten)}</b><span class="num">${phai}</span></span></summary><p class="dt-viec">${l.moc ? `<span class="num">Muốn lên ${thangMon(m, l.moc)}</span>` : ""}<b>${esc(l.ten)}</b></p><p class="dt-khuyen">${esc(l.cach)}</p>${l.sau.length ? `<p class="dt-sau">Rồi ${l.sau.map(x => `lên ${thangMon(m, x.moc)}: ${esc(x.ten[0].toLowerCase() + x.ten.slice(1))}`).join("; ")}.</p>` : ""}${g ? `<button type="button" class="linkish" data-dt-mon="${m.k}">Mở giáo trình ${esc(g.ten)} →</button>` : ""}</details></li>`; };
   function ketQua() {
     const c = cachXet(d.cach), nganh = timNganh(c, d.nganh), chuan = nganh[1], r = keHoach(c, d, chuan), kq = box.querySelector(".dt-kq");
     { const m = box.querySelector(".dt-muc"); m.innerHTML = bangMuc(c); m.firstChild.ontoggle = e => { mucMo = e.target.open; }; }
@@ -279,7 +280,7 @@ export function taoTinhDiem(box, o) {
       kq.innerHTML = dau + `<p class="dt-bao">${esc(d.nganh)} mới chuyển sang ${esc(c.khoi)} từ kỳ 2027 nên chưa có điểm chuẩn. Tham khảo: năm 2026 các ngành ${esc(c.khoi)} của trường lấy từ ${vn2(Math.min(...cs))} đến ${vn2(Math.max(...cs))}/${c.thang}.</p>`
         + (thieu ? `<p class="muted">Nhập đủ điểm để xem tổng điểm và môn nên nâng trước.</p>` : `<div class="dt-tong"><p><span>Tổng điểm của em</span><b class="num">${vn2(r.hienTai)}</b><small>/${c.thang}</small></p></div>
         ${r.hutVe ? `<p class="dt-bao">Phần vẽ của em mới ${vn1(r.tongVe)}. ${KHU_VUC[d.kv][0]} phải từ ${r.sanTong} điểm trường mới xét.</p>` : ""}
-        ${r.nang.length ? `<h4>Nên nâng theo thứ tự này</h4><ol class="dt-nang">${r.nang.map(m => motMon(m, `${thangMon(m, m.co)} → <b>${thangMon(m, m.can)}</b>`)).join("")}</ol>` : `<p>Các môn đều từ 7 trở lên. Em giữ nhịp và nâng thêm bài vẽ.</p>`}`);
+        ${r.nang.length ? `<h4>Nên nâng theo thứ tự này</h4><ol class="dt-nang">${r.nang.map(m => motMon(m, `Từ ${thangMon(m, m.co)} lên <b>${thangMon(m, m.can)}</b>`)).join("")}</ol>` : `<p>Các môn đều từ 7 trở lên. Em giữ nhịp và nâng thêm bài vẽ.</p>`}`);
       kq.querySelectorAll("[data-dt-mon]").forEach(b => b.onclick = () => { const m = r.mon.find(x => x.k === b.dataset.dtMon); o.moMon(m.loai, m.co)?.mo(); });
       return;
     }
@@ -292,17 +293,19 @@ export function taoTinhDiem(box, o) {
     }
     const pt = x => Math.max(0, Math.min(100, x / c.thang * 100)), khac = truongKhac(c, d), toiVh = c.tinh(Object.fromEntries([...c.vh.map(([k]) => [k, 10]), ...c.ve.map(([k]) => [k, 0])]));
     const giu = r.mon.filter(m => m.laVe && !r.nang.some(x => x.k === m.k));
-    kq.innerHTML = dau + `<div class="dt-tong ${r.du ? "du" : "thieu"}"><p><span>Tổng điểm của em</span><b class="num">${vn2(r.hienTai)}</b><small>/${c.thang}</small></p><p><span>${r.du ? "Dư" : r.con ? "Còn thiếu" : "Chưa qua sàn"}</span><b class="num">${r.du ? "+" + vn2(r.duThem) : r.con ? vn2(r.con) : esc(r.duoiSan.map(m => m.ten).join(", ") || "Bài vẽ")}</b></p></div>
-      <div class="dt-thanh" role="img" aria-label="Em ${vn2(r.hienTai)}, điểm chuẩn ${vn2(chuan)}"><i style="width:${pt(r.hienTai)}%"></i><u style="left:${pt(chuan)}%"></u></div>
-      ${bangTB(c, d, o.lan ? o.lan() : [], r.tbCan)}
+    const ten = r.du ? "Em đủ điểm đỗ, dư" : r.con ? "Em còn thiếu" : "Chưa qua điểm sàn";
+    kq.innerHTML = dau + `<div class="dt-tong dt-chinh ${r.du ? "du" : "thieu"}"><p><span>${ten}</span><b class="num">${r.du ? vn2(r.duThem) : r.con ? vn2(r.con) : esc(r.duoiSan.map(m => m.ten).join(", ") || "Bài vẽ")}</b>${r.du || r.con ? "<small>điểm</small>" : ""}</p>
+        <div class="dt-thanh" role="img" aria-label="Em ${vn2(r.hienTai)}, điểm chuẩn ${vn2(chuan)}"><i style="width:${pt(r.hienTai)}%"></i><u style="left:${pt(chuan)}%"></u></div>
+        <p class="dt-moc"><span>Em có <b class="num">${vn2(r.hienTai)}</b></span><span>Cần <b class="num">${vn2(chuan)}</b></span></p></div>
       ${r.uuTien ? `<p class="dt-tb">Ưu tiên ${KHU_VUC[d.kv][0]} <b class="num">+${vn2(r.uuTien)}</b> đã cộng vào tổng điểm.</p>` : ""}
       ${c.sanTong && r.tongVe < (r.sanTong ?? c.sanTong[2]) ? `<p class="dt-bao">${c.ve[0][2] === 5 ? "(MT1 + MT2) × 2 của em" : "Hai bài vẽ cộng lại"} mới ${vn1(r.tongVe)}. ${r.sanTong ? `${KHU_VUC[d.kv][0]} phải từ ${r.sanTong} điểm trường mới xét.` : `Trường chỉ xét khi từ ${c.sanTong[0]} (KV1), ${c.sanTong[1]} (KV2) hoặc ${c.sanTong[2]} (KV3) điểm.`}</p>` : ""}
-      ${r.nang.length ? `<h4>${r.du ? "Đủ điểm rồi, nâng thêm cho chắc" : "Nên nâng theo thứ tự này"}</h4><ol class="dt-nang">${r.nang.map(m => motMon(m, `${thangMon(m, m.co)} → <b>${thangMon(m, m.can)}</b>`)).join("")}</ol>
-        ${r.du ? "" : `<p class="dt-neu">Nâng đủ như trên em được <b class="num">${vn2(r.neuNang)}</b>, ${r.neuNang - chuan >= .5 ? "đỗ và có dư" : "vừa đủ đỗ"}.</p>`}` : ""}
-      ${giu.length ? `<h4>${r.nang.length ? "Bài vẽ đang ổn, muốn cao hơn nữa" : "Các môn đều ổn, muốn bài vẽ cao hơn nữa"}</h4><ol class="dt-nang">${giu.map(m => motMon(m, `<b>${thangMon(m, m.co)}</b>`)).join("")}</ol>` : ""}
+      ${r.nang.length ? `<h4>${r.du ? "Nâng thêm cho chắc" : "Em cần nâng"}</h4><p class="dt-cham">Chạm vào môn để xem cách ôn</p><ol class="dt-nang">${r.nang.map(m => motMon(m, `Từ ${thangMon(m, m.co)} lên <b>${thangMon(m, m.can)}</b>`)).join("")}</ol>
+        ${r.du ? "" : `<p class="dt-neu">Nâng đủ thì em được <b class="num">${vn2(r.neuNang)}</b>, ${r.neuNang - chuan >= .5 ? "đỗ và có dư" : "vừa đủ đỗ"}.</p>`}` : ""}
+      ${giu.length ? `<h4>${"Muốn bài vẽ cao hơn"}</h4><ol class="dt-nang">${giu.map(m => motMon(m, `Đang được <b>${thangMon(m, m.co)}</b>`)).join("")}</ol>` : ""}
+      ${bangTB(c, d, o.lan ? o.lan() : [])}
       ${khac.length ? `<details class="dt-luuy"><summary>Điểm này đủ vào ${khac.length} ngành ở trường khác</summary><ul class="dt-khac">${khac.slice(0, 8).map(x => `<li><i class="tr" style="--c:${TRUONG_THI[x.truong].mau}">${x.truong}</i><span>${esc(x.ten)}</span><b class="num">${vn2(x.chuan)}${x.thang === 30 ? "" : "/" + x.thang}</b></li>`).join("")}</ul><p class="muted">Tính ước, vì mỗi trường ra đề và chấm riêng.${c.khoi === "Khối V" ? "" : " Mỹ thuật Việt Nam và Sư phạm Nghệ thuật chỉ xét Văn."}</p></details>` : ""}
       <p class="dt-tiep"><a class="btn small" href="#lich-thi">Xem ngày thi</a><a class="btn small" href="#lo-trinh">Xem lộ trình học</a></p>`;
-    kq.querySelectorAll("[data-dt-mon]").forEach(b => b.onclick = () => { const m = r.mon.find(x => x.k === b.dataset.dtMon); o.moMon(m.loai, m.co)?.mo(); });
+    nhoTB(kq); kq.querySelectorAll("[data-dt-mon]").forEach(b => b.onclick = () => { const m = r.mon.find(x => x.k === b.dataset.dtMon); o.moMon(m.loai, m.co)?.mo(); });
   }
   ve();
   return { khoi(k) { const c = cachXet(d.cach); if (c.khoi === "Khối " + k) return; d.cach = (CACH_XET.find(x => x.truong === c.truong && x.khoi === "Khối " + k) || CACH_XET.find(x => x.khoi === "Khối " + k)).id; doi("[data-dt-truong]"); },
@@ -322,13 +325,18 @@ export function chiTietTB(c, d, lan = []) {
   const vh = mon.filter(m => !m.laVe), ve = mon.filter(m => m.laVe), ba = o => ({ vh: nhom(vh, o), ve: nhom(ve, o), chung: nhom(mon, o) });
   return { mon, nay: ba("co"), lan: ba("tbLan"), soLan: ds.length, tongLan: ds.length ? lam2(ds.reduce((a, x) => a + x.tong, 0) / ds.length) : null };
 }
-function bangTB(c, d, lan, can) {
-  const t = chiTietTB(c, d, lan), nhieu = t.soLan > 1, o1 = x => x == null ? "–" : vn1(x), o2 = x => x == null ? "–" : vn2(x), tru = (a, b) => a == null || b == null ? "" : lam2(Math.round((a - b) * 10) / 10);
-  if (t.mon.every(m => m.co == null) && !nhieu) return "";
-  const hang = (ds, ten, k) => `${ds.map(m => `<tr><th scope="row">${esc(m.ten)}</th><td class="num">${o1(m.co)}</td>${nhieu ? `<td class="num">${o1(m.tbLan)}</td>` : ""}<td class="num">${o2(m.gop)}<small>/${vn1(m.toi)}</small></td></tr>`).join("")}<tr class="tb-nhom"><th scope="row">Trung bình ${ten}</th><td class="num">${o1(t.nay[k])}</td>${nhieu ? `<td class="num">${o1(t.lan[k])}</td>` : ""}<td class="num">${ds.some(m => m.gop == null) ? "–" : vn2(ds.reduce((a, m) => a + m.gop, 0))}<small>/${vn1(ds.reduce((a, m) => a + m.toi, 0))}</small></td></tr>`;
-  const lech = tru(t.nay.chung, can == null ? null : len1(can));
-  return `<table class="tb-bang"><caption>Trung bình từng phần, thang 10</caption><thead><tr><th scope="col">Môn</th><th scope="col">Lần này</th>${nhieu ? `<th scope="col">${t.soLan} lần gần đây</th>` : ""}<th scope="col">Góp vào tổng</th></tr></thead><tbody>${hang(t.mon.filter(m => !m.laVe), "văn hoá", "vh")}${hang(t.mon.filter(m => m.laVe), "bài vẽ", "ve")}<tr class="tb-chung"><th scope="row">Trung bình chung</th><td class="num">${o1(t.nay.chung)}</td>${nhieu ? `<td class="num">${o1(t.lan.chung)}</td>` : ""}<td class="num">${t.mon.some(m => m.gop == null) ? "–" : vn2(t.mon.reduce((a, m) => a + m.gop, 0))}<small>/${c.thang}</small></td></tr></tbody></table>
-    <p class="tb-ghi">Trung bình đã tính hệ số của trường${uuTien(c, 0, d.kv) ? ", chưa cộng ưu tiên khu vực" : ""}.${lech === "" ? "" : ` Cần trung bình <b class="num">${vn1(len1(can))}</b> để đỗ${lech < 0 ? `, em đang thấp hơn <b class="num">${vn1(-lech)}</b>` : ""}.`}${nhieu ? ` Tổng trung bình ${t.soLan} lần: <b class="num">${vn2(t.tongLan)}</b>/${c.thang}.` : ""}</p>`;
+// Bảng cho học viên tự soát: điểm × hệ số = được bao nhiêu, cộng dần tới tổng, rồi so với điểm chuẩn.
+let moTB = false;   // đang mở phần cách tính thì gõ điểm vẫn giữ mở
+const nhoTB = el => { const e = el.querySelector(".tb-gap"); if (e) e.ontoggle = () => { moTB = e.open; }; };
+function bangTB(c, d, lan) {
+  const t = chiTietTB(c, d, lan), nhieu = t.soLan > 1; if (t.mon.every(m => m.co == null) && !nhieu) return "";
+  const chuan = (timNganh(c, d.nganh) || [])[1], du = t.mon.every(m => m.gop != null), cong = (ds, k) => ds.reduce((a, m) => a + m[k], 0), gon = v => vn2(v).replace(/,?0+$/, "");
+  const coHs = t.mon.some(m => Math.abs(m.toi / m.max - 1) > 1e-6), diem = (m, co) => gon(lam2(co / 10 * m.max));
+  const hang = (lop, ten, phu, so) => `<tr class="${lop}"><th scope="row">${ten}${phu ? `<small>${phu}</small>` : ""}</th><td class="num">${so}</td></tr>`;
+  const mon = m => hang("", esc(m.ten), [m.co == null ? "chưa có điểm" : coHs ? `${diem(m, m.co)} điểm × ${gon(m.toi / m.max)}` : "", nhieu && m.tbLan != null ? `${t.soLan} lần gần đây: ${diem(m, m.tbLan)}` : ""].filter(Boolean).join("<br>"), m.gop == null ? "–" : vn2(m.gop));
+  const nhom = (ds, ten) => ds.length ? hang("tb-nhom", ten, "", `${ds.some(m => m.gop == null) ? "–" : vn2(cong(ds, "gop"))}<small>/${gon(cong(ds, "toi"))}</small>`) + ds.map(mon).join("") : "";
+  const goc = du ? lam2(cong(t.mon, "gop")) : null, uu = du ? uuTien(c, goc, d.kv) : 0, tong = du ? lam2(goc + uu) : null, dat = tong >= chuan;
+  return `<details class="tb-gap"${moTB ? " open" : ""}><summary>Xem cách tính điểm của em</summary><table class="tb-bang">${coHs ? "<caption><small>Điểm em × hệ số = điểm được tính</small></caption>" : ""}<tbody>${nhom(t.mon.filter(m => !m.laVe), "Văn hoá")}${nhom(t.mon.filter(m => m.laVe), "Bài vẽ")}${uu ? hang("tb-uu", `Ưu tiên ${KHU_VUC[d.kv][0]}`, "", "+" + vn2(uu)) : ""}${hang("tb-chung", "Tổng của em", [t.nay.chung == null ? "" : `trung bình ${vn1(t.nay.chung)}/10`, nhieu ? `${t.soLan} lần gần đây: ${vn2(t.tongLan)}` : ""].filter(Boolean).join("<br>"), `${du ? vn2(tong) : "–"}<small>/${c.thang}</small>`)}${du && chuan != null ? hang("tb-chuan", "Điểm chuẩn 2026", esc(d.nganh), vn2(chuan)) + hang(dat ? "tb-du" : "tb-thieu", dat ? "Em đang dư" : "Em còn thiếu", "", vn2(Math.abs(lam2(chuan - tong)))) : ""}</tbody></table></details>`;
 }
 
 /* ---------- Tổng quan học viên: tính điểm nhanh và lưu từng lần thi thử ---------- */
@@ -352,7 +360,7 @@ export function taoDiemNhanh(o) {
     kq.innerHTML = qua.length ? `${esc(qua[0][1])} chấm thang ${qua[0][2]}. Em xem lại điểm vừa gõ.`
       : m.hienTai == null ? m.chuan == null ? "Ngành mới chuyển khối từ 2027, chưa có điểm chuẩn. Nhập đủ điểm để biết tổng." : `Điểm chuẩn ${vn2(m.chuan)}/${m.thang}, mỗi môn cần trung bình <b class="num">${vn1(len1(m.tbCan))}</b>. Nhập đủ điểm để biết còn thiếu bao nhiêu.`
       : `<b class="num to">${vn2(m.hienTai)}</b>/${m.thang} · ${m.chuan == null ? "chưa có điểm chuẩn Khối V để so" : m.du ? m.duThem ? `dư <b class="num">${vn2(m.duThem)}</b> điểm` : "vừa đủ điểm chuẩn" : m.con ? `còn thiếu <b class="num">${vn2(m.con)}</b> điểm` : "bài vẽ chưa qua điểm sàn"}.${m.yeu ? ` Nâng trước: <b>${esc(m.yeu.ten)}</b> lên ${m.yeu.can}.` : ""}`;
-    el.querySelector(".dn-tb").innerHTML = qua.length ? "" : bangTB(c, d, o.lan(), m.tbCan);
+    el.querySelector(".dn-tb").innerHTML = qua.length ? "" : bangTB(c, d, o.lan()); nhoTB(el);
   }
   function veLan() {
     const ds = o.lan(), ul = el.querySelector(".dn-lan");

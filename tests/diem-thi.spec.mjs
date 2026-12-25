@@ -4,7 +4,7 @@ test.use({ serviceWorkers: "block" });
 test("khách tính điểm theo trình tự, đổi ngành và đổi trường thì kết quả đổi theo, tải lại vẫn còn", async ({ page }, info) => {
   const loi = []; page.on("pageerror", e => loi.push(e.message)); await page.route("https://**/*", r => r.abort());
   await page.goto("/#khoi"); await page.locator('[data-dt-khoi="H"]').click(); await expect(page).toHaveURL(/#tinh-diem$/);
-  await page.locator('[data-dt-truong="MTCN"]').click(); await page.locator('[data-dt-nganh="Thiết kế đồ hoạ"]').click();
+  await page.locator('[data-dt-truong="MTCN"]').click(); const them = page.locator("[data-dt-them]"); if (await them.isVisible()) await them.click(); await page.locator('[data-dt-nganh="Thiết kế đồ hoạ"]').click();
   await expect(page.locator(".dt-kq")).toContainText("trung bình 8,1/10");
   for (const [k, v] of [["m1", "8"], ["mt1", "6,5"], ["mt2", "7"]]) await page.locator(`[data-dd="${k}"]`).fill(v);
   await expect(page.locator(".dt-tong")).toContainText("21,50"); await expect(page.locator(".dt-tong")).toContainText("2,55"); await expect(page.locator(".dt-nang li").first()).toContainText("Hình hoạ"); await expect(page.locator('[data-dt-so="Gốm"]')).toHaveText("Thiếu 0,70");
