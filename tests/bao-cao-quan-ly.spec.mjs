@@ -4,6 +4,7 @@ const chay = (page, ma) => page.evaluate(m => { window.chay(m); }, ma);
 const tab = (page, k) => page.locator(`#vh-body [data-vh="${k}"]`);
 test("Báo cáo: chỉ quản lý thấy, đổi kỳ thì số đổi theo, không tràn ngang", async ({ page }) => {
   await mo(page, "ql", { hash: "#van-hanh", kho }); await chay(page, `diemdanhAll = { "an@x": { "2026-12-22_toi": "co", "2026-12-21_toi": "vang", "2026-12-15_toi": "co" } }; reqCount = 2`);
+  const khac = page.locator(".vh-nut-khac"); if (await khac.isVisible()) await khac.click();   // điện thoại: Báo cáo nằm trong nút Khác
   await tab(page, "bc").click(); const o = page.locator(".rp");
   await expect(o.locator(".rp-so dd").first()).toHaveText("1"); await expect(o).toContainText("thứ 3 tuần trước: 1"); await expect(o).toContainText("Kiều Huyền Linh"); await expect(o).not.toContainText("Bùi Anh Đức");
   await o.getByRole("tab", { name: "Tuần này" }).click(); await expect(page.locator(".rp")).toContainText("Bùi Anh Đức"); await expect(page.locator(".rp")).toContainText("1 có mặt · 1 vắng");

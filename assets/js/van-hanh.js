@@ -8,6 +8,9 @@ import { taoBangCong, laXinNghi } from "./bang-cong.js?v=20261225a";
 import { taoLichDay } from "./lich-day.js?v=20261225a";
 import { taoVaoRa } from "./vao-ra.js?v=20261225a";
 
+// Theo dõi học viên (theo-doi.js): chỉ giáo viên, quản lý mở tới mới tải
+let TD = null, TDtai = null;
+const dsTD = () => { if (TD) return TD.khung(); TDtai ||= import("./theo-doi.js?v=20261225a").then(m => { TD = m.taoTheoDoi({ C: () => C, esc, guiNut: (...a) => guiNut(...a), xacNhan: (...a) => xacNhan(...a), ve: () => ve() }); ve(); }).catch(() => { TDtai = null; }); return `<p class="muted" role="status">Đang tải…</p>`; };
 let thangCC = 0, gvCC = "", viewCC = "hom", kyBC = "hom"; // chấm công: tháng đang xem (0 = tháng này), giáo viên đang xem
 let C = null, huy = [], tabVH = "", moKhac = false, locSC = "mo", timBG = "", locNK = "";
 const D = { ca: [], doica: [], bg: [], suco: [], truc: {}, kt: [], vr: [], nk: [], bl: [], dc: [], sua: [], bang: {}, ht: {}, loi: "" };
@@ -99,7 +102,7 @@ export function batDau(ctx) {
 }
 export function dung() {
   clearTimeout(cacheTimer); cancelAnimationFrame(veHen); D.caReady = false; luoi = {}; dangTai.clear(); caMoi = []; caCu = {}; taiThang = null;
-  huy.forEach(u => { try { u(); } catch (e) {} }); huy = []; C = null;
+  huy.forEach(u => { try { u(); } catch (e) {} }); huy = []; TD?.dung(); C = null;
   Object.assign(D, { ca: [], doica: [], bg: [], suco: [], truc: {}, kt: [], vr: [], nk: [], bl: [], dc: [], sua: [], bang: {}, ht: {}, bangXong: false, loi: "" });
   if ($("#vh-body")) $("#vh-body").innerHTML = "";
 }
@@ -138,7 +141,7 @@ function veVH() {
   const box = $("#vh-body"); if (!box) return;
   if (!C) { box.innerHTML = ""; return; }
   if (D.loi) { box.innerHTML = hopLoi(); C.moHoaCu?.(false); return; }
-  const tabs = C.isTeacher ? [["cc", "🗓 Chấm công"], ["ca", "📅 Lịch dạy"], ...(C.isAdmin ? [["bc", "📈 Báo cáo"], ["kpi", "📊 KPI"], ["bg", "🔁 Bàn giao"]] : [["bg", "🔁 Bàn giao"], ["kpi", "📊 KPI"]]), ["sc", "🧰 Sự cố"], ["tn", "🧹 Trực nhật"], ...(C.isAdmin ? [["hc", "🛒 Hoạ cụ"], ["nk", "🕘 Nhật ký sửa"]] : [])] : [["tn", "🧹 Trực nhật"], ["sc", "🧰 Báo thiếu đồ, sự cố"]];
+  const tabs = C.isTeacher ? [["cc", "🗓 Chấm công"], ["td", "🚩 Học viên"], ["ca", "📅 Lịch dạy"], ...(C.isAdmin ? [["bc", "📈 Báo cáo"], ["kpi", "📊 KPI"], ["bg", "🔁 Bàn giao"]] : [["bg", "🔁 Bàn giao"], ["kpi", "📊 KPI"]]), ["sc", "🧰 Sự cố"], ["tn", "🧹 Trực nhật"], ...(C.isAdmin ? [["hc", "🛒 Hoạ cụ"], ["nk", "🕘 Nhật ký sửa"]] : [])] : [["tn", "🧹 Trực nhật"], ["sc", "🧰 Báo thiếu đồ, sự cố"]];
   if (!tabs.some(t => t[0] === tabVH)) tabVH = C.isTeacher ? "cc" : tabs[0][0]; canDuLieu();
   const scMoi = C.isAdmin ? D.suco.filter(s => s.trangThai === "moi").length : 0, dcCho = C.isAdmin ? D.doica.filter(d => d.trangThai === "cho" && laXinNghi(d)).length : 0, ccCho = C.isAdmin ? BC.choDuyet().length : 0, kpiCho = VR.choXem();
   const dem = k => k === "sc" ? scMoi : k === "ca" ? dcCho : k === "cc" ? ccCho : k === "kpi" ? kpiCho : 0, huyHieu = n => n ? ` <span class="nbadge num">${n}</span>` : "";
@@ -150,13 +153,13 @@ function veVH() {
   if (dangGo && box.dataset.tab === tabVH) { const l = box.querySelector(".vh-ds-ngoai"); if (l && !l.contains(document.activeElement)) { l.innerHTML = danhSach(); ganDanhSach(); } return; }
   box.dataset.tab = tabVH; C.moHoaCu?.(tabVH === "hc");   // Hoạ cụ là khối riêng nằm ngay dưới thanh thẻ
   box.innerHTML = `<div class="tabs vh-muc${moKhac ? " mo" : ""}"><div class="vh-chinh" role="tablist" aria-label="Vận hành">${chinh.map(nutMuc).join("")}</div>${khac.length ? `<button type="button" class="tab vh-nut-khac${dangKhac ? " dang" : ""}" aria-expanded="${moKhac}" aria-controls="vh-khac"><span>${dangKhac ? dangKhac[1].split(" ").slice(1).join(" ") : "Khác"}</span>${huyHieu(khac.reduce((a, [k]) => a + (k === tabVH ? 0 : dem(k)), 0))}</button><div class="vh-khac" id="vh-khac" role="tablist" aria-label="Mục khác">${khac.map(nutMuc).join("")}</div>` : ""}</div>
-    <div class="vh-pane">${({ bc: () => "", ca: () => "", kpi: () => "", cc: paneCC, bg: paneBG, sc: paneSC, tn: paneTN, nk: paneNK, hc: () => "" })[tabVH]()}<div class="vh-ds-ngoai">${danhSach()}</div></div>`;
+    <div class="vh-pane">${({ bc: () => "", td: () => "", ca: () => "", kpi: () => "", cc: paneCC, bg: paneBG, sc: paneSC, tn: paneTN, nk: paneNK, hc: () => "" })[tabVH]()}<div class="vh-ds-ngoai">${danhSach()}</div></div>`;
   box.querySelectorAll("[data-vh]").forEach(b => b.onclick = () => { tabVH = b.dataset.vh; moKhac = false; veVH(); });
   const nutKhac = box.querySelector(".vh-nut-khac"); if (nutKhac) nutKhac.onclick = () => { moKhac = !moKhac; nutKhac.setAttribute("aria-expanded", moKhac); nutKhac.parentElement.classList.toggle("mo", moKhac); };
-  ({ bc: () => {}, ca: () => {}, kpi: () => {}, cc: () => {}, bg: ganBG, sc: ganSC, tn: ganTN, nk: () => {}, hc: () => {} })[tabVH]();
+  ({ bc: () => {}, td: () => {}, ca: () => {}, kpi: () => {}, cc: () => {}, bg: ganBG, sc: ganSC, tn: ganTN, nk: () => {}, hc: () => {} })[tabVH]();
   ganDanhSach();
 }
-const danhSach = () => ({ bc: dsBC, ca: () => LD.khung(), kpi: dsKPI, cc: dsCC, bg: dsBG, sc: dsSC, tn: dsTN, nk: dsNK, hc: () => "" })[tabVH]();
+const danhSach = () => ({ bc: dsBC, td: dsTD, ca: () => LD.khung(), kpi: dsKPI, cc: dsCC, bg: dsBG, sc: dsSC, tn: dsTN, nk: dsNK, hc: () => "" })[tabVH]();
 // điện thoại: bảng công / lương hiện dạng thẻ, mỗi ô mang tên cột của nó
 function nhanCot(goc) {
   goc.querySelectorAll("table.cc-bang").forEach(t => { const ten = [...t.querySelectorAll("thead th")].map(th => th.textContent.trim());
@@ -169,6 +172,7 @@ function ganDanhSach() {
   $$("#vh-body [data-kpi]").forEach(el => el.onchange = () => VR.luuKPI(el));
   const tim = box.querySelector("#bg-tim"); if (tim) tim.oninput = () => { timBG = tim.value; const l = box.querySelector("#bg-kq"); if (l) { l.innerHTML = dsBGKetQua(); l.querySelectorAll("[data-x]").forEach(b => b.onclick = () => hanhDongVH(b.dataset.x, b.dataset.id, b)); } };
   box.querySelectorAll("[data-loc]").forEach(b => b.onclick = () => { locSC = b.dataset.loc; veVH(); });
+  if (tabVH === "td") TD?.gan(box);
   const nk = box.querySelector("#nk-loc"); if (nk) nk.onchange = () => { locNK = nk.value; veVH(); };
 }
 function xacNhan(btn, viec, hoi = "Bấm lần nữa để chắc chắn") {
@@ -183,6 +187,7 @@ function hanhDongVH(loai, id, btn) {
   if (loai === "rp-chep") return navigator.clipboard.writeText(chuBC()).then(() => C.toast("Đã chép. Dán vào Zalo là xong."), () => C.toast("Máy không cho chép tự động.", "err"));
   if (/^bc-/.test(loai)) return BC.lam(loai, id, btn);
   if (/^ld-/.test(loai)) return LD.lam(loai, id, btn);
+  if (/^td-/.test(loai)) return TD?.lam(loai, id, btn);
   if (/^(vr|kpi)-/.test(loai)) return VR.lam(loai, id, btn);
   if (loai === "cc-thang") { thangCC = id === "0" ? 0 : thangCC + Number(id); return ve(); }
   if (loai === "cc-gv") { gvCC = id; return ve(); }

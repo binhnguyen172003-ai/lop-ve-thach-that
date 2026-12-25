@@ -4329,6 +4329,13 @@ function soBaoCao(tu, den) {
   });
   return { cs, nop, cham, moi: hv.filter(r => r.duyetLuc && trong(ngayVNts(r.duyetLuc))).length };
 }
+// Số liệu từng bạn cho Vận hành → Học viên (theo-doi.js)
+function lopTheoDoi() {
+  const hv = roster.filter(r => r.vaiTro !== "giaovien" && !teachers.some(t => t.id === r.id)), dong = new Map();
+  gomBai({ homework, roster: hv, progress: progressAll, feedback: feedbackAll, homNay: todayVN(), giaoCho }).forEach(d => { if (!dong.has(d.r.id)) dong.set(d.r.id, []); dong.get(d.r.id).push(d); });
+  return { hv, dd: diemdanhAll, p: progressAll, fb: feedbackAll, dong, diemDat: MUC_TIEU.diemDat, san: ["attendance", "progress", "feedback"].every(k => staffReady.has(k)) && window.__rosterReady !== false,
+    hoc: r => { const t = tienDoGT(khoaCuaHv(r), progressAll[r.id]); if (!t) return null; const m = t.mon.find(x => x.xong && x.xong < x.tong && x.dang) || t.mon.find(x => x.xong < x.tong && x.dang); return { xong: m ? m.xong : t.xong, tong: m ? m.tong : t.tong, dang: m ? `${m.ten}, ${m.dang.nhan}` : "" }; } };
+}
 function canXuLy() {
   const hom = todayVN(), hv = roster.filter(r => r.vaiTro !== "giaovien" && !teachers.some(t => t.id === r.id)), hoc = hv.filter(r => r.nghiHoc !== true && !dangNghi(r, hom));
   return { dangHoc: hoc.length, tamNghi: hv.length - hoc.length, choDuyet: reqCount, choCham: demChoCham(),
@@ -5785,7 +5792,7 @@ async function onUser(u) {
   taiVanHanh().then(m => { if (!m || !user || mail !== (u.email || "").toLowerCase()) return;
     m.batDau({ db, fs: { collection, doc, getDoc, setDoc, deleteDoc, writeBatch, query, orderBy, where, limit, onSnapshot, deleteField }, themHuy: f => unsubs.push(f),
       mail, fastData, ten: (!isTeacher && myHv && myHv.ten) || (user && user.displayName) || mail.split("@")[0], isAdmin, isTeacher,
-      toast, moHop, nenAnh, homNay: todayVN, giaoVien: () => teachers, hocVien: () => roster, gvToi: () => myGvDoc, taiCSV, ddCa, soBaoCao, canXuLy, doiCa: renderAttend, apTKB, moHoaCu: moHoaCuQL, ngayNghi: () => ngayNghi,
+      toast, moHop, nenAnh, homNay: todayVN, giaoVien: () => teachers, hocVien: () => roster, gvToi: () => myGvDoc, taiCSV, ddCa, soBaoCao, canXuLy, doiCa: renderAttend, apTKB, lop: lopTheoDoi, ngayVN, moHoaCu: moHoaCuQL, ngayNghi: () => ngayNghi,
       goiMay: async o => (await fetch(nopDriveUrl, { method: "POST", body: JSON.stringify({ ...o, token: await user.getIdToken() }) })).json() });
   });
   if (isAdmin) {

@@ -94,8 +94,8 @@ test("quản lý: người dạy thay quên bấm Vào ca thì bấm Đúng lị
 });
 test("thanh mục Vận hành: điện thoại một hàng, mục phụ trong nút Khác; máy tính hiện đủ", async ({ page }) => {
   await mo(page, "ql"); const b = page.locator("#vh-body"), khac = b.locator(".vh-nut-khac"), hep = page.viewportSize().width <= 760;
-  if (!hep) { await expect(khac).toBeHidden(); await expect(b.locator("[data-vh]:visible")).toHaveCount(9); return; }
+  if (!hep) { await expect(khac).toBeHidden(); await expect(b.locator("[data-vh]:visible")).toHaveCount(10); return; }
   for (const w of [320, 360, 412]) { await page.setViewportSize({ width: w, height: 800 }); expect((await b.locator(".vh-muc").boundingBox()).height).toBeLessThan(60); }
-  await expect(b.locator("[data-vh]:visible")).toHaveCount(3); await khac.click(); await expect(khac).toHaveAttribute("aria-expanded", "true"); await expect(b.locator("[data-vh]:visible")).toHaveCount(9); await b.locator('[data-vh="tn"]').click(); await expect(khac).toContainText("Trực nhật"); await expect(b.locator("[data-vh]:visible")).toHaveCount(3); await expect(b).toContainText("Trực nhật · Bình Phú");
+  await expect(b.locator("[data-vh]:visible")).toHaveCount(3); await khac.click(); await expect(khac).toHaveAttribute("aria-expanded", "true"); await expect(b.locator("[data-vh]:visible")).toHaveCount(10); await b.locator('[data-vh="tn"]').click(); await expect(khac).toContainText("Trực nhật"); await expect(b.locator("[data-vh]:visible")).toHaveCount(3); await expect(b).toContainText("Trực nhật · Bình Phú");
   await moMuc(page, "nk"); await expect(khac).toContainText("Nhật ký sửa"); for (const w of [320, 360]) { await page.setViewportSize({ width: w, height: 800 }); expect((await b.locator(".vh-muc").boundingBox()).height).toBeLessThan(60); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0); }
 });
