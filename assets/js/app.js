@@ -119,7 +119,7 @@ const sauKhungDau = fn => requestAnimationFrame(() => requestAnimationFrame(() =
   if ("requestIdleCallback" in window) window.requestIdleCallback(fn, { timeout: 2000 });
   else setTimeout(fn, 150);
 }));
-const troLyPromise = new Promise(resolve => sauKhungDau(() => resolve(import("./tro-ly.js?v=20261225m"))))
+const troLyPromise = new Promise(resolve => sauKhungDau(() => resolve(import("./tro-ly.js?v=20261225n"))))
   .catch(e => console.warn("Chưa tải được trợ lý", e));
 // Vận hành lớp: chỉ tải khi đã đăng nhập vào học
 let vanHanhP = null, vanHanhM = null;
@@ -377,23 +377,31 @@ addEventListener("scroll", () => { if (khoaCuon) viTriCuon[khoaCuon] = scrollY; 
   }, { passive: true }); }
 // Cuộn tới một mục rồi canh lại cho đúng: ảnh, bảng phía trên tải xong làm trang dài ra giữa chừng khiến mục bị "tụt".
 // Trừ chiều cao thanh trên cùng đang ghim; người dùng chạm / cuộn thì thôi không canh nữa.
+let cuonDang = null;   // chỉ một lệnh cuộn được sống: lệnh mới hoặc đổi trang thì huỷ lệnh cũ, không để hai lệnh kéo trang qua lại
 function cuonToi(el, block = "start") {
-  if (!el) return; hienPhan(el);
+  cuonDang?.abort(); if (!el) return; hienPhan(el);
   const lech = () => { let h = 0; document.querySelectorAll("body > nav, .acc-nav").forEach(n => { const st = getComputedStyle(n).position, b = n.getBoundingClientRect();
     if ((st === "sticky" || st === "fixed") && b.bottom > 0 && b.top < innerHeight / 4 && b.height < innerHeight / 3) h = Math.max(h, b.bottom); });
     const tc = $("#tc-phan"); if (tc && tc.offsetHeight && el.closest("#v-home > section")) h += tc.offsetHeight;   // điện thoại: thanh ba phần cũng dính ở đầu
     return h + 12; };
   const dich = () => { const b = el.getBoundingClientRect(); return block === "center" ? b.top + b.height / 2 - (innerHeight + lech()) / 2 : b.top - lech(); };
-  const ac = new AbortController(); ["touchstart", "wheel", "keydown"].forEach(t => addEventListener(t, () => ac.abort(), { passive: true, signal: ac.signal }));
+  const ac = cuonDang = new AbortController(); ["touchstart", "wheel", "keydown"].forEach(t => addEventListener(t, () => ac.abort(), { passive: true, signal: ac.signal }));
+  // Mục ở xa hơn hai màn hình: tới thẳng, rồi trong 0,7 giây đầu giữ mục đứng yên từng khung hình trong lúc các phần phía trên vẽ xong.
+  // Cuộn mượt qua cả nghìn điểm ảnh thì máy phải vẽ mọi thứ dọc đường và trang còn đổi chiều cao, nhìn như giật
+  if (Math.abs(dich()) > innerHeight * 2) {
+    const het = performance.now() + 700, giu = () => { if (ac.signal.aborted || !el.isConnected) return; const d = dich(); if (Math.abs(d) > 1) scrollBy({ top: d, behavior: "instant" }); if (performance.now() < het) requestAnimationFrame(giu); else canh(300); };
+    return giu();
+  }
+  function canh(sau) { let lan = 0, sua = 0, yTruoc = -1;
+    const kiem = () => { if (ac.signal.aborted) return; if (!el.isConnected || ++lan > 14 || sua >= 3) return ac.abort();   // khung đã vẽ lại (đổi môn, đổi trang) thì dừng
+      const y = scrollY, d = dich(); if (y === yTruoc && Math.abs(d) > 24) { scrollBy({ top: d, behavior: "auto" }); sua++; } yTruoc = y; setTimeout(kiem, 180); };
+    setTimeout(kiem, sau); }
   // Cuộn sau khi bố cục vẽ xong; ảnh / bảng phía trên tải xong làm trang dài ra thì canh lại khi trang đã đứng yên
   // (tối đa 3 lần, chỉ khi lệch > 24px, dừng ngay khi người dùng chạm hoặc cuộn) — không giật liên tục.
   requestAnimationFrame(() => requestAnimationFrame(() => {
     if (ac.signal.aborted || !el.isConnected) return;
     scrollBy({ top: dich(), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-    let lan = 0, sua = 0, yTruoc = -1;
-    const kiem = () => { if (ac.signal.aborted) return; if (!el.isConnected || ++lan > 14 || sua >= 3) return ac.abort();   // khung đã vẽ lại (đổi môn, đổi trang) thì dừng
-      const y = scrollY, d = dich(); if (y === yTruoc && Math.abs(d) > 24) { scrollBy({ top: d, behavior: "auto" }); sua++; } yTruoc = y; setTimeout(kiem, 180); };
-    setTimeout(kiem, 300);
+    canh(300);
   }));
 }
 window.__cuonToi = cuonToi;
@@ -451,6 +459,7 @@ const sauKhiVe = fn => requestAnimationFrame(() => setTimeout(fn, 0));
 var daMo = false;
 function veNot(trang) { [...veSau].filter(([, t]) => t === trang).forEach(([fn]) => { veSau.delete(fn); try { fn(); } catch (e) { console.warn(e); } }); }
 function route() {
+  cuonDang?.abort();
   const kCu = khoaCuon, k = khoaLichSu(), yCu = kCu !== k ? viTriCuon[k] : undefined; khoaCuon = k;
   const h = location.hash.replace("#", "");
   if (h === "thi-thu") { history.replaceState(history.state, "", "#de-thi"); return route(); }   // phần Thi thử đã bỏ
@@ -483,7 +492,8 @@ function route() {
   $("#dang-mo")?.remove();
   $("#v-home").hidden = page !== "home";
   PAGES.forEach(p => $("#v-" + p).hidden = page !== p);
-  if (yCu !== undefined || !daMo) veNot(page); else sauKhiVe(() => { if (!$("#v-" + page).hidden) veNot(page); });
+  if (yCu !== undefined || !daMo || (page === "home" && h)) veNot(page);   // tới thẳng một mục trên trang chủ thì vẽ đủ trước, để mục không bị đẩy xuống sau khi đã hiện
+  else sauKhiVe(() => { if (!$("#v-" + page).hidden) veNot(page); });
   daMo = true;
   $$("nav a.link").forEach(a => {
     const on = page === "home" ? a.getAttribute("href") === "#" + (h || "gioi-thieu") : a.dataset.nav === page;
@@ -1380,7 +1390,7 @@ let veLoTrinh = () => {};
     const mo = body.querySelector("[data-lt-mo]"); if (mo) mo.onclick = () => { khoaMuon = khoa.split(" · ")[0]; if (lessonId) dongBai(true); lessonId = null; gtLoc = "tat"; location.hash = "#giao-trinh"; requestAnimationFrame(renderLessons); };
   };
   // Giáo trình nặng khoảng 100 KB nên chỉ tải khi kéo tới mục này
-  const nap = () => tai = tai || import("./theo-buoi.js?v=20261225m").then(m => { mod = m; buoiMod = buoiMod || m; ve(); }).catch(() => { tai = null; body.innerHTML = `<p>Chưa tải được lộ trình. <button type="button" class="btn small" data-lt-lai>Tải lại</button></p>`; body.querySelector("[data-lt-lai]").onclick = nap; });
+  const nap = () => tai = tai || import("./theo-buoi.js?v=20261225m").then(m => { mod = m; buoiMod = buoiMod || m; ve(); body.classList.remove("giu-cho"); }).catch(() => { tai = null; body.classList.remove("giu-cho"); body.innerHTML = `<p>Chưa tải được lộ trình. <button type="button" class="btn small" data-lt-lai>Tải lại</button></p>`; body.querySelector("[data-lt-lai]").onclick = nap; });
   veLoTrinh = () => { if (mod && !$("#lo-trinh").hidden) ve(); };
   const moThe = () => { if (location.hash === "#lo-trinh") { $("#lt-wrap").open = true; nap(); } };
   addEventListener("hashchange", moThe);
@@ -1546,7 +1556,7 @@ const GHI_CHU = {
     pinBox.querySelectorAll("[data-pin-cuon]").forEach(b => b.onclick = () => hang?.scrollBy({ left: Number(b.dataset.pinCuon) * hang.clientWidth * .8, behavior: "smooth" }));
   }
   if (pinBox) new IntersectionObserver((es, ob) => { if (!es.some(e => e.isIntersecting)) return; ob.disconnect();
-    fetch("data/pin-moi.json", { cache: "no-cache" }).then(r => r.json()).then(d => { pins = d; vePin(); }).catch(() => {}); }, { rootMargin: "600px" }).observe(pinBox.parentElement);
+    fetch("data/pin-moi.json", { cache: "no-cache" }).then(r => r.json()).then(d => { pins = d; vePin(); }).catch(() => {}).finally(() => pinBox.parentElement.classList.remove("giu-cho")); }, { rootMargin: "600px" }).observe(pinBox.parentElement);
   // Mặc định mở mục có bài gần nhất (tuần → tháng → năm)
   chonKy();
   ve();
@@ -4936,7 +4946,7 @@ const gocHC = () => HOA_CU.map(({ ma, ten, loai, gia, can }) => ({ ma, ten, loai
 const cauHinhHC = () => ({ ds: hcM ? hcM.gopDS(hcCauHinh, gocHC()) : gocHC(), ngayMua: Array.isArray(hcCauHinh.ngayMua) && hcCauHinh.ngayMua.length ? hcCauHinh.ngayMua : [6, 1], nhac: !!hcCauHinh.nhac, tinCK: String(hcCauHinh.tinCK || ""), tk: hcCauHinh.tk && hcCauHinh.tk.so ? hcCauHinh.tk : null, mess: String(hcCauHinh.mess || (LIEN_HE.fanpage || "").split("/").filter(Boolean).pop() || "") });
 const phutVN = () => { const d = new Date(Date.now() + 7 * 36e5); return d.getUTCHours() * 60 + d.getUTCMinutes(); };
 function taiHoaCu() {
-  if (!hcM && !hcTai) hcTai = import("./hoa-cu.js?v=20261225m").then(m => { hcM = m;
+  if (!hcM && !hcTai) hcTai = import("./hoa-cu.js?v=20261225n").then(m => { hcM = m;
     hcHv = m.taoDatHoaCu({ ds: () => cauHinhHC().ds, ngayMua: () => cauHinhHC().ngayMua, nghi: () => ngayNghi, tinCK: () => cauHinhHC().tinCK, tk: () => cauHinhHC().tk, mess: () => cauHinhHC().mess, ten: () => (myHv && myHv.ten) || tenToi(), nhan: guiTinLop, hom: todayVN, phut: phutVN, khoi: () => khoiOf(myHv).replace("Cơ bản", ""), don: () => myProgress.hoaCu, bg: () => myFeedback._hc, moHop, toast, veLai: () => { renderTiles(); capNhatNhac(); }, luu: luuDonHC });
     renderTiles(); capNhatNhac(); veHoaCuQL(); }).catch(() => { hcTai = null; });
   if (db && mail && (approved || isTeacher) && hcCua !== mail) { hcCua = mail; hcXong = false; taiCauHinhHC(mail); }

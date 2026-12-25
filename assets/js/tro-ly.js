@@ -116,7 +116,8 @@ function goiYHoaCu(khoi) {
   const dong = m => { const x = m.loai === "Combo" && /^(.+?) \((.+)\)$/.exec(m.ten); return `<b>${esc(x ? x[1] : m.ten)}</b> · ${vnd(m.gia)}${x ? `<br><small>Gồm ${esc(x[2])}</small>` : ""}`; };
   const nhom = (ten, loc) => { const m = ds.filter(loc); return m.length ? `<details class="tl-hc"><summary>${ten} <small>${m.length} món</small></summary>${UL(m.map(dong))}</details>` : ""; };
   const combo = ds.filter(m => m.loai === "Combo" && !(V && /màu/i.test(m.ten)) && !(H && /mỹ thuật 2/i.test(m.ten)));
-  return (combo.length ? P(`<b>Mua theo combo</b>${khoi ? "" : ". Em mới học thì lấy bộ bút chì trước là đủ"}:`) + UL(combo.map(dong)) : "") + P("<b>Mua lẻ</b>, chạm để xem:") +
+  const mua = m => { const x = /^(.+?) \((.+)\)$/.exec(m.ten); return x ? `<details class="tl-hc"><summary>${esc(x[1])} <b>${vnd(m.gia)}</b></summary>${P("Gồm " + esc(x[2]) + ".")}</details>` : `<p class="tl-hc-1">${esc(m.ten)} <b>${vnd(m.gia)}</b></p>`; };
+  return P(khoi ? "<b>Combo</b>" : "Em mới học thì lấy bộ bút chì trước là đủ.") + combo.map(mua).join("") + P("<b>Mua lẻ</b>") +
     nhom("Đồ hình hoạ cơ bản", m => m.loai === "Hình hoạ" && moi(m)) + nhom("Giấy vẽ", m => m.loai === "Giấy") + (V ? "" : nhom("Màu vẽ", m => m.loai === "Màu" && /^(bộ )?màu /i.test(m.ten)) + nhom("Dụng cụ vẽ màu", m => m.loai === "Màu" && !/^(bộ )?màu /i.test(m.ten))) + (H ? "" : nhom("Đồ Mỹ thuật 2", m => m.loai === "MT2")) + (V ? "" : nhom("Màu bột, nếu em vẫn dùng", m => m.loai === "Màu bột")) +
     P(`Lớp mua hộ vào thứ Bảy hoặc sáng thứ Hai. Em đặt trước 21h hôm trước.`);
 }

@@ -5557,3 +5557,10 @@ main:not(#v-home) .dtn-to h2{margin:26px 0 2px;text-align:center;text-transform:
 .tl-khac{margin-top:10px;font-size:.84rem;color:rgba(238,241,246,.72)}.tl-bub .tl-viec{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:rgba(255,207,58,.12)}
 .tl-bub .tl-nut-mua{min-height:44px}
 body:has(#tl-chat:not([hidden])) #toast{top:calc(10px + env(safe-area-inset-top,0px));bottom:auto} /* đang chat với Chì thì thông báo hiện ở trên, không che câu trả lời */
+/* Khung đặt hoạ cụ: mỗi nhóm một dòng, chạm mới bung */
+.hc-nhom>summary{gap:10px;min-height:56px;list-style:none}.hc-nhom>summary::-webkit-details-marker{display:none}.hc-nhom>summary>b{flex:1;font-weight:600}
+.hc-nhom>summary::after{content:"";flex:none;width:8px;height:8px;border:solid var(--graphite);border-width:0 2px 2px 0;transform:rotate(45deg);margin:-4px 4px 0 2px}.hc-nhom[open]>summary::after{transform:rotate(225deg);margin-top:4px}
+.hc-chon{font-size:.88rem;font-weight:700;color:var(--accent)}.hc-chon:empty{display:none}
+.tl-hc summary b{white-space:nowrap}.tl-hc p{margin:0 0 10px}
+/* Giữ sẵn chỗ cho phần tải sau, để nội dung bên dưới không bị đẩy xuống khi đang xem */
+@media(max-width:640px){#noi-bat.giu-cho:not(.dang-gap){min-height:868px}#lt-body.giu-cho{min-height:1900px}#dd-box:empty{min-height:1990px}}

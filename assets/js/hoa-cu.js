@@ -112,15 +112,15 @@ export function moChonMon(o) {
   const bo = o.ds.filter(m => m.loai === "Combo"), le = o.ds.filter(m => m.loai !== "Combo"), hay = le.filter(m => hop(m, o.khoi)), khac = le.filter(m => !hay.includes(m)), thu = ["Hình hoạ", "Giấy", "Màu vẽ", "Dụng cụ vẽ màu", "Mỹ thuật 2", "Phụ kiện", "Màu bột"], nhom = [...new Set(khac.map(nhomMon))].sort((a, b) => (thu.indexOf(a) + 1 || 9) - (thu.indexOf(b) + 1 || 9));
   const cu = (o.don?.mon || []).filter(m => !o.ds.some(x => x.ten === m.ten));   // món em đã đặt nhưng nay không còn trong danh sách
   const dong = m => `<li><span>${tenMon(m)}<small class="num">${tien(m.gia)}</small></span><span class="hc-sl"><button type="button" data-hc-mon="${esc(m.ten)}" data-n="-1" aria-label="Bớt ${esc(m.ten)}">−</button><b class="num" data-hc-so="${esc(m.ten)}">0</b><button type="button" data-hc-mon="${esc(m.ten)}" data-n="1" aria-label="Thêm ${esc(m.ten)}">+</button></span></li>`;
+  const nhomDs = [["Em đã đặt", cu], ["Combo", bo], [`Hay dùng${o.khoi ? " cho " + o.khoi : ""}`, hay], ...nhom.map(l => [hay.some(x => nhomMon(x) === l) ? l + " khác" : l, khac.filter(x => nhomMon(x) === l)])].filter(x => x[1].length);
+  const mo = nhomDs.findIndex(([, ds]) => ds.some(m => gio[m.ten] > 0));   // sửa đơn cũ thì mở sẵn nhóm có món đã chọn
   const h = o.moHop(`<h3>${esc(o.tieuDe)}</h3><p class="muted hc-mota">${o.moTa}</p>${o.dau || ""}
-    ${cu.length ? `<h4 class="hc-h">Em đã đặt</h4><ul class="hc-ds">${cu.map(dong).join("")}</ul>` : ""}
-    ${bo.length ? `<h4 class="hc-h">Combo</h4><ul class="hc-ds">${bo.map(dong).join("")}</ul>` : ""}
-    ${hay.length ? `<h4 class="hc-h">Mua lẻ, hay dùng${o.khoi ? " cho " + esc(o.khoi) : ""}</h4><ul class="hc-ds">${hay.map(dong).join("")}</ul>` : ""}
-    ${nhom.map(l => { const m = khac.filter(x => nhomMon(x) === l); return `<details class="hc-nhom"><summary>${esc(l)} <span class="muted num">${m.length} món${hay.length ? " khác" : ""}</span></summary><ul class="hc-ds">${m.map(dong).join("")}</ul></details>`; }).join("")}
+    ${nhomDs.map(([ten, ds], i) => `<details class="hc-nhom" name="hc-nhom"${i === mo ? " open" : ""}><summary><b>${esc(ten)}</b><span class="hc-chon num" data-hc-nhom="${esc(ten)}"></span><span class="muted num">${ds.length} món</span></summary><ul class="hc-ds">${ds.map(dong).join("")}</ul></details>`).join("")}
     <label class="hc-ghi">Ghi chú (cỡ, mã màu, loại em muốn)<input id="hc-ghi" maxlength="200" autocomplete="off" value="${esc(o.don?.ghi || "")}"></label>
     <div class="hc-cuoi"><p><b class="num" id="hc-tong"></b><small>Giá tham khảo. Anh báo giá bán sau khi em gửi đơn.</small></p><button type="button" class="btn primary" id="hc-gui">${esc(o.nut)}</button></div>`, o.tieuDe);
   const tat = [...o.ds, ...cu], chon = () => tat.filter(m => gio[m.ten] > 0).map(m => ({ ten: m.ten, gia: Number(m.gia) || 0, sl: gio[m.ten] }));
   const ve = () => { h.el.querySelectorAll("[data-hc-so]").forEach(b => { const n = gio[b.dataset.hcSo] || 0; b.textContent = n; b.closest("li").classList.toggle("co", n > 0); });
+    nhomDs.forEach(([ten, ds], i) => { const n = ds.reduce((a, m) => a + (gio[m.ten] || 0), 0); h.el.querySelectorAll("[data-hc-nhom]")[i].textContent = n ? `đã chọn ${n}` : ""; });
     const m = chon(); h.el.querySelector("#hc-tong").textContent = m.length ? `${demMon(m)} món · ${tien(tongDon(m))}` : "Chưa chọn món nào"; h.el.querySelector("#hc-gui").disabled = !m.length; };
   h.el.querySelectorAll("[data-hc-mon]").forEach(b => b.onclick = () => { const t = b.dataset.hcMon; gio[t] = Math.max(0, Math.min(99, (gio[t] || 0) + Number(b.dataset.n))); ve(); });
   h.el.querySelector("#hc-gui").onclick = async e => { const nut = e.currentTarget, chu = nut.textContent; nut.disabled = true; nut.textContent = "Đang gửi…";
