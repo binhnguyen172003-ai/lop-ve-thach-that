@@ -17,7 +17,7 @@ test("máy tính: Tổng quan và 3 menu thả Học, Lớp, Khác; mở menu l�
   await expect(nav.locator(".acc-g-nut:visible span")).toHaveText(["Học", "Lớp", "Khác"]);
   await expect(nav.locator('a[href="#tong-quan"]')).toBeVisible(); await expect(nav.locator('a[href="#lich-hoc"]')).toBeHidden();   // mục nằm trong menu thả, chưa mở thì chưa thấy
   await page.screenshot({ path: info.outputPath("may-tinh-tong-quan.png") });
-  const nhom = t => nav.locator(".acc-g-nut", { hasText: t });
+  const nhom = t => nav.locator(`.acc-g[data-nhom="${{ "Học": "hoc", "Lớp": "lop", "Khác": "khac" }[t]}"] .acc-g-nut`);
   await nhom("Lớp").click(); for (const h of ["#lam-viec", "#lich-hoc", "#hoa-cu", "#van-hanh"]) await expect(nav.locator(`a[href="${h}"]`)).toBeVisible();
   await expect(nav.locator('a[href="#diem-danh"]:visible, a[href="#duyet"]:visible')).toHaveCount(0);   // mục của anh chị không hiện với học viên
   await page.screenshot({ path: info.outputPath("may-tinh-menu-lop.png") });
@@ -25,7 +25,7 @@ test("máy tính: Tổng quan và 3 menu thả Học, Lớp, Khác; mở menu l�
   await page.mouse.click(5, 400); await expect(nav.locator('a[href="#xep-hang"]')).toBeHidden();   // bấm ra ngoài thì đóng
   await nhom("Lớp").click(); await nav.locator('a[href="#lich-hoc"]').click(); await expect(page).toHaveURL(/#lich-hoc$/); await expect(page.locator("#lich-hoc")).toBeVisible(); await expect(nav).toBeVisible();
   await expect(nav.locator('a[href="#lich-hoc"]')).toBeHidden();   // bấm xong menu tự đóng
-  await expect(nav.locator(".acc-g-nut", { hasText: "Lớp" })).toContainText("Lịch học");
+  await expect(nhom("Lớp")).toContainText("Lịch học");
   await page.waitForTimeout(600); await page.screenshot({ path: info.outputPath("may-tinh-lich-hoc.png") });
   await nhom("Học").click(); await nav.locator('a[href="#bai-tap"]').click(); await expect(page).toHaveURL(/#bai-tap$/);
   await expect(nhom("Học")).toContainText("Bài tập");   // nút nhóm ghi mục đang mở
