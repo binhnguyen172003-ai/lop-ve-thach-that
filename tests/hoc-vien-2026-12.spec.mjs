@@ -68,9 +68,12 @@ test("vòng xoay giáo viên: người nghỉ và thẻ thêm chỉ quản lý t
 });
 test("đã đăng nhập: bấm Tài khoản hiện bảng gọn, Khoá học và eBook nằm trong Bài tập, trên điện thoại nằm trong nút Thêm", async ({ page }, info) => {
   await mo(page, "", false); await page.evaluate(() => document.querySelector("#nav-acct").classList.add("has-ka")); await page.locator("#nav-acct").click();
-  await expect(page.locator('#acct-p a[href="#bai-tap"]')).toBeVisible(); await expect(page.locator('#acct-p a[href="#khoa-hoc"]')).toHaveCount(0);
-  await page.screenshot({ path: info.outputPath("acct.png") });
-  await page.locator('#acct-p a[href="#bai-tap"]').click(); const the = page.locator('#v-bai-tap .tabs.gom a[href="#ebook"]');
+  // Điện thoại có thanh dưới: ảnh đại diện vào thẳng Tài khoản (các mục đã ở thanh dưới và nút Thêm). Máy tính: hiện bảng gọn
+  if (await page.evaluate(() => document.body.classList.contains("co-tab") && matchMedia("(max-width:760px)").matches)) { await expect(page).toHaveURL(/#tai-khoan$/); await expect(page.locator("#acct-p")).toBeHidden(); await page.evaluate(() => { location.hash = "#bai-tap"; }); }
+  else { await expect(page.locator('#acct-p a[href="#bai-tap"]')).toBeVisible(); await expect(page.locator('#acct-p a[href="#khoa-hoc"]')).toHaveCount(0);
+    await page.screenshot({ path: info.outputPath("acct.png") });
+    await page.locator('#acct-p a[href="#bai-tap"]').click(); }
+  const the = page.locator('#v-bai-tap .tabs.gom a[href="#ebook"]');
   if (await the.isVisible()) await the.click(); else { await page.locator('#tab-duoi [href="#them"]').click(); await page.locator('.them-luoi [href="#ebook"]').click(); }
    await expect(page.locator("#v-ebook")).toBeVisible();
 });
