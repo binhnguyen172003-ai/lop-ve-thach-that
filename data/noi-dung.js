@@ -311,14 +311,14 @@ export const AVATAR = {
 
 // ===== HOẠ CỤ: DANH SÁCH THAM KHẢO (lớp không bán sẵn, học viên đặt trước) =====
 // Quản lý sửa ngay trên web (Vận hành → Hoạ cụ); bản sửa trên web được ưu tiên hơn bản ở đây.
-// gia: giá tham khảo cho học viên · loai: Combo / Hình hoạ / Màu / MT2 / Phụ kiện
+// gia: giá tham khảo cho học viên · loai: Combo / Hình hoạ / Giấy / Màu / MT2 / Phụ kiện
 // can: các khoá nên mua món này (để trợ lý gợi ý)
 // KHÔNG ghi giá nhập vào đây: file này ai cũng đọc được.
 export const HOA_CU = [
-  { ma: "combo-mau", ten: "Combo màu cơ bản (Pentel, 2 cọ, palette, hộp, xịt ẩm, xô, khay chiết)", loai: "Combo", gia: 633000, can: [] },
+  { ma: "tui-koh", ten: "Bộ bút chì cho người mới (chì, tẩy và đồ vẽ cơ bản)", loai: "Combo", gia: 125000, can: ["Cơ bản"] },
+  { ma: "combo-mau", ten: "Combo màu cơ bản (Pentel, 2 cọ, palette, hộp, xịt ẩm, xô, khay chiết)", loai: "Combo", gia: 643000, can: [] },
   { ma: "combo-mt2", ten: "Combo Mỹ thuật 2 (chì Đức, thước, sổ, compa)", loai: "Combo", gia: 112000, can: ["Khối V"] },
   { ma: "chi-koh", ten: "Bút chì KOH", loai: "Hình hoạ", gia: 12000, can: ["Cơ bản", "Khối H", "Khối V"] },
-  { ma: "tui-koh", ten: "Túi bút chì KOH (4 chiếc)", loai: "Hình hoạ", gia: 125000, can: ["Cơ bản"] },
   { ma: "tay", ten: "Tẩy", loai: "Hình hoạ", gia: 8000, can: ["Cơ bản", "Khối H", "Khối V"] },
   { ma: "tay-ganh", ten: "Tẩy ganh", loai: "Hình hoạ", gia: 5000, can: ["Cơ bản", "Khối H", "Khối V"] },
   { ma: "tay-dat-set", ten: "Tẩy đất sét", loai: "Hình hoạ", gia: 10000, can: ["Khối H", "Khối V"] },
@@ -329,22 +329,19 @@ export const HOA_CU = [
   { ma: "luoi-dao", ten: "Lưỡi dao", loai: "Hình hoạ", gia: 18000, can: [] },
   { ma: "noi-1", ten: "Nối bút 1 đầu", loai: "Hình hoạ", gia: 9000, can: [] },
   { ma: "noi-2", ten: "Nối bút 2 đầu", loai: "Hình hoạ", gia: 12000, can: [] },
-  { ma: "giay-a1", ten: "Giấy A1 (tờ)", loai: "Hình hoạ", gia: 2000, can: ["Khối H", "Khối V"] },
+  { ma: "giay-a1", ten: "Giấy Roman A1 (tờ)", loai: "Giấy", gia: 5000, can: ["Khối H", "Khối V"] },
+  { ma: "giay-a2", ten: "Giấy Roman A2 (tờ)", loai: "Giấy", gia: 3000, can: ["Khối H", "Khối V"] },
+  { ma: "giay-a3", ten: "Giấy Roman A3 (tờ)", loai: "Giấy", gia: 1500, can: ["Cơ bản", "Khối H", "Khối V"] },
   { ma: "3let", ten: "3 let", loai: "Hình hoạ", gia: 30000, can: [] },
   { ma: "di-bay", ten: "Di bay", loai: "Hình hoạ", gia: 30000, can: [] },
   { ma: "di-chi", ten: "Di chì", loai: "Hình hoạ", gia: 15000, can: [] },
   { ma: "co", ten: "Cọ", loai: "Màu", gia: 15000, can: ["Khối H"] },
   { ma: "ho", ten: "Hồ", loai: "Màu", gia: 5000, can: ["Khối H"] },
   { ma: "lo-ho", ten: "Lọ nước hồ", loai: "Màu", gia: 10000, can: [] },
-  { ma: "bot-nang", ten: "Màu bột nặng", loai: "Màu", gia: 12000, can: ["Khối H"] },
-  { ma: "bot-do", ten: "Màu bột đỏ", loai: "Màu", gia: 20000, can: [] },
-  { ma: "bot-xanh", ten: "Màu bột xanh", loai: "Màu", gia: 24000, can: [] },
-  { ma: "mau-sakura", ten: "Màu Sakura", loai: "Màu", gia: 35000, can: [] },
-  { ma: "pentel", ten: "Màu Pentel", loai: "Màu", gia: 350000, can: [] },
+  { ma: "pentel", ten: "Bộ màu Pentel", loai: "Màu", gia: 360000, can: [] },
   { ma: "pay", ten: "Pay (bảng pha)", loai: "Màu", gia: 16000, can: ["Khối H"] },
   { ma: "xit-am", ten: "Xịt ẩm màu", loai: "Màu", gia: 45000, can: [] },
   { ma: "xo-to", ten: "Xô rửa cọ", loai: "Màu", gia: 58000, can: ["Khối H"] },
-  { ma: "hop-bot", ten: "Hộp đựng bột màu", loai: "Màu", gia: 2000, can: [] },
   { ma: "hop-pha", ten: "Hộp pha màu sẵn", loai: "Màu", gia: 16000, can: [] },
   { ma: "hop-bao-quan", ten: "Hộp đựng màu", loai: "Màu", gia: 48000, can: [] },
   { ma: "khan-giay", ten: "Khăn giấy", loai: "Màu", gia: 9000, can: [] },

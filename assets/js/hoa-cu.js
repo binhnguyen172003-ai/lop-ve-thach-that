@@ -104,14 +104,19 @@ async function veQR(canvas, chuoi, chu = []) {   // tự vẽ trên máy, không
 
 /* ---------- Hộp chọn món: dùng cho học viên và cho quản lý đặt hộ ---------- */
 // o: { ds, khoi, don, tieuDe, moTa, nut, gui(mon, ghi) → Promise, moHop, dau: html thêm phía trên }
+// Nhóm để bày: "Màu" tách thành từng loại màu và dụng cụ đi kèm. Combo thì các món bên trong xuống dòng nhỏ
+const nhomMon = m => m.loai === "MT2" ? "Mỹ thuật 2" : m.loai !== "Màu" ? m.loai : /^(bộ )?màu /i.test(m.ten) ? "Màu vẽ" : "Dụng cụ vẽ màu";
+const tenMon = m => { const x = m.loai === "Combo" && /^(.+?) \((.+)\)$/.exec(m.ten); return x ? `<b>${esc(x[1])}</b><small>Gồm ${esc(x[2])}</small>` : `<b>${esc(m.ten)}</b>`; };
 export function moChonMon(o) {
   const gio = Object.fromEntries((o.don?.mon || []).map(m => [m.ten, m.sl])), hop = (m, k) => (m.can || []).some(c => c === "Cơ bản" || c === k);
-  const hay = o.ds.filter(m => hop(m, o.khoi)), khac = o.ds.filter(m => !hay.includes(m)), nhom = [...new Set(khac.map(m => m.loai))];
+  const bo = o.ds.filter(m => m.loai === "Combo"), le = o.ds.filter(m => m.loai !== "Combo"), hay = le.filter(m => hop(m, o.khoi)), khac = le.filter(m => !hay.includes(m)), thu = ["Hình hoạ", "Giấy", "Màu vẽ", "Dụng cụ vẽ màu", "Mỹ thuật 2"], nhom = [...new Set(khac.map(nhomMon))].sort((a, b) => (thu.indexOf(a) + 1 || 9) - (thu.indexOf(b) + 1 || 9));
   const cu = (o.don?.mon || []).filter(m => !o.ds.some(x => x.ten === m.ten));   // món em đã đặt nhưng nay không còn trong danh sách
-  const dong = m => `<li><span><b>${esc(m.ten)}</b><small class="num">${tien(m.gia)}</small></span><span class="hc-sl"><button type="button" data-hc-mon="${esc(m.ten)}" data-n="-1" aria-label="Bớt ${esc(m.ten)}">−</button><b class="num" data-hc-so="${esc(m.ten)}">0</b><button type="button" data-hc-mon="${esc(m.ten)}" data-n="1" aria-label="Thêm ${esc(m.ten)}">+</button></span></li>`;
+  const dong = m => `<li><span>${tenMon(m)}<small class="num">${tien(m.gia)}</small></span><span class="hc-sl"><button type="button" data-hc-mon="${esc(m.ten)}" data-n="-1" aria-label="Bớt ${esc(m.ten)}">−</button><b class="num" data-hc-so="${esc(m.ten)}">0</b><button type="button" data-hc-mon="${esc(m.ten)}" data-n="1" aria-label="Thêm ${esc(m.ten)}">+</button></span></li>`;
   const h = o.moHop(`<h3>${esc(o.tieuDe)}</h3><p class="muted hc-mota">${o.moTa}</p>${o.dau || ""}
-    ${hay.length ? `<h4 class="hc-h">Hay dùng${o.khoi ? " cho " + esc(o.khoi) : ""}</h4><ul class="hc-ds">${[...cu, ...hay].map(dong).join("")}</ul>` : ""}
-    ${nhom.map(l => { const m = khac.filter(x => x.loai === l); return `<details class="hc-nhom"><summary>${esc(l)} <span class="muted num">${m.length} món${hay.length ? " khác" : ""}</span></summary><ul class="hc-ds">${m.map(dong).join("")}</ul></details>`; }).join("")}
+    ${cu.length ? `<h4 class="hc-h">Em đã đặt</h4><ul class="hc-ds">${cu.map(dong).join("")}</ul>` : ""}
+    ${bo.length ? `<h4 class="hc-h">Combo</h4><ul class="hc-ds">${bo.map(dong).join("")}</ul>` : ""}
+    ${hay.length ? `<h4 class="hc-h">Mua lẻ, hay dùng${o.khoi ? " cho " + esc(o.khoi) : ""}</h4><ul class="hc-ds">${hay.map(dong).join("")}</ul>` : ""}
+    ${nhom.map(l => { const m = khac.filter(x => nhomMon(x) === l); return `<details class="hc-nhom"><summary>${esc(l)} <span class="muted num">${m.length} món${hay.length ? " khác" : ""}</span></summary><ul class="hc-ds">${m.map(dong).join("")}</ul></details>`; }).join("")}
     <label class="hc-ghi">Ghi chú (cỡ, mã màu, loại em muốn)<input id="hc-ghi" maxlength="200" autocomplete="off" value="${esc(o.don?.ghi || "")}"></label>
     <div class="hc-cuoi"><p><b class="num" id="hc-tong"></b><small>Giá tham khảo. Anh báo giá bán sau khi em gửi đơn.</small></p><button type="button" class="btn primary" id="hc-gui">${esc(o.nut)}</button></div>`, o.tieuDe);
   const tat = [...o.ds, ...cu], chon = () => tat.filter(m => gio[m.ten] > 0).map(m => ({ ten: m.ten, gia: Number(m.gia) || 0, sl: gio[m.ten] }));
@@ -306,7 +311,7 @@ export function veHoaCu(box, o) {
   q("#hc-mail").onchange = e => lam(() => o.luuCauHinh({ nhac: e.target.checked }), e.target.checked ? "Đã bật nhắc qua Gmail ✓" : "Đã tắt nhắc qua Gmail.");
   qa("[data-hc-k]").forEach(d => d.addEventListener("toggle", () => { moKhoi[d.dataset.hcK] = d.open; if (d.open && d.dataset.hcK === "gia") veGia(); }));
   function veGia() {
-    const k = q("#hc-gia"); if (!k || k.firstChild) return; const loai = [...new Set([...c.ds.map(m => m.loai), "Hình hoạ", "Màu", "MT2", "Phụ kiện"])];
+    const k = q("#hc-gia"); if (!k || k.firstChild) return; const loai = [...new Set([...c.ds.map(m => m.loai), "Hình hoạ", "Giấy", "Màu", "MT2", "Phụ kiện"])];
     const dong = m => `<li data-hc-dong data-can="${esc((m.can || []).join("|"))}" data-ma="${esc(m.ma || "")}"><input data-t value="${esc(m.ten)}" maxlength="80" aria-label="Tên món" placeholder="Tên món"><select data-l aria-label="Loại">${loai.map(l => `<option${l === m.loai ? " selected" : ""}>${esc(l)}</option>`).join("")}</select><label>Giá bán<input data-g value="${m.gia || ""}" inputmode="numeric" maxlength="9"></label><label>Giá nhập<input data-n value="${(dat.nhap || {})[m.ten] || ""}" inputmode="numeric" maxlength="9"></label><button type="button" class="linkish" data-x aria-label="Bỏ ${esc(m.ten)}">Bỏ</button></li>`;
     k.innerHTML = `<p class="muted">Học viên chỉ thấy giá bán. Giá nhập chỉ quản lý thấy.</p><ul class="hc-sua">${c.ds.map(dong).join("")}</ul><p class="hc-nut"><button type="button" class="btn small" id="hc-them">+ Thêm món</button><button type="button" class="btn small primary" id="hc-luu">Lưu danh sách</button></p>`;
     const ul = k.querySelector("ul"); ul.onclick = e => { if (e.target.closest("[data-x]")) e.target.closest("li").remove(); };
