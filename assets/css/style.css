@@ -5514,3 +5514,8 @@ main:not(#v-home) .dtn-to h2{margin:26px 0 2px;text-align:center;text-transform:
   i.tr{display:inline-block;box-sizing:border-box;height:20px;padding-block:calc((20px - 1cap)/2);text-align:center;text-box:trim-both cap alphabetic}
   .dt-tr button>span,.dt-kh .tab>span,.dt-b h3>i>span{display:block;text-box:trim-both cap alphabetic}
 }
+
+/* Quản gia lớp trong khung chat Bé Chì */
+.tl-bub.qg-bub{width:88%}.qg{display:grid;gap:6px}.qg>b{font-size:1.02rem}.qg-nd{color:#ffcf3a;font-weight:700}.qg-ghi{font-size:.88rem;color:#aab2c3}.qg-loi{color:#ff9aa0;font-weight:600}
+.qg-nut{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.qg-nut .tl-lich-nut{flex:1 1 auto;min-height:44px;padding:8px 14px;border:1px solid rgba(255,255,255,.22);border-radius:12px;background:none;color:#fff;font:600 .92rem var(--f-body);cursor:pointer}.qg-nut .tl-lich-nut.chinh{background:#ffcf3a;border-color:#ffcf3a;color:#0b0d14}.qg-nut button:disabled{opacity:.55}
+.qg-chon{display:grid;gap:8px;margin-top:4px}.qg-chon button{display:grid;gap:2px;min-height:52px;padding:9px 12px;border:1px solid rgba(255,207,58,.35);border-radius:12px;background:rgba(255,207,58,.07);color:#fff;font:inherit;text-align:left;cursor:pointer}.qg-chon small{color:#aab2c3;font-size:.86rem}

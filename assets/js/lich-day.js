@@ -204,5 +204,18 @@ export function taoLichDay(k) {
     if (ok && b && daCham(d.tu, b)) return c.toast("Ca này đã chấm công. Sửa ở Bảng công.", "err");
     return guiNut(btn, async () => { if (ok && b) await ghiBuoi(b, [{ id: d.tu, ten: d.tuTen || d.tu }], day); await setDoc(doc(db, "doica", id), { trangThai: ok ? "dongy" : "tuchoi", xuLy: c.mail, xuLyLuc: Date.now() }, { merge: true }); }, ok ? "Đã đồng ý ✓" : "Đã từ chối.").then(x => x && k.ve());
   }
-  return { khung, lam, nguoi: (ngay, ca, cs) => nguoiBuoi(lich(), D.ca, ngay, ca, cs).filter(x => x.lich), nay: (ngay, ca, cs) => oNgay(lich(), { thu: thuCua(ngay), ca, coSo: cs }, hom()).map(x => ({ gv: x.gv, ten: x.ten })) };
+  // Cho khung chat quản lý (quan-gia.js): các ca của một ngày, ghi riêng một buổi rồi trả hàm hoàn tác. Lỗi nói được thì gắn vào .noi
+  const loi = noi => Object.assign(new Error(noi), { noi }), daToiGio = b => { const d = new Date(Date.now() + 7 * 36e5); return b.ngay < hom() || (b.ngay === hom() && d.getUTCHours() * 60 + d.getUTCMinutes() >= GIO_VAO[b.ca]); };
+  const chat = {
+    gv: () => k.dsGV(), them: id => moThem(id), buoiMo: b => !daToiGio(b),
+    buoi: ngay => CA_HOC.flatMap(c => CO_SO.map(coSo => ({ ca: c.ma, coSo, mon: mon({ thu: thuCua(ngay), ca: c.ma, coSo }), ds: nguoiBuoi(lich(), D.ca, ngay, c.ma, coSo) }))).filter(b => b.mon || b.ds.length),
+    async ghi(b, nghi, day) {
+      const co = nguoiBuoi(lich(), D.ca, b.ngay, b.ca, b.coSo), cham = nghi.find(x => daCham(x.id, b)), kia = day && dangDay(day.id, b); if (b.ngay < hom()) throw loi("Ngày này đã qua. Sửa ở Bảng công.");
+      if (cham) throw loi(`${cham.ten} đã chấm công ca này. Sửa ở Bảng công.`); if (kia) throw loi(`${day.ten} đang dạy ca này ở ${kia}.`); if (day && co.some(x => x.gv === day.id)) throw loi(`${day.ten} đã có trong ca này rồi.`); if (day && co.length - nghi.length >= TOI_DA_O) throw loi(`Mỗi ca tối đa ${TOI_DA_O} người.`);
+      const cu = [...nghi, ...(day ? [day] : [])].map(g => { const x = D.ca.find(c => c.ngay === b.ngay && c.ca === b.ca && c.coSo === b.coSo && c.gv === g.id); if (!x) return [maCong(b.ngay, b.ca, b.coSo, g.id), null]; const { id, ...d } = x; return [id, d]; });
+      await ghiBuoi(b, nghi, day); k.ve();
+      return async () => { const { db, fs: { doc, setDoc, deleteDoc } } = C(); for (const [id, d] of cu) await (d ? setDoc(doc(db, "caday", id), d) : deleteDoc(doc(db, "caday", id))); k.ve(); };
+    },
+  };
+  return { chat, khung, lam, nguoi: (ngay, ca, cs) => nguoiBuoi(lich(), D.ca, ngay, ca, cs).filter(x => x.lich), nay: (ngay, ca, cs) => oNgay(lich(), { thu: thuCua(ngay), ca, coSo: cs }, hom()).map(x => ({ gv: x.gv, ten: x.ten })) };
 }

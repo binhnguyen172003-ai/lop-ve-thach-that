@@ -119,13 +119,13 @@ const sauKhungDau = fn => requestAnimationFrame(() => requestAnimationFrame(() =
   if ("requestIdleCallback" in window) window.requestIdleCallback(fn, { timeout: 2000 });
   else setTimeout(fn, 150);
 }));
-const troLyPromise = new Promise(resolve => sauKhungDau(() => resolve(import("./tro-ly.js?v=20261225b"))))
+const troLyPromise = new Promise(resolve => sauKhungDau(() => resolve(import("./tro-ly.js?v=20261225c"))))
   .catch(e => console.warn("Chưa tải được trợ lý", e));
 // Vận hành lớp: chỉ tải khi đã đăng nhập vào học
 let vanHanhP = null, vanHanhM = null;
 let tacVuP = null, tacVuM = null;
 const taiTacVu = () => tacVuP ||= import("./tac-vu.js?v=20261014audit1").then(m => tacVuM = m).catch(e => { tacVuP = null; console.warn("Chưa tải được phần tác vụ", e); });
-const taiVanHanh = () => vanHanhP ||= import("./van-hanh.js?v=20261225a").then(m => vanHanhM = m).catch(e => { vanHanhP = null; console.warn("Chưa tải được phần vận hành", e); });
+const taiVanHanh = () => vanHanhP ||= import("./van-hanh.js?v=20261225b").then(m => vanHanhM = m).catch(e => { vanHanhP = null; console.warn("Chưa tải được phần vận hành", e); });
 window.__appOk = true;
 document.querySelectorAll(".slow-bar").forEach(el => el.remove());
 
@@ -4292,13 +4292,13 @@ async function taiNgayNghi() {
   catch (e) { if (mail === chu) ngayNghiCua = ""; }
 }
 async function doiNgayNghi(ngay, btn) {
-  btn.disabled = true; const cu = ngayNghi, them = !cu.includes(ngay);
+  if (btn) btn.disabled = true; const cu = ngayNghi, them = !cu.includes(ngay);
   try {
     const moi = ((await getDoc(doc(db, "giaotrinh", "_nghi"))).data() || {}).ngay || [], tu = new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10);
     const ds = [...new Set([...moi.filter(d => d !== ngay && d >= tu), ...(them ? [ngay] : [])])].sort();
     await timed("Lưu ngày nghỉ", setDoc(doc(db, "giaotrinh", "_nghi"), { ngay: ds, luc: Date.now(), nguoi: mail }));
     ngayNghi = ds; renderAttend(); toast(them ? `${ngayVN(ngay)} lớp nghỉ ✓` : `Đã bỏ ngày nghỉ ${ngayVN(ngay)} ✓`);
-  } catch (e) { btn.disabled = false; toast("Chưa lưu được. Kiểm tra mạng rồi bấm lại.", "err"); }
+  } catch (e) { if (!btn) throw e; btn.disabled = false; toast("Chưa lưu được. Kiểm tra mạng rồi bấm lại.", "err"); }
 }
 function phanCongDD(ngay, ca, cs, daDD) {
   const cua = (caPhanCong(ngay, ca) || []).filter(c => c.gv === mail);
@@ -4993,6 +4993,16 @@ function taiCSV(ten, rows) {
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
+/* ================= Quản gia lớp: quản lý nhắn Bé Chì để đổi ca, cho nghỉ, hỏi lịch (quan-gia.js) ================= */
+window.__quanGia = async cau => {
+  if (!isAdmin || !user) return null; const [m, vh] = await Promise.all([import("./quan-gia.js?v=20261225a"), taiVanHanh()]), L = vh?.chatLich?.(); if (!L) return null;
+  const dong = () => window.__troLy?.dong?.(), viec = () => { const v = canXuLy(), dem = [[v.choDuyet, "tài khoản chờ duyệt"], [v.choCham, "bài chờ chấm"]].filter(x => x[0]).map(x => x.join(" ")); return [...viecHC().map(x => x.tieuDe), ...dem, ...v.vangNhieu.slice(0, 6).map(([t, n]) => `${t} vắng ${n} buổi liền`)]; };
+  return m.tra(cau, { hom: todayVN(), toi: mail, gv: L.gv(), hv: dsCham().map(r => ({ id: r.id, ten: r.ten || r.id })), nghi: ngayNghi, buoi: L.buoi, buoiMo: L.buoiMo, ghi: L.ghi, doiNghi: n => doiNgayNghi(n), viec, hoaCu: viecHC, toast,
+    di: (link, the) => { dong(); if (the) { try { sessionStorage.setItem("vh-mo", the); } catch (e) {} vh.moThe(); } location.hash = link; },
+    mo: (loai, k) => { dong(); if (loai === "tb") window.__vietThongBaoLop({ nd: k.nd, gui: k.gui }); else if (loai === "hv") moChoNghi(k.id); else if (loai === "them") L.them(k.id); else { try { sessionStorage.setItem("vh-mo", "ca"); } catch (e) {} vh.moThe(); location.hash = "#van-hanh"; } } });
+};
+window.__quanGia.goi = () => { const t = teachers.map(g => String(g.ten || "").trim().split(/\s+/).pop()).filter(Boolean); return ["Tối nay ai dạy?", "Ca nào chưa có người dạy?", "Có việc gì cần xử lý?", ...(t[0] ? [`${t[0]} nghỉ tối mai`] : []), "Thông báo:"]; };
+
 /* ================= Nối với trợ lý: ai đang đăng nhập + danh sách nhắc việc ================= */
 function baoTroLy(show) {
   troLyPromise.then(() => {
@@ -5351,7 +5361,7 @@ const MAU_TB = {
   online: ["🎨 Mở đăng ký lớp online", "Lớp luyện thi online của Dreamers sắp khai giảng [tháng].\nĐăng ký nhận lịch sớm ngay tại trang chủ."]
 };
 
-window.__vietThongBaoLop = () => {
+window.__vietThongBaoLop = (san = {}) => {
   if (!isTeacher || !user || !db) return;
   const { el, dong } = moHop(`<h3>Viết thông báo lớp</h3><form id="quick-class-notice">
     <label>Mẫu thông báo<select name="mau"><option value="">Viết tự do</option><option value="hanhocphi">Nhắc hạn học phí</option><option value="hocphi">Thông báo học phí</option><option value="lichhoc">Thay đổi lịch học</option><option value="baitap">Nhắc nộp bài tập</option></select></label>
@@ -5361,7 +5371,7 @@ window.__vietThongBaoLop = () => {
     <button type="submit" class="btn primary">Đăng thông báo</button><p class="status" role="status"></p>
   </form>`, "Viết thông báo lớp");
   const form = el.querySelector("form");
-  form.elements.gui.disabled = !isAdmin;
+  form.elements.gui.disabled = !isAdmin; if (san.nd) { form.elements.nd.value = san.nd.slice(0, 2000); form.elements.tieuDe.value = "Thông báo lớp"; } if (san.gui && isAdmin) form.elements.gui.value = san.gui;
   form.elements.mau.onchange = () => { const m = MAU_TB[form.elements.mau.value]; if (m) { form.elements.tieuDe.value = m[0]; form.elements.nd.value = m[1]; } };
   form.onsubmit = async e => {
     e.preventDefault(); if (!isTeacher) return;

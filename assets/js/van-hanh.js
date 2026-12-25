@@ -5,7 +5,7 @@
 // =====================================================================
 import { CA_HOC, THOI_GIAN_BIEU, VIEC_CUOI_BUOI, VIEC_VAO_CA, VIEC_RA_CA } from "../../data/noi-dung.js?v=20261206dates";
 import { taoBangCong, laXinNghi } from "./bang-cong.js?v=20261225a";
-import { taoLichDay } from "./lich-day.js?v=20261225a";
+import { taoLichDay } from "./lich-day.js?v=20261225b";
 import { taoVaoRa } from "./vao-ra.js?v=20261225a";
 
 // Theo dõi học viên (theo-doi.js): chỉ giáo viên, quản lý mở tới mới tải
@@ -50,6 +50,7 @@ const canDuLieu = () => { if (!C) return; const f = luoi[tabVH]; if (f) { delete
 let ganMoTab = false, cacheTimer = 0;
 const dauThangTruoc = () => { const d = new Date(C.homNay()); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - 1); return d.toISOString().slice(0, 10); };
 // Trang khác hẹn sẵn thẻ cần mở (Chấm công, Hoạ cụ…)
+export const chatLich = () => C?.isAdmin && D.caReady && !D.loi ? LD.chat : null;   // khung chat quản lý dùng
 export function moThe() { try { const m = sessionStorage.getItem("vh-mo"); if (m) { tabVH = m; sessionStorage.removeItem("vh-mo"); } } catch (er) {} if (C) ve(); }
 export function batDau(ctx) {
   if (!ganMoTab) { ganMoTab = true; document.addEventListener("click", e => { const a = e.target.closest?.("[data-vh-mo]"); if (a) { tabVH = a.dataset.vhMo; try { sessionStorage.removeItem("vh-mo"); } catch (er) {} ve(); } }); }

@@ -497,9 +497,9 @@ function ganKeo(cum, ...khung) {
   requestAnimationFrame(() => datCum(cum));
 }
 function veGoi() {
-  const g = khach() ? ["Học phí thế nào?", "Con chưa biết vẽ học được không?", "Lớp online khi nào mở?", "Lịch học", "Lịch thi năm 2027?", "Khối H hay Khối V?", "Hoạ cụ cần chuẩn bị gì?"] : ["Nộp bài ở đâu?", "Lịch học tuần này?", "Hoạ cụ cần mua gì?", "Lịch thi dự kiến?", "Lên rank thế nào?", "Bài tập tuần này?", "Cách sửa bài vẽ?", "Vẽ tượng thạch cao thế nào?", "Tiến độ học của em?", "Bài này được chấm thế nào?", "Mẹo vẽ bố cục?"];
+  const g = nguoi?.vaiTro === "ql" && window.__quanGia ? window.__quanGia.goi() : khach() ? ["Học phí thế nào?", "Con chưa biết vẽ học được không?", "Lớp online khi nào mở?", "Lịch học", "Lịch thi năm 2027?", "Khối H hay Khối V?", "Hoạ cụ cần chuẩn bị gì?"] : ["Nộp bài ở đâu?", "Lịch học tuần này?", "Hoạ cụ cần mua gì?", "Lịch thi dự kiến?", "Lên rank thế nào?", "Bài tập tuần này?", "Cách sửa bài vẽ?", "Vẽ tượng thạch cao thế nào?", "Tiến độ học của em?", "Bài này được chấm thế nào?", "Mẹo vẽ bố cục?"];
   $("#tl-goi").innerHTML = g.map(t => `<button type="button">${esc(t)}</button>`).join("");
-  $("#tl-goi").querySelectorAll("button").forEach(b => b.onclick = () => hoi(b.textContent));
+  $("#tl-goi").querySelectorAll("button").forEach(b => b.onclick = () => { if (!b.textContent.endsWith(":")) return hoi(b.textContent); const o = $("#tl-nd"); o.value = b.textContent + " "; o.focus(); });
 }
 function themTin(ai, html, dang) {
   const d = document.createElement("div"); d.className = "tl-bub " + (ai ? "ai" : "toi") + (dang ? " dang" : "");
@@ -508,6 +508,7 @@ function themTin(ai, html, dang) {
 function chao() {
   if (khach()) { themTin(true, `Chào anh/chị và các bạn! Em là <b>tư vấn viên của Lớp Vẽ Thạch Thất</b> 🎨<br>Em giải đáp mọi câu hỏi về khoá học, lịch học, khối H/V, trường thi và học thử <b>miễn phí</b>. Anh/chị cho em hỏi con đang học lớp mấy và muốn thi khối nào ạ?`); return; }
   const ten = (nguoi && nguoi.ten) ? esc(nguoi.ten.split(" ").slice(-1)[0]) : "đồng chí hoạ sĩ";
+  if (nguoi?.vaiTro === "ql") return themTin(true, `Chào anh ${ten}! Anh nhắn việc như nói chuyện, Chì hiện ra sẽ làm gì, anh bấm <b>Làm luôn</b> thì mới lưu.<ul><li>Linh dạy thay Đức tối mai</li><li>Bỏ ca sáng Chủ nhật ở Kim Quan</li><li>Lớp nghỉ ngày 1/1</li><li>Thông báo: mai lớp vẽ tượng</li></ul>`);
   themTin(true, `Chào ${ten}! <b>Bé Chì</b> đây ✏️ Tìm mục nào thì bấm nút bên dưới, hoặc gõ kiểu “nộp bài ở đâu”, Chì đưa tới tận nơi. Hỏi về bài vẽ, lịch thi, tiến độ học cũng được nha!${luoiMuc(mucCua(vaiTro()).filter(m => m.chinh))}`);
 }
 /* Định dạng câu trả lời AI: đoạn ngắn, gạch đầu dòng, in đậm */
@@ -534,6 +535,7 @@ async function hoi(q) {
   themTin(false, esc(q));
   lichSu.push({ role: "user", text: q });
   if (hoiDuong(q, vaiTro())) { const ds = timMuc(q, vaiTro()); if (ds.length) { const html = chiDuong(ds); themTin(true, html); lichSu.push({ role: "model", text: html.replace(/<[^>]*>/g, " ") }); return; } }
+  if (nguoi?.vaiTro === "ql" && window.__quanGia) { let el = null; try { el = await window.__quanGia(q); } catch (e) { console.warn("Quản gia:", e); } if (nguoi?.mail !== taiKhoan) return; if (el) { const t = themTin(true, ""); t.classList.add("qg-bub"); t.append(el); $("#tl-tin").scrollTop = $("#tl-tin").scrollHeight; lichSu.push({ role: "model", text: el.textContent }); return; } }
   if (hoiDo(q)) { const html = nhanXetHocTap(); themTin(true, html); lichSu.push({ role: 'model', text: html.replace(/<[^>]*>/g, ' ') }); return; }
   if (hoiLich(q)) { guiLich(q); return; }
   if (hoiBT(q) && hocTap?.sanSang) { const html = traLoiBT(); const tin = themTin(true, html); themNutBT(tin); lichSu.push({ role: "model", text: html.replace(/<[^>]*>/g, " ") }); return; }
@@ -711,6 +713,7 @@ window.__troLy = {
   },
   anGoiYBai() { const b = $("#tl-bong"); if (b) { b.hidden = true; delete b.dataset.hoiBai; } },
   mo: loai => moKhung(loai),
+  dong() { $("#tl-chat").hidden = $("#tl-nhac").hidden = true; $("#tl-chat-nut").setAttribute("aria-expanded", "false"); },
   soNhac: () => nhac.filter(n => n.muc !== "nhe").length,
   trangThaiAI: () => (aiModel ? "ai" : aiLoi ? "san" : "chua"),
 };
@@ -720,12 +723,12 @@ function hopVaiTro() {
   $("#tl-nhac-nut").hidden = k; document.body.classList.toggle("la-nv", !k);   // người trong lớp: điện thoại không có nút nổi, vào từ nút Thêm
   $("#tl-chat .tl-av").textContent = k ? "🎨" : "✏️";
   $("#tl-chat header b").textContent = k ? "Tư vấn Lớp Vẽ Thạch Thất" : "Bé Chì";
-  $("#tl-che").textContent = k ? "Thường trả lời ngay · học thử 1 tuần" : "Trợ lý học tập của lớp";
+  const ql = nguoi?.vaiTro === "ql"; $("#tl-che").textContent = k ? "Thường trả lời ngay · học thử 1 tuần" : ql ? "Quản gia của lớp" : "Trợ lý học tập của lớp";
   $("#tl-chat-nut").setAttribute("aria-label", k ? "Chat tư vấn" : "Hỏi trợ lý Bé Chì");
   $('#tl-chat [data-tab="bt"]').hidden = nguoi?.vaiTro !== "hv"; veBT();
   $('#tl-chat [data-tab="dk"]').hidden = !k; $('#tl-chat [data-tab="tim"]').hidden = k; veTim();
   const dang = $('#tl-chat [data-tab][aria-selected="true"]'); if (dang && dang.hidden) $('#tl-chat [data-tab="hoi"]').click();
-  $("#tl-nd").placeholder = k ? "Hỏi về khoá học, học phí, lịch học…" : "Hỏi Chì về lớp, khối thi, hoạ cụ…";
+  $("#tl-nd").placeholder = k ? "Hỏi về khoá học, học phí, lịch học…" : ql ? "Giao việc hoặc hỏi lịch dạy…" : "Hỏi Chì về lớp, khối thi, hoạ cụ…";
   veGoi();
 }
 // Khách vừa mở web: hiện ngay nút chat tư vấn (không chờ đăng nhập)
