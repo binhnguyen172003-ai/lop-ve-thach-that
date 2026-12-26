@@ -110,9 +110,20 @@ export function taoTheoBuoi(box, { nutNop, nop, ghiNop, nutChua, moChuyenDe, dan
     return rieng + (n ? `<details class="tbuoi-doc"${rieng ? "" : " open"}><summary>🔁 Nhắc lại phần chung (${n} ý)</summary><div class="tbuoi-ltnd">${nhomKT(ds.filter(y => y.length === 1 || lap(y)))}</div></details>` : ""); };
   const $ = s => box.querySelector(s);
   // Bài tự thêm: duyệt chuyên đề từ cuối lên để "toàn thân" khớp trước "thân"
-  const phanCuaLT = l => [...mon.phan].reverse().find(p => p.tuKhoa && new RegExp(p.tuKhoa, "i").test(l.ten));
+  // Mỗi môn chỉ dựng từ khoá một lần và nhớ bài nào thuộc chuyên đề nào, không dò lại ở mỗi lần bấm
+  let khop = { phan: null };
+  const phanCuaLT = l => {
+    if (khop.phan !== mon.phan) khop = { phan: mon.phan, re: [...mon.phan].reverse().filter(p => p.tuKhoa).map(p => [p, new RegExp(p.tuKhoa, "i")]), nho: new Map() };
+    if (!khop.nho.has(l.ten)) khop.nho.set(l.ten, khop.re.find(([, re]) => re.test(l.ten))?.[0]);
+    return khop.nho.get(l.ten);
+  };
   const docThem = p => tt.lt.filter(l => phanCuaLT(l) === p);
-  const baiDoc = (l, _, ds) => `<details class="tbuoi-doc"${ds?.length === 1 ? " open" : ""}><summary>📘 ${esc(l.ten)}</summary><div class="tbuoi-ltnd">${veLT(l.id)}</div>${tt.quanLy ? `<button type="button" class="btn small" data-tbuoi-sua="${esc(l.id)}">Sửa bài này</button>` : ""}</details>`;
+  // Bài đọc thêm để trống, mở ra mới dựng nội dung (napDoc). Đang mở mà trang vẽ lại thì vẫn mở.
+  const docMo = new Set(), daVe = new WeakMap();
+  const gan = (el, html) => { if (daVe.get(el) === html) return false; el.innerHTML = html; daVe.set(el, html); return true; };   // chữ không đổi thì không đụng vào trang
+  const napDoc = d => { if (d.open) gan(d.querySelector(".tbuoi-ltnd"), veLT(d.dataset.doc)); };
+  const moLaiDoc = () => box.querySelectorAll("details[data-doc]").forEach(d => { if (docMo.has(d.dataset.doc)) d.open = true; napDoc(d); });
+  const baiDoc = (l, _, ds) => `<details class="tbuoi-doc" data-doc="${esc(l.id)}"${ds?.length === 1 ? " open" : ""}><summary>📘 ${esc(l.ten)}</summary><div class="tbuoi-ltnd"></div>${tt.quanLy ? `<button type="button" class="btn small" data-tbuoi-sua="${esc(l.id)}">Sửa bài này</button>` : ""}</details>`;
 
   // Nhớ lại nhanh: giữ câu đang làm khi trang vẽ lại vì có dữ liệu mới
   let nho = null;
@@ -168,31 +179,31 @@ export function taoTheoBuoi(box, { nutNop, nop, ghiNop, nutChua, moChuyenDe, dan
     const i = Math.max(0, ds.findIndex(b => b.id === mo)), b = ds[i], pt = t.tong ? Math.round(t.lam / t.tong * 100) : 0, dang = tienDo.buoiDang === b.id;
     const phanKT = mon.phan.map(p => (p.kienThuc || []).length || docThem(p).length), kt = phanKT[xemKT] ? mon.phan[xemKT] : null;   // chuyên đề có trang kiến thức riêng
     const dl = demLoi(soLoi, ds), cu = $(".tbuoi-ds").open ? $(".tbuoi-ds-trong").scrollTop : 0;   // danh sách đang gập thì khỏi đo, đo là máy phải xếp lại cả trang
-    $(".tbuoi-goiy").innerHTML = giaoVien ? "" : tt.goiY || "";
-    $(".tbuoi-tom").innerHTML = giaoVien ? `<p class="muted">Anh chị đang xem như học viên. Tiến độ của cả lớp ở cuối trang.</p><button class="btn small" type="button" data-tbuoi-so aria-pressed="${xemSo}">📒 Sổ lỗi cả lớp</button>` : `<div class="tbuoi-so"><b>${t.lam}/${t.tong} buổi${t.lamMR ? ` · ${t.lamMR} mở rộng` : ""}</b>
+    gan($(".tbuoi-goiy"), giaoVien ? "" : tt.goiY || "");
+    gan($(".tbuoi-tom"), giaoVien ? `<p class="muted">Anh chị đang xem như học viên. Tiến độ của cả lớp ở cuối trang.</p><button class="btn small" type="button" data-tbuoi-so aria-pressed="${xemSo}">📒 Sổ lỗi cả lớp</button>` : `<div class="tbuoi-so"><b>${t.lam}/${t.tong} buổi${t.lamMR ? ` · ${t.lamMR} mở rộng` : ""}</b>
       <div class="tbuoi-thanh" role="progressbar" aria-label="Buổi đã xong" aria-valuemin="0" aria-valuemax="${t.tong}" aria-valuenow="${t.lam}"><i style="width:${pt}%"></i></div></div>
       <button class="btn small" type="button" data-tbuoi="${esc(t.dang.id)}">Học tiếp: ${esc(t.dang.nhan)} →</button>
-      <button class="btn small" type="button" data-tbuoi-so aria-pressed="${xemSo}">📒 Sổ lỗi${dl.length ? `: ${esc(dl[0].ten)} ×${dl[0].so}` : ""}</button>`;
-    $(".tbuoi-ds-trong").innerHTML = mon.phan.map((p, n) => `<h3>${esc(p.phan)} <small class="num">${khoa(n) ? "🔒 " : ""}${giaoVien ? `${p.buoi.length} buổi` : `${baiChuyenDe(p, tienDo).co}/${p.buoi.length * 2} bài`}${p.ghiChu ? ` · ${esc(p.ghiChu)}` : ""}</small></h3><div class="lesson-nav">${phanKT[n] ? `<button type="button" class="tbuoi-nutkt" data-tbuoi-kt="${n}"${!xemSo && xemKT === n ? ' aria-current="true"' : ""}><span aria-hidden="true">📘</span><span>Kiến thức</span></button>` : ""}${ds.filter(x => x.phan === p.phan).map(x =>
-      `<button type="button" data-tbuoi="${esc(x.id)}"${!xemSo && !kt && x.id === b.id ? ' aria-current="true"' : ""}><span class="tick${xong[x.id] ? " done" : ""}"></span><span class="num tbuoi-stt">${x.so}</span><span>${esc(x.ten)}${xong[x.id] ? '<span class="tbuoi-an"> (đã làm)</span>' : ""}</span>${tienDo.buoiDang === x.id ? '<span class="tbuoi-dang">Đang học</span>' : ""}</button>`).join("")}</div>`).join("");
+      <button class="btn small" type="button" data-tbuoi-so aria-pressed="${xemSo}">📒 Sổ lỗi${dl.length ? `: ${esc(dl[0].ten)} ×${dl[0].so}` : ""}</button>`);
+    gan($(".tbuoi-ds-trong"), mon.phan.map((p, n) => `<h3>${esc(p.phan)} <small class="num">${khoa(n) ? "🔒 " : ""}${giaoVien ? `${p.buoi.length} buổi` : `${baiChuyenDe(p, tienDo).co}/${p.buoi.length * 2} bài`}${p.ghiChu ? ` · ${esc(p.ghiChu)}` : ""}</small></h3><div class="lesson-nav">${phanKT[n] ? `<button type="button" class="tbuoi-nutkt" data-tbuoi-kt="${n}"${!xemSo && xemKT === n ? ' aria-current="true"' : ""}><span aria-hidden="true">📘</span><span>Kiến thức</span></button>` : ""}${ds.filter(x => x.phan === p.phan).map(x =>
+      `<button type="button" data-tbuoi="${esc(x.id)}"${!xemSo && !kt && x.id === b.id ? ' aria-current="true"' : ""}><span class="tick${xong[x.id] ? " done" : ""}"></span><span class="num tbuoi-stt">${x.so}</span><span>${esc(x.ten)}${xong[x.id] ? '<span class="tbuoi-an"> (đã làm)</span>' : ""}</span>${tienDo.buoiDang === x.id ? '<span class="tbuoi-dang">Đang học</span>' : ""}</button>`).join("")}</div>`).join(""));
     if (cu) $(".tbuoi-ds-trong").scrollTop = cu;
     // Quản lý: bài tự thêm chưa khớp chuyên đề nào (học viên không thấy)
     const chuaGan = tt.quanLy ? tt.lt.filter(l => !phanCuaLT(l)) : [];
-    $(".tbuoi-chua-gan").innerHTML = chuaGan.length ? `<h3>Bài tự thêm chưa gắn chuyên đề (chỉ quản lý thấy)</h3><p class="muted">Đổi tên bài có từ khoá của chuyên đề thì bài tự vào đúng chỗ.</p>${chuaGan.map(baiDoc).join("")}` : "";
-    if (xemSo) $(".tbuoi-bai").innerHTML = giaoVien ? `<p class="eyebrow">Sổ lỗi</p><h2>Sổ lỗi cả lớp</h2><p class="muted">Học viên tích lỗi ở cuối mỗi buổi, web gộp lại ở đây. Lỗi nhiều em mắc nhất đứng đầu.</p>${veLoiLop(null)}` : veSoLoi(soLoi);
+    gan($(".tbuoi-chua-gan"), chuaGan.length ? `<h3>Bài tự thêm chưa gắn chuyên đề (chỉ quản lý thấy)</h3><p class="muted">Đổi tên bài có từ khoá của chuyên đề thì bài tự vào đúng chỗ.</p>${chuaGan.map(baiDoc).join("")}` : "");
+    let noi = ""; if (xemSo) noi = giaoVien ? `<p class="eyebrow">Sổ lỗi</p><h2>Sổ lỗi cả lớp</h2><p class="muted">Học viên tích lỗi ở cuối mỗi buổi, web gộp lại ở đây. Lỗi nhiều em mắc nhất đứng đầu.</p>${veLoiLop(null)}` : veSoLoi(soLoi);
     else if (kt) { const dauP = ds.find(x => x.phan === kt.phan);
-      $(".tbuoi-bai").innerHTML = `<p class="eyebrow">Kiến thức chuyên đề</p><h2>${esc(kt.phan)}</h2><p class="muted">Đọc phần này trước, rồi vẽ ${kt.buoi.length} buổi. Mỗi buổi nộp 1 bài trên lớp, 1 bài về nhà: đủ ${kt.buoi.length * 2} bài mới lên chuyên đề sau.</p>
+      noi = `<p class="eyebrow">Kiến thức chuyên đề</p><h2>${esc(kt.phan)}</h2><p class="muted">Đọc phần này trước, rồi vẽ ${kt.buoi.length} buổi. Mỗi buổi nộp 1 bài trên lớp, 1 bài về nhà: đủ ${kt.buoi.length * 2} bài mới lên chuyên đề sau.</p>
         <div class="tbuoi-khoi tbuoi-kt">${veKT(kt)}</div>
         ${dauP ? `<div class="tbuoi-chuyen"><span></span><button class="btn small primary" type="button" data-tbuoi="${esc(dauP.id)}">Vào ${esc(dauP.nhan.toLowerCase())}: ${esc(dauP.ten)} →</button></div>` : ""}`; }
     else if (khoa(mon.phan.findIndex(p => p.phan === b.phan))) { const n = mon.phan.findIndex(p => p.phan === b.phan), k = khoa(n);
-      $(".tbuoi-bai").innerHTML = `<p class="eyebrow">${esc(b.phan)}</p><h2>🔒 ${esc(b.nhan)}: ${esc(b.ten)}</h2>
+      noi = `<p class="eyebrow">${esc(b.phan)}</p><h2>🔒 ${esc(b.nhan)}: ${esc(b.ten)}</h2>
         <p>Em nộp đủ bài của chuyên đề <b>${esc(k.phan)}</b> rồi mới học chuyên đề này. Đã nộp <b class="num">${k.co}/${k.can}</b> bài, còn thiếu:</p>
         <ul class="tbuoi-thieu">${k.thieu.map(x => `<li><button type="button" class="lk" data-tbuoi="${esc(x.id)}">${esc(x.ten)}</button> · ${x.loai === "lop" ? "bài trên lớp" : "bài về nhà"}</li>`).join("")}</ul>
         ${phanKT[n] ? `<p><button class="btn small" type="button" data-tbuoi-kt="${n}">📘 Xem trước kiến thức: ${esc(b.phan)}</button></p>` : ""}
         <p class="muted">Em đã học phần trước ở lớp rồi thì nhờ anh chị mở giúp.</p>`; }
     else {
       const nP = mon.phan.findIndex(p => p.phan === b.phan), ktB = b.kienThuc || [], loiB = soLoi[b.id] || {};
-      $(".tbuoi-bai").innerHTML = `<p class="eyebrow">${esc(b.phan)}${b.ghiChu ? ` · ${esc(b.ghiChu)}` : ""}</p><h2>${esc(b.nhan)}: ${esc(b.ten)}</h2>
+      noi = `<p class="eyebrow">${esc(b.phan)}${b.ghiChu ? ` · ${esc(b.ghiChu)}` : ""}</p><h2>${esc(b.nhan)}: ${esc(b.ten)}</h2>
         ${veNho(b, i, dl, xong)}
         ${phanKT[nP] ? `<p><button class="btn small" type="button" data-tbuoi-kt="${nP}">📘 Kiến thức: ${esc(b.phan)}</button></p>` : ""}
         ${ktB.length ? `<div class="tbuoi-khoi tbuoi-kt"><h3>Kiến thức cần nắm</h3><ul>${ktB.map(dongY).join("")}</ul></div>` : ""}
@@ -206,9 +217,15 @@ export function taoTheoBuoi(box, { nutNop, nop, ghiNop, nutChua, moChuyenDe, dan
         <div class="tbuoi-nut"><button class="btn" type="button" data-tbuoi-dang aria-pressed="${dang}">${dang ? "✓ Đang học buổi này" : "Đang học buổi này"}</button></div>`}
         <div class="tbuoi-chuyen">${i ? `<button class="btn small" type="button" data-tbuoi="${esc(ds[i - 1].id)}">← ${esc(ds[i - 1].nhan)}</button>` : "<span></span>"}${ds[i + 1] ? `<button class="btn small" type="button" data-tbuoi="${esc(ds[i + 1].id)}">${esc(ds[i + 1].nhan)} →</button>` : ""}</div>`;
     }
+    gan($(".tbuoi-bai"), noi); moLaiDoc();
     const lb = $(".tbuoi-lop"); lb.hidden = !giaoVien;
-    if (giaoVien) { $("[data-tl-so]").textContent = `· ${lop.length} học viên`; $(".tbuoi-lop-ds").innerHTML = `<p class="muted">Học viên tự đánh dấu và tự ghi lỗi, anh chị vẫn kiểm tra bài thật ở đầu buổi.</p>${lop.length ? `<ul>${lop.map(h => { const hd = h.tienDo || {}, td2 = { buoi: hd.buoi || {}, baitap: hd.baitap || {}, buoiDang: dangCua(hd, ma) }, s = tomTat(ds, td2), co = s.lam || s.lamMR || td2.buoiDang || ds.some(x => td2.baitap[maNop(x.id, "lop")] || td2.baitap[maNop(x.id, "nha")]), l2 = demLoi(hd.soLoi || {}, ds).slice(0, 2);
-      return `<li><b>${esc(h.ten)}</b><span class="muted">${co ? esc(s.dang.nhan + " – " + s.dang.ten) : "Chưa đánh dấu"}${veTienDoCD(h, td2)}${l2.length ? ` · lỗi: ${l2.map(l => esc(l.ten) + " ×" + l.so).join(", ")}` : ""}</span><span class="num">${s.lam}/${s.tong}</span></li>`; }).join("")}</ul><p class="muted tbuoi-khong" hidden>Không có tên này.</p>` : `<p class="muted">Chưa có học viên.</p>`}`; locTen(); }
+    if (giaoVien) $("[data-tl-so]").textContent = `· ${lop.length} học viên`;
+    if (giaoVien && lb.open) veLop();
+  }
+  // Bảng cả lớp (hơn 60 em) nằm cuối trang, đang gập thì chưa dựng
+  function veLop() {
+    const { lop } = tt; if (gan($(".tbuoi-lop-ds"), `<p class="muted">Học viên tự đánh dấu và tự ghi lỗi, anh chị vẫn kiểm tra bài thật ở đầu buổi.</p>${lop.length ? `<ul>${lop.map(h => { const hd = h.tienDo || {}, td2 = { buoi: hd.buoi || {}, baitap: hd.baitap || {}, buoiDang: dangCua(hd, ma) }, s = tomTat(ds, td2), co = s.lam || s.lamMR || td2.buoiDang || ds.some(x => td2.baitap[maNop(x.id, "lop")] || td2.baitap[maNop(x.id, "nha")]), l2 = demLoi(hd.soLoi || {}, ds).slice(0, 2);
+      return `<li><b>${esc(h.ten)}</b><span class="muted">${co ? esc(s.dang.nhan + " – " + s.dang.ten) : "Chưa đánh dấu"}${veTienDoCD(h, td2)}${l2.length ? ` · lỗi: ${l2.map(l => esc(l.ten) + " ×" + l.so).join(", ")}` : ""}</span><span class="num">${s.lam}/${s.tong}</span></li>`; }).join("")}</ul><p class="muted tbuoi-khong" hidden>Không có tên này.</p>` : `<p class="muted">Chưa có học viên.</p>`}`)) locTen();
   }
   // Máy tính: danh sách và nội dung nằm cạnh nhau, chỉ cuộn khi đầu bài đang khuất; điện thoại: gập danh sách rồi cuộn tới bài
   const xemChiTiet = () => {
@@ -234,7 +251,10 @@ export function taoTheoBuoi(box, { nutNop, nop, ghiNop, nutChua, moChuyenDe, dan
     else if (n.dataset.tbuoiMo) { n.disabled = true; moChuyenDe(...n.dataset.tbuoiMo.split("|")).catch(() => { n.disabled = false; }); }
     else if ("tbuoiDang" in n.dataset) { danhDauDang(ma, dangCua(tt.tienDo, ma) === mo ? "" : mo); box.querySelector("[data-tbuoi-dang]")?.focus({ preventScroll: true }); }
   });
-  box.addEventListener("toggle", e => { if (nho && e.target.classList?.contains("tbuoi-nho")) nho.mo = e.target.open; }, true);
+  box.addEventListener("toggle", e => { const d = e.target;
+    if (d.dataset?.doc) { if (d.open) docMo.add(d.dataset.doc); else docMo.delete(d.dataset.doc); napDoc(d); return; }
+    if (d.open && d.classList?.contains("tbuoi-lop")) { veLop(); return; }
+    if (nho && e.target.classList?.contains("tbuoi-nho")) nho.mo = e.target.open; }, true);
   return {
     capNhat(moi) {
       if (moi.ma && BUOI_MON[moi.ma] && (moi.ma !== ma || mon !== monCua(ma))) { if (moi.ma !== ma) { mo = null; xemSo = false; xemKT = -1; } ma = moi.ma; mon = monCua(ma); ds = danhSachBuoi(mon.phan);

@@ -32,8 +32,8 @@ test("học viên đánh dấu buổi, giáo viên xem cả lớp", async ({ pag
   await tb.locator('.tbuoi-ds-trong [data-tbuoi="khoi-chu-thap"]').click(); await expect(bai).toContainText("Đã nộp 2/12 bài"); await expect(bai.locator(".tbuoi-nop")).toHaveCount(0);
   await bai.screenshot({ path: test.info().outputPath("khoa.png") });
   await page.evaluate(() => { tbMo(); }); await expect(bai.locator(".tbuoi-nop")).toHaveCount(1);
-  await page.evaluate(() => tbGv()); await expect(tb.locator(".tbuoi-lop li").first()).toContainText("Buổi 4 – Khối chóp"); await expect(tb.locator(".tbuoi-lop")).toContainText("<b>Bi</b>");
-  await expect(tb.locator(".tbuoi-nop")).toHaveCount(0); await tb.locator(".tbuoi-lop > summary").click(); await tb.locator(".tbuoi-lop [data-tbuoi-mo]").first().click();
+  await page.evaluate(() => tbGv()); await expect(tb.locator(".tbuoi-lop li")).toHaveCount(0); await tb.locator(".tbuoi-lop > summary").click(); await expect(tb.locator(".tbuoi-lop li").first()).toContainText("Buổi 4 – Khối chóp"); await expect(tb.locator(".tbuoi-lop")).toContainText("<b>Bi</b>");
+  await expect(tb.locator(".tbuoi-nop")).toHaveCount(0); await tb.locator(".tbuoi-lop [data-tbuoi-mo]").first().click();
   expect(await page.evaluate(() => tbGhi.at(-1))).toEqual(["nhanxet/an@x", { _mo: { "khoi-chu-thap": expect.any(Number) } }]);
   await expect(bai).toContainText("Chưa em nào ghi lỗi ở buổi này");
   await tb.locator(".tbuoi-tim input").fill("nguyen"); await expect(tb.locator(".tbuoi-lop li:visible")).toHaveCount(1); await tb.locator(".tbuoi-tim input").fill("");

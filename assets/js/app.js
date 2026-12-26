@@ -31,7 +31,7 @@ import { NOI_QUY, NOI_QUY_BAN, LIEN_HE, NAM_THI, LICH_THI, BO_LOC_TRUONG, CA_HOC
 // Mở từ biểu tượng app: nạp sẵn phần giáo trình (có trong bộ nhớ máy) rồi mới dựng trang, để khung hình đầu tiên đã đủ nội dung.
 // Nếu để nạp sau, trang vẽ lại vài lần đúng lúc logo của máy đang mờ đi nên logo bị khựng. Chờ tối đa 1,2 giây.
 const moTuBieuTuong = matchMedia("(display-mode: standalone)").matches || /[?&]app=1/.test(location.search);
-const buoiSan = moTuBieuTuong ? await Promise.race([import("./theo-buoi.js?v=20261225m").catch(() => null), new Promise(r => setTimeout(r, 1200, null))]) : null;
+const buoiSan = moTuBieuTuong ? await Promise.race([import("./theo-buoi.js?v=20261226g").catch(() => null), new Promise(r => setTimeout(r, 1200, null))]) : null;
 document.documentElement.classList.remove("cho-app");
 
 // Firebase được tải riêng, để phần giới thiệu vẫn chạy kể cả khi mạng chậm hoặc chưa cấu hình.
@@ -1404,7 +1404,7 @@ let veLoTrinh = () => {};
     const mo = body.querySelector("[data-lt-mo]"); if (mo) mo.onclick = () => { khoaMuon = khoa.split(" · ")[0]; if (lessonId) dongBai(true); lessonId = null; gtLoc = "tat"; location.hash = "#giao-trinh"; requestAnimationFrame(renderLessons); };
   };
   // Giáo trình nặng khoảng 100 KB nên chỉ tải khi kéo tới mục này
-  const nap = () => tai = tai || import("./theo-buoi.js?v=20261225m").then(m => { mod = m; buoiMod = buoiMod || m; ve(); body.classList.remove("giu-cho"); }).catch(() => { tai = null; body.classList.remove("giu-cho"); body.innerHTML = `<p>Chưa tải được lộ trình. <button type="button" class="btn small" data-lt-lai>Tải lại</button></p>`; body.querySelector("[data-lt-lai]").onclick = nap; });
+  const nap = () => tai = tai || import("./theo-buoi.js?v=20261226g").then(m => { mod = m; buoiMod = buoiMod || m; ve(); body.classList.remove("giu-cho"); }).catch(() => { tai = null; body.classList.remove("giu-cho"); body.innerHTML = `<p>Chưa tải được lộ trình. <button type="button" class="btn small" data-lt-lai>Tải lại</button></p>`; body.querySelector("[data-lt-lai]").onclick = nap; });
   veLoTrinh = () => { if (mod && !$("#lo-trinh").hidden) ve(); };
   const moThe = () => { if (location.hash === "#lo-trinh") { $("#lt-wrap").open = true; nap(); } };
   addEventListener("hashchange", moThe);
@@ -2554,6 +2554,7 @@ function veKhoMau() {
   $$("#kho-ds [data-kho-xoa]").forEach(b => b.onclick = () => { if (!b.dataset.chac) { b.dataset.chac = "1"; b.textContent = "Bấm lại để xoá"; return; } deleteDoc(doc(db, "giaotrinh", b.dataset.khoXoa)).catch(() => toast("Chưa xoá được, thử lại sau.", "err")); });
 }
 function renderLessons() {
+  napTuMay();
   const csAll = courses();
   $("#khoa-list").innerHTML = csAll.map(c => `<option value="${esc(c)}">`).join("");
   const selectedCourse = $("#bt-khoa").value || store.get(homeworkDraftKey(), {})?.["bt-khoa"];
@@ -2672,26 +2673,41 @@ function noiDungBai(l, tnHTML = "", anhMH = "", cuoi = "") {
   const md = a => a.length ? `<div class="bai-md">${a.map(mdHTML).join("")}</div>` : "";
   return `${phan("🎯", "Mục tiêu cần đạt", md(P.muctieu))}${phan("📘", "Kiến thức cần nắm", md(P.kienthuc) + tnHTML)}${phan("🖼️", "Hình ảnh minh hoạ", anhMH)}${phan("🪜", "Quy trình thực hiện", md(P.quytrinh))}${phan("⚠️", "Lỗi thường gặp & cách sửa", md(P.loi))}${phan("✅", "Yêu cầu hoàn thành", md(P.yeucau) + (l.ghichu ? `<p class="gc"><b>Anh chị dặn:</b> ${esc(l.ghichu)}</p>` : "") + cuoi)}`;
 }
-const chuanMon = k => goc(k).normalize("NFC").toLowerCase().replace(/họa/g, "hoạ").replace(/\s+/g, " ");
+const nhoMon = new Map();   // vài tên môn mà so hàng nghìn lần mỗi lượt vẽ: chuẩn hoá một lần rồi nhớ
+const chuanMon = k => { let v = nhoMon.get(k); if (v === undefined) nhoMon.set(k, v = goc(k).normalize("NFC").toLowerCase().replace(/họa/g, "hoạ").replace(/\s+/g, " ")); return v; };
 const cungMon = (a, b) => chuanMon(a) === chuanMon(b);
 const monCua = c => MON_HOC.find(m => cungMon(m.khoa, c));
 let gtBuoi = null, buoiMod = buoiSan, noiDungCua = "";
 /* Nội dung giáo trình theo buổi: lưu dạng chuỗi JSON trong giaotrinh/_lotrinh (luật sẵn có: đã duyệt mới đọc, quản lý mới ghi).
    Không có trường thutu nên không lẫn vào danh sách bài lý thuyết. */
+// Lần sau mở thì lấy bản lưu trên máy hiện ngay, máy chủ trả về bản khác mới vẽ lại. Khoá nằm trong nhóm lvkv-dulieu- nên đăng xuất là xoá.
+let mayCua = "", mayJson = "";
+const khoaLoTrinh = m => DATA_KEY + "lotrinh-" + m;
+function napTuMay() {
+  if (!buoiMod) return;
+  if (mayCua && mayCua !== mail) { buoiMod.napDayDu(null); mayCua = mayJson = ""; }
+  if (!mail || mayCua === mail || (!approved && !isTeacher)) return;
+  mayCua = mail;
+  try { const j = localStorage.getItem(khoaLoTrinh(mail)); if (j && buoiMod.napDayDu(JSON.parse(j))) mayJson = j; } catch (e) {}
+}
 async function taiNoiDungBuoi(lai) {
+  napTuMay();
   if (!buoiMod || !db || !mail || (!approved && !isTeacher) || (noiDungCua === mail && !lai)) return;
-  const chu = mail; if (noiDungCua && noiDungCua !== mail) buoiMod.napDayDu(null); noiDungCua = mail;
+  const chu = mail; noiDungCua = mail;
   try {
     const d = (await getDoc(doc(db, "giaotrinh", "_lotrinh"))).data();
     if (mail !== chu) return;
-    buoiMod.napDayDu(d && d.json ? JSON.parse(d.json) : null); renderLessons();
+    const j = (d && d.json) || ""; if (j && j === mayJson) return;   // giống bản trên máy: khỏi dựng lại trang
+    buoiMod.napDayDu(j ? JSON.parse(j) : null); mayJson = j;
+    try { if (j) localStorage.setItem(khoaLoTrinh(chu), j); else localStorage.removeItem(khoaLoTrinh(chu)); } catch (e) { try { localStorage.removeItem(khoaLoTrinh(chu)); } catch (e2) {} }
+    renderLessons();
   } catch (e) { if (mail === chu) setTimeout(() => { if (noiDungCua === chu) noiDungCua = ""; }, 15000); }
 }
 async function napNoiDungBuoi(tep) {
   const st = $("#nd-buoi-st"); st.textContent = "Đang kiểm tra tệp…";
   try {
     const chuoi = await tep.text(); let d = null; try { d = JSON.parse(chuoi); } catch (e) {}
-    buoiMod = buoiMod || await import("./theo-buoi.js?v=20261225m");
+    buoiMod = buoiMod || await import("./theo-buoi.js?v=20261226g");
     if (!buoiMod.hopLe(d)) { st.textContent = "Tệp này không phải tệp nội dung giáo trình. Chọn lại đúng tệp."; return; }
     if (chuoi.length > 600000) { st.textContent = "Tệp quá lớn, chưa nạp được."; return; }
     await timed("Nạp nội dung theo buổi", setDoc(doc(db, "giaotrinh", "_lotrinh"), { json: chuoi, luc: Date.now(), nguoi: mail }));
@@ -3541,7 +3557,7 @@ document.addEventListener("click", e => { const a = e.target.closest?.("[data-dt
 let dsBuoiNhac = null, tomTatNhac = null, dsBuoiTai = null;
 function taiDsBuoi() {
   if (dsBuoiNhac || dsBuoiTai) return;
-  dsBuoiTai = import("./theo-buoi.js?v=20261225m").then(m => { dsBuoiNhac = m.danhSachBuoi(); tomTatNhac = m.tomTat;
+  dsBuoiTai = import("./theo-buoi.js?v=20261226g").then(m => { dsBuoiNhac = m.danhSachBuoi(); tomTatNhac = m.tomTat;
     try { capNhatNhac(); } catch (e) {} if (isTeacher) try { veKiemBai(); } catch (e) {} }).catch(() => { dsBuoiTai = null; });
 }
 const baiTiepCua = p => dsBuoiNhac ? tomTatNhac(dsBuoiNhac, { buoi: (p || {}).buoi || {}, buoiDang: (p || {}).buoiDang || "" }).dang : null;
@@ -3549,7 +3565,7 @@ const baiTiepCua = p => dsBuoiNhac ? tomTatNhac(dsBuoiNhac, { buoi: (p || {}).bu
 let tdTai = null;
 function tienDoGT(khoa, p) {
   if (buoiMod) return buoiMod.tienDoMon(MON_HOC.filter(m => khoa.some(k => cungMon(k, m.khoa))), p || {});
-  tdTai = tdTai || import("./theo-buoi.js?v=20261225m").then(m => { buoiMod = buoiMod || m; [renderTiles, renderQL, renderRoster].forEach(f => { try { f(); } catch (e) { console.warn(e); } }); }).catch(() => { tdTai = null; });
+  tdTai = tdTai || import("./theo-buoi.js?v=20261226g").then(m => { buoiMod = buoiMod || m; [renderTiles, renderQL, renderRoster].forEach(f => { try { f(); } catch (e) { console.warn(e); } }); }).catch(() => { tdTai = null; });
   return null;
 }
 const ngayNopCua = p => Object.values((p || {}).baitap || {}).map(v => ngayVNCua(nopLuc(v))).filter(Boolean);
@@ -3585,7 +3601,7 @@ let theoBuoi = null, theoBuoiTai = null, theoBuoiMail = "";
 function renderTheoBuoi() {
   if (location.hash !== "#giao-trinh" || $("#gt-buoi").hidden || $("#tbuoi-body").hidden || !gtBuoi) return;
   if (!theoBuoi) {
-    theoBuoiTai = theoBuoiTai || import("./theo-buoi.js?v=20261225m").then(m => {
+    theoBuoiTai = theoBuoiTai || import("./theo-buoi.js?v=20261226g").then(m => {
       buoiMod = m;
       theoBuoi = m.taoTheoBuoi($("#tbuoi-body"), { danhDauDang: danhDauBuoiDang, cuonToi, nutNop: hid => nutNopDrive({ id: hid }), nutChua,
         nop: (hid, files, ten) => { baiBuoi[hid] = { ten, mon: MON_HOC.find(m => m.ma === gtBuoi?.ma)?.khoa || "" }; nopAnhDrive(hid, files); }, ghiNop: hid => ghiNopDrive(hid, choGhiDrive[hid]).catch(() => toast("Chưa ghi nhận được. Kiểm tra mạng rồi bấm lại.", "err")),
@@ -5133,7 +5149,7 @@ window.__emHoc = () => {
 // Câu hỏi chuyên môn: tìm trong giáo trình các môn em được học rồi mở đúng chuyên đề
 window.__traGT = async q => {
   if (!user || !(approved || isTeacher)) return null;
-  buoiMod = buoiMod || await import("./theo-buoi.js?v=20261225m"); await Promise.race([taiNoiDungBuoi(), new Promise(r => setTimeout(r, 2500))]);
+  buoiMod = buoiMod || await import("./theo-buoi.js?v=20261226g"); await Promise.race([taiNoiDungBuoi(), new Promise(r => setTimeout(r, 2500))]);
   const cap = khoaDuocCap(), x = buoiMod.traCuu(q, MON_HOC.filter(m => cap.some(k => cungMon(k, m.khoa))).map(m => m.ma)); if (!x) return null;
   const mon = MON_HOC.find(m => m.ma === x.ma).khoa.split(" · ")[0];
   return { ...x, mon, mo: () => { khoaMuon = mon; if (lessonId) dongBai(true); lessonId = null; gtLoc = "tat"; location.hash = "#giao-trinh"; let lan = 0;
@@ -5597,13 +5613,20 @@ const DATA_KEY = "lvkv-dulieu-";
 let dataSaveT;
 function saveData() {
   clearTimeout(dataSaveT);
-  dataSaveT = setTimeout(() => { if (mail) store.set(DATA_KEY + mail, { lessons, homework, myProgress, myFeedback }); }, 300);
+  dataSaveT = setTimeout(() => { if (!mail) return; store.set(DATA_KEY + mail, { homework, myProgress, myFeedback }); luuBai(); }, 300);
 }
+// Bài giáo trình nặng nhất mà ít đổi: để khoá riêng, chỉ ghi khi bài đổi (trước đây mỗi lần tích một lỗi là ghi lại cả bộ)
+const khoaBai = m => DATA_KEY + "bai-" + m; let baiDaLuu = null;
+function luuBai() {
+  if (baiDaLuu === lessons) return;
+  try { localStorage.setItem(khoaBai(mail), JSON.stringify(lessons)); baiDaLuu = lessons; } catch (e) { try { localStorage.removeItem(khoaBai(mail)); } catch (e2) {} }   // máy đầy: bỏ bản cũ để lần sau tải lại, không giữ bài cũ
+}
+const xoaDuLieu = m => { baiDaLuu = null; try { [DATA_KEY + m, khoaBai(m), khoaLoTrinh(m)].forEach(k => localStorage.removeItem(k)); } catch (e) {} };
 function loadData(m) {
   const d = store.get(DATA_KEY + m, null) || {};
-  lessons = d.lessons || []; homework = d.homework || []; khoMau = store.get("lvkv-kho-" + m, []) || []; veKhoMau();
+  const b = store.get(khoaBai(m), null); lessons = b || d.lessons || []; baiDaLuu = b; homework = d.homework || []; khoMau = store.get("lvkv-kho-" + m, []) || []; veKhoMau();
   myProgress = d.myProgress || { bai: {}, baitap: {} }; myFeedback = d.myFeedback || {};
-  return !!(d.lessons || d.homework);
+  return !!(b || d.lessons || d.homework);
 }
 const cachedSession = store.get(SESSION_KEY, null);
 function saveSession(pending) {
@@ -5686,7 +5709,7 @@ async function onUser(u) {
   diemdanhAll = {}; myDiemdanh = {}; myHv = null; hvTuMayChu = false; troLyDaTai = { diemDanh: false, diem: false, bai: false, tienDo: false }; lvReset(); hcCauHinh = {}; hcCua = ""; hcDat = {};
   if (prevMail && prevMail !== mail) fastData.clear(prevMail);
   if (prevMail && prevMail !== mail) { resourceDocs = []; resourceCache.clear(prevMail); }
-  if (prevMail && prevMail !== mail) try { localStorage.removeItem(DATA_KEY + prevMail); } catch (e) {} // máy dùng chung: xoá dữ liệu người trước
+  if (prevMail && prevMail !== mail) xoaDuLieu(prevMail); // máy dùng chung: xoá dữ liệu người trước
   loadData(mail);
   // Đổi người dùng thì xoá sạch form đăng ký, tránh gửi nhầm thông tin của người trước (máy dùng chung).
   if (prevMail !== mail) {
@@ -5820,7 +5843,7 @@ async function onUser(u) {
     roster = []; requests = []; teachers = []; diemdanhAll = {}; progressAll = {}; feedbackAll = {};
     staffReady.clear(); staffSynced.clear(); window.__rosterReady = false;
     resourceCacheRevision++; resourceDocs = []; resourceCache.clear(mail);
-    try { localStorage.removeItem(DATA_KEY + mail); } catch (e) {}
+    xoaDuLieu(mail);
     lessons = []; homework = []; myFeedback = {};
     return;
   }
